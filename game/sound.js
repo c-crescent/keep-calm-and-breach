@@ -1,7 +1,7 @@
-/* All sound is made in the browser with Web Audio, so there are no recordings and nothing to license.
+/* All sound is made in the browser with Web Audio, except the rain, which is a recording if audio/rain.mp3 is there.
    Sound.play(name, { x, far, muffled }): x is -1 (left) to 1 (right), far is 0 (here) to 1 (barely heard). */
 const Sound = (() => {
-  let A = null, master, beds, world, tone, rev, rain, roof, hum, buf, volume, on = true, vol = .8, ring = 0, place = true, dread = false;
+  let A = null, master, beds, world, tone, rev, rain, hum, buf, volume, on = true, vol = .8, ring = 0, place = true, dread = false;
   try { const s = JSON.parse(localStorage.getItem('kcb-sound')); if (s) { on = s.on; vol = s.vol; } } catch (e) {}
   const keep = () => { try { localStorage.setItem('kcb-sound', JSON.stringify({ on, vol })); } catch (e) {} };
   function start() {
@@ -12,12 +12,17 @@ const Sound = (() => {
     beds = A.createGain(); beds.gain.value = 0; beds.gain.setTargetAtTime(1, A.currentTime, .6); beds.connect(out);                              // rain and house hum: past the limiter, so no effect can duck them
     tone = A.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 900; tone.connect(master); world = A.createGain(); world.connect(tone);
     const ir = A.createBuffer(2, A.sampleRate * 1.1, A.sampleRate); for (let c = 0; c < 2; c++) { const r = ir.getChannelData(c); for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 2 - 1) * (1 - i / r.length) ** 5; } rev = A.createConvolver(); rev.buffer = ir; const wet = A.createGain(); wet.gain.value = .35; rev.connect(wet); wet.connect(world);
-    // One rainfall that never stops. Indoors only its brightness changes, as the roof takes the edge off.
-    roof = A.createBiquadFilter(); roof.type = 'lowpass'; roof.Q.value = .3; roof.frequency.value = place ? 9000 : 2200; roof.connect(beds);
-    rain = A.createGain(); rain.gain.value = place ? .1 : .085; rain.connect(roof); for (const [f, q, v, side, len] of [[2600, .4, 1, -.6, 7.3], [3100, .4, 1, .6, 8.9], [700, .5, .55, 0, 5.7]]) shower(f, q, v, side, len);
-    hum = loop('lowpass', 110, .7, place ? .1 : .2);
+    // One rainfall from start to end. Nothing in the game may touch it: not turns, orders, floors or effects.
+    rain = A.createGain(); rain.gain.value = .5; rain.connect(beds); pour(); hum = loop('lowpass', 110, .7, .14);
     for (const f of [41, 61.7]) { const o = A.createOscillator(), g = A.createGain(), l = A.createOscillator(), lg = A.createGain(); o.frequency.value = f; g.gain.value = .035; l.frequency.value = .07 + f / 900; lg.gain.value = .025; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(beds); o.start(); l.start(); }
     setInterval(idle, 4000);
+  }
+  // The recording in audio/rain.mp3: one minute that joins up with itself, with a spare second each side of the loop.
+  // Without the file (or when the page is opened straight from disk, where it can't be read), the rain is generated.
+  const file = location.protocol === 'file:' ? Promise.resolve(null) : fetch('game/audio/rain.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  async function pour() {
+    try { const b = await A.decodeAudioData(await file), s = A.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .5; s.loopEnd = 60.5; s.connect(rain); s.start(0, .5 + Math.random() * 50); return; } catch (e) {}
+    rain.gain.value = .1; for (const [f, q, v, side, len] of [[2600, .4, 1, -.6, 7.3], [3100, .4, 1, .6, 8.9], [700, .5, .55, 0, 5.7]]) shower(f, q, v, side, len);
   }
   // Rain layers loop at different lengths, so the pattern never lines up and repeats
   function shower(f, q, v, side, len) { const n = Math.floor(A.sampleRate * len), nb = A.createBuffer(1, n, A.sampleRate), d = nb.getChannelData(0), s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), p = A.createStereoPanner(); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; s.buffer = nb; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = v; p.pan.value = side; s.connect(b); b.connect(g); g.connect(p); p.connect(rain); s.start(); }
@@ -36,14 +41,14 @@ const Sound = (() => {
     pin: (o, t) => { beep(o, t, .06, 3100, .12); beep(o, t + .09, .1, 2300, .1); }, body: (o, t) => { beep(o, t, .2, 85, .9, 'sine', 40); burst(o, t + .03, .15, 'lowpass', 500, 1, .6); }, cuff: (o, t) => { for (let i = 0; i < 7; i++) burst(o, t + i * .03, .018, 'bandpass', 4600, 5, .5); },
     knock: (o, t) => { for (let i = 0; i < 3; i++) { beep(o, t + i * .19, .07, 190, .7, 'sine', 120); burst(o, t + i * .19, .04, 'lowpass', 1200, 1, .5); } }, shout: (o, t) => voice(o, t, 4, 150, 1.3, true), murmur: (o, t) => voice(o, t, 5 + Math.random() * 5 | 0, 105 + Math.random() * 40, .5), cry: (o, t) => voice(o, t, 3, 290, .8, true),
     radio: (o, t) => { beep(o, t, .045, 1250, .09, 'square'); beep(o, t + .07, .06, 940, .07, 'square'); }, tick: (o, t) => beep(o, t, .04, 900, .06, 'triangle'),
-    go: (o, t) => { beep(o, t, .5, 46, .8, 'sine', 70); }, stop: (o, t) => { beep(o, t, .5, 70, .4, 'sine', 34); }, heart: (o, t) => { beep(o, t, .14, 62, .9, 'sine', 40); beep(o, t + .22, .16, 55, .6, 'sine', 36); }, thunder: (o, t) => burst(o, t, 3.6, 'lowpass', 190, .6, .9, 50),
+    go: (o, t) => { beep(o, t, .05, 520, .1); beep(o, t + .07, .08, 780, .1); }, stop: (o, t) => beep(o, t, .09, 520, .08), heart: (o, t) => { beep(o, t, .14, 62, .9, 'sine', 40); beep(o, t + .22, .16, 55, .6, 'sine', 36); }, thunder: (o, t) => burst(o, t, 3.6, 'lowpass', 190, .6, .9, 50),
     good: (o, t) => { for (const [i, f] of [196, 247, 294].entries()) beep(o, t + i * .12, 1.4, f, .12); }, bad: (o, t) => { for (const [i, f] of [147, 139, 110].entries()) beep(o, t + i * .25, 1.8, f, .16, 'triangle'); } };
   function play(name, o = {}) { if (!A || !on || !MAKE[name]) return; MAKE[name](chain(o), A.currentTime + .005); }
   function deafen(s) { if (A.currentTime < ring) return; ring = A.currentTime + s; tone.frequency.cancelScheduledValues(A.currentTime); tone.frequency.setTargetAtTime(280, A.currentTime + .15, .05); tone.frequency.setTargetAtTime(live ? 15000 : 900, A.currentTime + s * .6, .5); beep(master, A.currentTime + .1, s, 4300, .05); }
   // Time stopped: the world sounds far away. Running: it snaps back.
   let live = false, beat = 0;
   function time(run) { live = run; if (!A) return; tone.frequency.cancelScheduledValues(A.currentTime); tone.frequency.setTargetAtTime(run ? 15000 : 900, A.currentTime, run ? .06 : .35); }
-  function scene(outside, threat) { dread = threat; if (place === outside) return; place = outside; if (!A) return; const t = A.currentTime; roof.frequency.setTargetAtTime(outside ? 9000 : 2200, t, 1.2); rain.gain.setTargetAtTime(outside ? .1 : .085, t, 1.2); hum.gain.setTargetAtTime(outside ? .1 : .2, t, 1.2); }
+  function scene(outside, threat) { place = outside; dread = threat; }
   function idle() { if (document.hidden || !on) return; beat++; if (dread) play('heart', { dry: true, v: .5 }); if (beat % 9 === 0 && Math.random() < .6) play('thunder', { dry: true, v: place ? .5 : .25, x: Math.random() * 2 - 1 }); if (!place && beat % 5 === 0) play('creak', { muffled: true, far: .75, x: Math.random() * 2 - 1, v: .5 }); }
   return { start, play, time, scene, get on() { return on; }, get vol() { return vol; }, toggle() { on = !on; keep(); if (A) volume.setTargetAtTime(on ? vol : 0, A.currentTime, .05); return on; }, volume(v) { vol = v; on = v > 0; keep(); if (A) volume.setTargetAtTime(v, A.currentTime, .05); } };
 })();

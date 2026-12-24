@@ -11,7 +11,7 @@ There is no build step. Open `index.html` in a browser. Press `?` in the game fo
 ## Where things are
 
 - `game/engine.js`: the rules. `resolveTurn(state, orders)` has no side effects and always gives the same result for the same orders. The numbers to tune are at the top.
-- `game/ui.js`, `art.js`, `sound.js`, `style.css`: the screen, the drawing, the sounds (all generated in the browser, no recordings) and the look
+- `game/ui.js`, `art.js`, `sound.js`, `style.css`: the screen, the drawing, the sounds (generated in the browser; the rain can use a recording at `game/audio/rain.mp3`) and the look
 - `maps/house/house.js`: the layout, meant to be edited by hand. `details.js` holds the briefing, furniture and room notes. `index.html` shows the layout with a line-of-sight explorer.
 - `prototype/`: the first one-room prototype, kept for reference
 

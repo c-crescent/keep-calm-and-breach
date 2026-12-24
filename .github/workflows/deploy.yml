@@ -30,6 +30,8 @@ jobs:
           mkdir _site
           cp -r index.html game maps _site/
           find _site -name '*.test.js' -delete
+          # A new address for each version, so that browsers don't keep playing an old file
+          sed -i -E "s#(src|href)=\"((game|maps)/[^\"]+)\"#\1=\"\2?v=${GITHUB_SHA::7}\"#g" _site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
