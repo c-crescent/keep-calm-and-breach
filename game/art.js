@@ -68,7 +68,7 @@ const Art = (() => {
   const gun = w => { const [x, l, t] = GUN[w]; return rect(x, 7, l, t, '#08090a', 1); };
   function officer(o, el, n, weapon, ring) {
     if (o.hp <= 0) return `<g opacity=".8"><ellipse rx="21" ry="11" fill="#24272c"/>${circ(-6, 0, 12, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${path('M-10 -4l8 8M-2 -4l-8 8', el === 'lead' ? '#101215' : '#fff', 2.5)}</g>` + text(28, 'down');
-    return (ring ? '<circle r="25" fill="none" stroke="#fff" stroke-width="3"/>' : '') + `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="#24272c"/>${rect(-13, -9, 8, 18, '#15171a', 3)}</g>` + circ(0, 0, 14, COL[el], 'stroke="#0c0d0f" stroke-width="2"') + `<text y="6" text-anchor="middle" font-size="18" font-weight="800" fill="${el === 'lead' ? '#101215' : '#fff'}">${n}</text>`
+    return (ring ? `<circle r="25" fill="none" stroke="#0c0d0f" stroke-width="7" opacity=".6"/><circle r="25" fill="none" stroke="${ring}" stroke-width="3.5"/>` : '') + `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="#24272c"/>${rect(-13, -9, 8, 18, '#15171a', 3)}</g>` + circ(0, 0, 14, COL[el], 'stroke="#0c0d0f" stroke-width="2"') + `<text y="6" text-anchor="middle" font-size="18" font-weight="800" fill="${el === 'lead' ? '#101215' : '#fff'}">${n}</text>`
       + (o.hp < o.max ? circ(15, -15, 6, '#ff5b45', 'stroke="#0c0d0f" stroke-width="2"') : '') + (o.stun ? text(-24, 'stunned') : '');
   }
   const WORD = { armed: 'armed', aim: 'aiming', threat: 'threatening hostage', up: 'hands up', fake: 'hands up?', stunned: 'stunned', cuffed: 'arrested', down: 'down', checked: 'secured', scared: 'hostage', comply: 'hostage', panic: 'running', secured: 'safe' };
@@ -82,12 +82,14 @@ const Art = (() => {
   function door(d, st, sel) {
     const v = M.sides(d)[0].x === d.x, x = d.x * C, y = d.y * C, out = d.kind === 'outside'; let g = '';
     if (d.kind !== 'arch') { g = st === 1 ? rect(0, -4, 6, 38, '#f2efe8', 1) : rect(0, 14, C, 12, out ? '#e9d9a8' : '#f2efe8', 1) + circ(33, 20, 2.5, '#6d583f') + (st === 2 ? rect(12, 11, 16, 18, '#ff5b45', 2) : st === 3 ? `<path d="M6 28h12l-12 9zM34 28h-12l12 9z" fill="#ffb52e"/>` : ''); }
-    return `<g transform="translate(${x + 20},${y + 20})${v ? '' : ' rotate(90)'} translate(-20,-20)">${g}</g>` + (sel ? `<rect x="${x - 3}" y="${y - 3}" width="${C + 6}" height="${C + 6}" rx="8" fill="none" stroke="#fff" stroke-width="3"/>` : '');
+    return `<g transform="translate(${x + 20},${y + 20})${v ? '' : ' rotate(90)'} translate(-20,-20)">${g}</g>` + (sel ? target(d, sel) : '');
   }
+  // The spot an order is for, in the colour of whoever gets it, with a dark edge so it shows on pale floors
+  const target = (p, colour) => [['#0c0d0f', 7.5, .6], [colour, 4, 1]].map(([c, w, o]) => `<rect x="${p.x * C - 3}" y="${p.y * C - 3}" width="${C + 6}" height="${C + 6}" rx="8" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`).join('');
   const ring = (h, o = 1) => `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#fff" stroke-width="3" opacity="${o}"><circle r="6"/><circle r="15" opacity=".7"/><circle r="24" opacity=".4"/></g>`;
   const DEFS = `<defs><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#111316"/><rect width="1.5" height="9" fill="#181b1f"/></pattern>
     <radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient>
     <radialGradient id="torch"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset=".55" stop-color="#fff6dc" stop-opacity=".16"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
     <radialGradient id="redg"><stop offset="0" stop-color="#ff2d2d" stop-opacity=".5"/><stop offset="1" stop-color="#ff2d2d" stop-opacity="0"/></radialGradient><radialGradient id="blueg"><stop offset="0" stop-color="#2d6bff" stop-opacity=".55"/><stop offset="1" stop-color="#2d6bff" stop-opacity="0"/></radialGradient></defs>`;
-  return { C, DEFS, floor, officer, person, door, ring, text, LABEL, rect, path, circ };
+  return { C, DEFS, floor, officer, person, door, target, ring, text, LABEL, rect, path, circ };
 })();
