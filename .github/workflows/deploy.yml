@@ -23,15 +23,7 @@ jobs:
         run: node maps/house/house.test.js
       - name: Check the rules
         run: node game/engine.test.js
-
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
+      # Uploaded here, not in the deploy job, so that a failed deploy can be re-run
       - uses: actions/configure-pages@v6
       - name: Collect the game's files
         run: |
@@ -41,5 +33,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
