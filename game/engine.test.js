@@ -38,6 +38,17 @@ test('every door order works on every door, from both sides, with nobody about',
     if (k === 'wedge') assert(S.doors[d.id].wedged, label); if (k === 'camera') assert(S.doors[d.id].knowTrap, label);
     for (const o of S.officers.slice(1)) assert(E.CHOKE[E.I(o)] < 2 || o.mv, label + ': officer ' + o.n + ' stopped in a doorway');
   } });
+test('listening, holding and stacking up leave the camera under the door', () => {
+  const S0 = calm(E.newMission(3)), G = k => ({ k, d: 0, g: 1 }), turn = (S, cmd, plan) => E.resolveTurn(S, { ...orders(S, plan || []), cmd: cmd || {} }).state, cams = S => S.officers.filter(o => o.cam && o.cam[0] === 0), run = (S, cmd, plan) => { S = turn(S, cmd, plan); for (let t = 0; t < 2; t++) S = turn(S); return S; };
+  const heard = (S, cmd, plan) => { let n = 0; for (let t = 0; t < 3; t++) { const r = E.resolveTurn(S, { ...orders(S, t ? null : plan || []), cmd: t ? {} : cmd || {} }); n += r.log.filter(e => /^Hears/.test(e.text)).length; S = r.state; } return [S, n]; };
+  const team = k => ({ blue: G(k), green: G(k) }), S1 = run(S0, team('camera')); assert.equal(cams(S1).length, 1);
+  for (const k of ['listen', 'stack', 'hold']) { const [S, n] = heard(S1, team(k)); assert.equal(cams(S).length, 1, 'team ' + k); assert.equal(n, k === 'listen' ? 1 : 0); assert.equal(cams(S)[0].id, cams(S1)[0].id); }
+  const both = { ...G('listen'), also: 'camera' }, [S2, n2] = heard(S0, { blue: both, green: both }); assert.equal(cams(S2).length, 1); assert.equal(n2, 1);                    // both given while time is stopped
+  const g = run(S0, { green: G('camera') }); for (const el of ['green', 'blue']) { const [S, n] = heard(g, { [el]: G('listen') }); assert.equal(cams(S).length, 1, el); assert.equal(n, 1, el); }
+  const one = JSON.parse(JSON.stringify(g)); one.officers.find(o => o.el === 'green' && !o.cam).hp = 0; const [S3, n3] = heard(one, { green: G('listen') }); assert.equal(cams(S3).length, 1); assert.equal(n3, 1);         // alone: does both
+  const me = S0.officers[0], at = E.posts(S0, 0, E.sideOf(S0, me, 0)).find(t => E.near(t, D[0])), [S4, n4] = heard(S0, {}, [{ k: 'move', to: at }, { k: 'camera', d: 0 }, { k: 'listen', d: 0 }]); assert(S4.officers[0].cam); assert.equal(n4, 1);
+  const [S5, n5] = heard(S4, {}, [{ k: 'listen', d: 0 }]); assert(S5.officers[0].cam); assert.equal(n5, 1); assert(!run(S4, {}, [{ k: 'move', to: { f: 0, x: 8, y: 18 } }]).officers[0].cam); assert.equal(cams(run(S1, team('open'))).length, 0);
+});
 test('the team follows through doors and up the stairs', () => { const S0 = calm(E.newMission(2)); S0.suspects[0].f = 0; Object.assign(S0.suspects[0], { x: 15, y: 8 }); S0.civs.forEach(c => { c.mode = 'secured'; }); let S = S0; for (const to of [{ f: 0, x: 13, y: 13 }, { f: 1, x: 12, y: 10 }, { f: 1, x: 5, y: 12 }, { f: 1, x: 15, y: 12 }, { f: 0, x: 5, y: 11 }]) { for (let t = 0; t < 7; t++) S = E.resolveTurn(S, orders(S, t ? null : [{ k: 'move', to }])).state; const me = S.officers[0]; assert(E.same(me, to)); for (const o of S.officers) assert(o.f === me.f && E.far(S, o, me) < 6, 'officer ' + o.n + ' left behind at ' + [o.f, o.x, o.y]); } });
 test('one person per tile, nobody in walls, nobody stuck, justified officers never fire without cause', () => { const ends = { won: 0, lost: 0, none: 0 }; let worst = 0;
   for (let s = 100; s < 130; s++) { const run = {}; const S = play(s, ['open', 'bang', 'kick', 'blow'][s % 4], 'justified', 120, (r, S0, t) => {

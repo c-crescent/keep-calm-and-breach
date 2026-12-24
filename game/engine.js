@@ -158,7 +158,7 @@ const Engine = (M => {
     const cmd = orders.cmd || {}, me = S.officers.find(o => o.id === S.player), live = el => S.officers.filter(o => o.el === el && o.id !== S.player && o.hp > 0), jobs = [];
     if (cmd.blue && cmd.green && cmd.blue.g === cmd.green.g) jobs.push([cmd.blue, ['blue', 'green']]); else for (const el of ['blue', 'green']) if (cmd[el]) jobs.push([cmd[el], [el]]);
     let mine = me; for (const s of me.plan) if (s.k === 'move') mine = s.to;
-    const used = new Set([I(mine)]);
+    const used = new Set([I(mine)]), watching = (o, d) => o.cam && (d === undefined || o.cam[0] === d) && near(o, DOORS[o.cam[0]]);
     for (const [c, els] of jobs) {
       const men = els.flatMap(live); if (!men.length) continue;
       const no = cannot(S, men, c.k, c.d); if (no) { for (const el of els) S.task[el] = no; if (say) say('cant', men[0], (els.length > 1 ? 'Team' : els[0] === 'blue' ? 'Blue' : 'Green') + ' can\'t do that: ' + no.toLowerCase()); continue; }
@@ -166,13 +166,15 @@ const Engine = (M => {
       const by = p => men.slice().sort((a, b) => far(S, a, p) - far(S, b, p) || a.n - b.n), take = list => { const t = list.find(p => !used.has(I(p))); if (t) used.add(I(t)); return t; };
       const D = c.d !== undefined && S.doors[c.d], name = z => { for (const el of els) S.task[el] = doing(c, z); }; name(null);
       if (c.k === 'follow') { men.forEach(o => set(o, [{ k: 'follow' }])); continue; }
-      if (c.k === 'hold') { men.forEach(o => set(o, [{ k: 'guard' }])); continue; }
+      if (c.k === 'hold') { men.forEach(o => watching(o) ? o.plan = [] : set(o, [{ k: 'guard' }])); continue; }
       if (c.k === 'look') { men.forEach(o => set(o, [{ k: 'face', to: c.to }])); continue; }
       if (c.k === 'move') { const F = field(S, c.to, 'o'), z = zone(c.to), spots = TILES.filter(t => F.D[I(t)] < 22 && (same(t, c.to) || (zone(t) === z && !CHOKE[I(t)]))).sort((a, b) => F.D[I(a)] - F.D[I(b)]); by(c.to).forEach(o => set(o, [{ k: 'move', to: take(spots) || c.to, quiet: q }, { k: 'guard' }])); continue; }
       if (c.k === 'flash') { const o = by(c.to).find(o => o.flash); set(o, [{ k: 'flash', to: c.to, g }, ...o.plan.filter(s => s.k !== 'flash')]); continue; }
       if (['arrest', 'check', 'secure'].includes(c.k)) { const l = by(S.known[c.id] || me); set(l[0], [{ k: c.k, id: c.id, quiet: q }, { k: 'guard' }]); if (l[1]) set(l[1], [...(c.k === 'arrest' ? [{ k: 'cover', id: c.id, quiet: q }] : []), { k: 'guard' }]); continue; }
       if (c.k === 'sweep') { name(c.zone); S.sweeps[g] = { zone: c.zone, seen: {} }; men.forEach(o => set(o, [{ k: 'sweep', g, quiet: q }])); continue; }
       // Everything else happens at a door
+      for (const o of S.officers) if (o.hp > 0 && !men.includes(o) && watching(o)) used.add(I(o));
+      if (['camera', 'listen', 'stack'].includes(c.k) && !D.open && scout(S, c, men, D, set, used, watching, by, g, q)) continue;
       const side = sideOf(S, by(D)[0], c.d), front = SIDES[c.d][side], back = SIDES[c.d][1 - side], target = zone(back), post = {};
       const L = { blue: posts(S, c.d, side, -1), green: posts(S, c.d, side, 1) };
       const go = o => ({ k: 'move', to: post[o.id], quiet: q, must: o === w ? 1 : 0 }), beside = o => near(post[o.id], D);
@@ -201,6 +203,22 @@ const Engine = (M => {
         p.push({ k: 'sweep', g }); set(o, p);
       });
     }
+  }
+
+  // Camera and listening work together at one door. Whoever already has the camera under it stays put. Returns false if there is only one job to do.
+  function scout(S, c, men, D, set, used, watching, by, g, q) {
+    const d = c.d, due = k => c.k === k || c.also === k || men.some(o => o.plan.some(s => s.k === k && s.d === d));
+    const holder = men.find(o => watching(o, d)), cam = !holder && due('camera') && men.some(o => o.camera), ear = due('listen');
+    if (!holder && !(cam && ear)) return false;
+    const side = sideOf(S, holder || by(D)[0], d), front = SIDES[d][side], face = { k: 'face', to: at(D) }, rest = men.filter(o => o !== holder), post = {};
+    if (holder) { holder.g = g; holder.look = null; holder.path = null; holder.plan = []; used.add(I(holder)); }
+    const near1 = by(front).filter(o => o !== holder), spots = [...new Set([posts(S, d, side, -1), posts(S, d, side, 1)].flat())], take = beside => { const p = spots.find(p => !used.has(I(p)) && (!beside || near(p, D))); if (p) used.add(I(p)); return p; };
+    const w = cam ? near1.find(o => o.camera) : null; if (w) post[w.id] = take(true) || front;
+    let l = ear ? near1.find(o => o !== w) : null; if (l) { const p = take(true); if (p) post[l.id] = p; else l = null; }     // no room beside the door: the camera officer does both
+    for (const o of rest) if (!post[o.id]) post[o.id] = take() || front;
+    for (const o of rest) set(o, [{ k: 'move', to: post[o.id], quiet: q, must: o === w || o === l ? 1 : 0 }, ...(o === w ? [{ k: 'camera', d }] : []), ...(ear && (o === l || (o === w && !l)) ? [{ k: 'listen', d }] : []), ...(o === w ? [] : [face])]);
+    if (holder && ear && !l) holder.plan = [{ k: 'listen', d }];
+    return true;
   }
 
   // ---- One turn
@@ -353,7 +371,8 @@ const Engine = (M => {
           const c = !o.shout && S.civs.find(c => !civOut(c) && !c.comply && !c.stun && sees(S, o, c)); if (c) { o.shout = R.shoutEvery + 4; say('shout', o, 'Police! Get down!'); noise(o, R.noise.shout, 'a shout'); told(c); } }
       }
       if (o.halt && !o.mv) { o.act = 'stopped'; return; }
-      if (o.plan.length && o.cam && o.plan[0].k !== 'camera') o.cam = null;
+      // The camera stays under the door while its holder waits or listens there, and comes out for anything else
+      if (o.cam && (!near(o, DOORS[o.cam[0]]) || (o.plan.length && !['camera', 'wait', 'guard'].includes(o.plan[0].k) && !(o.plan[0].k === 'listen' && o.plan[0].d === o.cam[0])))) o.cam = null;
       for (let guard = 0; guard < 12; guard++) {
         const st = o.plan[0];
         if (!st) { if (o.id !== S.player && !engaged && !o.track) { const s = S.suspects.find(q => !out(q) && handsUp(q) && sees(S, o, q)); if (s) face(o, s); } if (o.cam) o.act = 'camera'; else if (engaged) o.act = 'engage'; return; }
@@ -410,7 +429,7 @@ const Engine = (M => {
         if (st.k === 'listen') { if (run(R.listen, 'listen')) { if (!preview) { const z = zone(SIDES[st.d][1 - sideOf(S, o, st.d)]), F = field(S, o, 'n'); let any = 0;
               for (const s of [...S.suspects, ...S.civs]) if (!out(s) && s.mode !== 'secured' && (zone(s) === z || F.D[I(s)] / 5 < 9) && zone(s) !== zone(o)) { any++; const j = roll(S, s.id, 'ear'), l = ZT[zone(s)] ? ZT[zone(s)].filter(t => dist(t, s) < 1.6) : [at(s)]; S.heard.push({ ...l[j * l.length / 100 | 0], calm: s.mode === 'calm' });
                 if (s.ambush === st.d) { const f = frame(st.d, 1 - sideOf(S, o, st.d)); say('scout', SIDES[st.d][1 - sideOf(S, o, st.d)], (s.lured ? 'That shout came from' : 'Slow breathing') + ' right beside the door', true, o); } }
-              report(o, 'Listened, holding'); say('scout', o, any ? 'Hears ' + any + (any > 1 ? ' people' : ' person') : 'Hears nothing'); } next(); } return; }
+              report(o, S.officers.some(q => q.g === o.g && q.cam) ? 'Listened, camera still in' : 'Listened, holding'); say('scout', o, any ? 'Hears ' + any + (any > 1 ? ' people' : ' person') : 'Hears nothing'); } next(); } return; }
         if (st.k === 'open') { if (openWork(o, st, D)) next(); return; }
         if (st.k === 'kick') { if (run(R.kick, 'kick')) { noise(D, R.noise.kick, 'a kick at the door'); if (D.locked && !preview && roll(S, o.id, 'kick') >= R.kickLocked) { D.knowLock = true; st.t = 0; say('door', D, 'The lock holds. Kicking again', true, o); } else { openDoor(D, o, 'kick'); next(); } } return; }
         if (st.k === 'charge') { if (!o.charge) { next(); continue; } if (run(R.charge, 'charge')) { o.charge--; D.charge = true; say('door', D, 'Charge set', true, o); next(); } return; }
