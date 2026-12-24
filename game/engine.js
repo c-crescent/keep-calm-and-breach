@@ -54,6 +54,25 @@ const Engine = (M => {
     let m = 0; const t = M.sight(a, b, d => { m |= 1 << d.id; return true; });
     return LOS[k] = LOS[I(b) * N + I(a)] = t ? m : -1;
   }
+  // ---- Covering a room. What one pair of eyes adds is counted tile by tile: ways in matter most, then the room, then what shows through open doors.
+  const DIRS = [...Array(16).keys()].map(i => ({ fx: Math.round(Math.cos(i * Math.PI / 8) * 100), fy: Math.round(Math.sin(i * Math.PI / 8) * 100) }));
+  const worth = (S, z, p) => { const d = doorAt[I(p)]; if (d >= 0) return SIDES[d].some(q => zone(q) === z) ? S.doors[d].wedged ? 1 : 4 : .3; return zone(p) !== z ? .3 : (NEXT[I(p)] || []).some(([j]) => P(j).f !== p.f) ? 3 : 1; };
+  const inSight = (S, from) => { const m = openMask(S), out = []; for (const p of SHOWN) { const l = los(from, p); if (l >= 0 && !(l & ~m)) out.push(p); } return out; };
+  // Where a team should stand and look so that together they see the most of a room. fixed: officers who are there but not moving.
+  function coverage(S, z, team, fixed, free) {
+    const taken = new Map(), seen = new Map(), plan = {}, add = (l, n) => { for (const i of l) seen.set(i, (seen.get(i) || 0) + n); }, value = new Map();
+    const views = tile => { const v = inSight(S, tile); for (const p of v) if (!value.has(I(p))) value.set(I(p), worth(S, z, p)); return DIRS.map(d => ({ ...d, sees: v.filter(p => M.inCone({ ...tile, ...d }, p)).map(I) })); };
+    for (const q of fixed) add(inSight(S, q).filter(p => M.inCone(q, p)).map(I), 1);
+    let spots = ZT[z].filter(t => CHOKE[I(t)] < 1 && free(t)); if (spots.length < team.length) spots = ZT[z].filter(t => CHOKE[I(t)] < 2 && free(t));
+    const all = spots.map(t => ({ t, i: I(t), views: views(t) }));
+    for (let pass = 0; pass < 3; pass++) for (const o of team) {
+      const was = plan[o.id], F = field(S, o, 'o'); let b = null; if (was) { add(was.sees, -1); taken.delete(was.i); }
+      for (const { t, i, views } of all) { if (taken.has(i) || F.D[i] > 60) continue; const cost = F.D[i] / 5 * .4 + ([...taken.values()].some(u => near(u, t)) ? 1.5 : 0);
+        for (const v of views) { let g = -cost; for (const j of v.sees) g += value.get(j) * (seen.get(j) > 0 ? .1 : 1); if (!b || g > b.g + 1e-9) b = { g, i, t, fx: v.fx, fy: v.fy, sees: v.sees }; } }
+      if (b) { plan[o.id] = b; taken.set(b.i, b.t); add(b.sees, 1); }
+    }
+    return plan;
+  }
   const openMask = S => { let m = 0; for (const d of S.doors) if (d.open) m |= 1 << d.id; return m; };
   const clearLine = (S, a, b) => { const m = los(a, b); return m >= 0 && S.doors.every(d => d.open || !(m >> d.id & 1)); };
   const lineIf = (a, b, ids) => { const m = los(a, b); let ok = 0; for (const i of ids) ok |= 1 << i; return m >= 0 && !(m & ~ok & ~ARCH); };
@@ -330,6 +349,16 @@ const Engine = (M => {
       if (!b) return false; walkTo(o, b[1], quiet, wants); return true;
     }
     const reach = (z, o, p) => { const q = zone(p); return !q || q === z || q === zone(o); };
+    // Standing guard: look wherever the team sees least. What no one can cover from here gets a glance during the turn.
+    function watch(o) {
+      const z = zone(o); if (!z || z === 'Outside') return false; if (o.home && (T + o.n) % 5 && T > 1) return true;
+      const v = inSight(S, o), mates = S.officers.filter(q => q !== o && able(q)).map(q => ({ ...at(q), ...(q.home || { fx: q.fx, fy: q.fy }) }));
+      const list = v.map(p => { const up = S.suspects.some(q => !out(q) && handsUp(q) && same(q, p)); return [p, (up ? 8 : worth(S, z, p)), mates.some(q => sees(S, q, p))]; });
+      const best = (keep, only) => { let b = null; for (const d of [...(keep ? [keep] : []), ...DIRS]) { let g = d === keep ? .5 : 0; for (const [p, w, c] of list) if (M.inCone({ ...at(o), ...d }, p)) g += only ? (only(p, c) ? w : 0) : c ? w * .1 : w; if (!b || g > b.g + 1e-9) b = { g, fx: d.fx, fy: d.fy }; } return b; };
+      const h = best(o.home || { fx: o.fx, fy: o.fy }); o.home = { fx: h.fx, fy: h.fy }; o.fx = h.fx; o.fy = h.fy;
+      const from = 8 + o.n % 4 * 8; if (T >= from && T < from + 8) { const g = best(null, (p, c) => !c && !M.inCone({ ...at(o), ...o.home }, p)); if (g.g >= 2) { o.fx = g.fx; o.fy = g.fy; } }
+      return true;
+    }
     // Clear one room: arrest whoever has given up, watch whoever has not, look everywhere, then see to the wounded and the hostages
     function sweep(o, st, wants) {
       const W0 = S.sweeps[st.g], z = W0.zone, team = S.officers.filter(q => able(q) && q.plan[0] && q.plan[0].k === 'sweep' && q.plan[0].g === st.g);
@@ -349,12 +378,14 @@ const Engine = (M => {
       const mineOf = list => list.find(s => { const l = team.filter(q => !q.mv || q === o).sort((a, b) => far(S, a, s) - far(S, b, s) || a.n - b.n); return l[0] === o; });
       const seenBy = s => preview || S.known[s.id], body = mineOf(S.suspects.filter(s => s.hp <= 0 && !s.checked && reach(z, o, s) && seenBy(s) && !busy(s.id, 'check'))); if (body) { job(body.id, 'check'); return; }
       const c = mineOf(S.civs.filter(c => !civOut(c) && zone(c) === z && !c.goal && seenBy(c) && !busy(c.id, 'secure'))); if (c) { job(c.id, 'secure'); return; }
-      if (!team.some(q => q.mv) && !S.officers.some(q => q.g === o.g && q.plan[0] && ['arrest', 'check', 'secure'].includes(q.plan[0].k)) && !up.length) { if (!W0.done) { W0.done = 1; say('clear', o, z + ' clear'); for (const el of ['blue', 'green']) if (S.officers.some(q => q.el === el && q.g === st.g)) S.task[el] = z + ' clear'; } o.plan[0] = { k: 'guard' }; }
-      o.look = null; o.act = 'cover';
+      if (!team.some(q => q.mv) && !S.officers.some(q => q.g === o.g && q.plan[0] && ['arrest', 'check', 'secure'].includes(q.plan[0].k)) && !up.length) { if (!W0.done) { W0.done = 1; say('clear', o, z + ' clear'); for (const el of ['blue', 'green']) if (S.officers.some(q => q.el === el && q.g === st.g)) S.task[el] = z + ' clear';
+          const here = team.filter(q => zone(q) === z || !zone(q)); W0.posts = coverage(S, z, here, S.officers.filter(q => able(q) && !here.includes(q)), t => { const w = whoAt(t, null); return !w || here.includes(w); }); }
+        o.plan[0] = { k: 'guard', ...(W0.posts[o.id] ? { post: W0.posts[o.id].i } : {}) }; }
+      o.look = null; o.act = 'cover'; watch(o);
     }
     const report = (o, text) => { if (!o.g) return; for (const el of ['blue', 'green']) if (S.officers.some(q => q.el === el && q.g === o.g)) S.task[el] = text; };
     function officer(o, wants, shots) {
-      o.act = 'hold'; if (o.cd) o.cd--; if (o.shout) o.shout--;
+      o.act = 'hold'; if (o.cd) o.cd--; if (o.shout) o.shout--; if (o.mv || o.track || !o.plan[0] || !['guard', 'follow', 'sweep'].includes(o.plan[0].k)) o.home = null;
       if (o.hp <= 0) { o.act = 'down'; return; } if (o.stun) { o.stun--; o.act = 'stunned'; o.track = 0; return; }
       let engaged = false;
       if (!preview) {
@@ -389,14 +420,16 @@ const Engine = (M => {
           if (!ok && !S.flying.length && !S.officers.some(q => q.hp > 0 && q.plan.some(x => st.bang ? x.k === 'flash' && x.g === st.bang : ['open', 'kick', 'charge', 'blow'].includes(x.k) && x.d === st.d)) && (st.gone = (st.gone || 0) + 1) > 8) { next(); continue; }
           if (ok) { if (run(st.n, 'wait')) { next(); continue; } } else o.act = 'code'; return;
         }
-        if (st.k === 'guard') { o.look = null; o.act = 'cover'; if (o.track || stepClear(o, zone(o), wants)) return;
+        if (st.k === 'guard') { o.look = null; o.act = 'cover'; if (o.track) return;
+          if (st.post !== undefined) { st.t = (st.t || 0) + 1; if (st.t > 80 || walkTo(o, P(st.post), true, wants)) delete st.post; else return; }
+          if (stepClear(o, zone(o), wants) || watch(o)) return;
           const up = S.suspects.find(q => !out(q) && handsUp(q) && sees(S, o, q)); if (up) { face(o, up); return; }
           const ds = (ZD[zone(o)] || []).filter(d => DOORS[d].f === o.f && !S.doors[d].wedged && clearLine(S, o, DOORS[d])); if (ds.length) face(o, DOORS[ds[o.n % ds.length]]); return; }
         if (st.k === 'follow') {
           const L = S.officers.find(q => q.id === S.player); if (!L || L === o || L.hp <= 0) { o.act = 'cover'; return; }
           const rank = S.officers.filter(q => q.id !== S.player && q.hp > 0 && q.plan[0] && q.plan[0].k === 'follow').indexOf(o) + 1, to = L.mv && !L.mv.done ? at(L.mv) : at(L), p = path(S, o, to);
           if (p && p.length > 1 + rank / 2) { walkTo(o, to, !!(L.mv && L.plan[0] && L.plan[0].quiet), wants); o.wait = Math.min(o.wait, 7); if (!['walk', 'quiet', 'pass', 'open', 'pick', 'disarm'].includes(o.act)) o.act = 'follow'; }
-          else { o.act = 'follow'; if (!L.mv && CHOKE[I(o)] === 2) stepClear(o, zone(L) || zone(o), wants); else if (!o.track && p) { const back = [[-1, 0], [0, 1], [0, -1], [1, 1]][rank % 4], c = L.fx, s = L.fy; if (rank === 1) face(o, { x: o.x + c, y: o.y + s }); else face(o, { x: o.x + c * back[0] - s * back[1], y: o.y + s * back[0] + c * back[1] }); } } return;
+          else { o.act = 'follow'; if (!L.mv && CHOKE[I(o)] === 2) stepClear(o, zone(L) || zone(o), wants); else if (!o.track && !L.mv && zone(o) === zone(L) && watch(o)); else if (!o.track && p) { const back = [[-1, 0], [0, 1], [0, -1], [1, 1]][rank % 4], c = L.fx, s = L.fy; if (rank === 1) face(o, { x: o.x + c, y: o.y + s }); else face(o, { x: o.x + c * back[0] - s * back[1], y: o.y + s * back[0] + c * back[1] }); } } return;
         }
         if (st.k === 'cover') { const s = S.suspects.find(q => q.id === st.id); if (!s || out(s) || !busy(s.id, 'arrest')) { next(); continue; } if (clearLine(S, o, s)) { face(o, s); o.act = 'cover'; } else walkTo(o, S.known[s.id] ? at(S.known[s.id]) : at(s), st.quiet, wants); return; }
         if (st.k === 'sweep') { sweep(o, st, wants); return; }
