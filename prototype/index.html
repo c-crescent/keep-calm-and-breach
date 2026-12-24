@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Doorway turn prototype</title>
+<meta name="claude:search" content="A playable browser prototype of a turn-based tactical police game. You control one officer and command four AI officers by picking a door, tile or suspect and choosing an order such as stack up or bang and clear. Time stops between five-second turns in which everyone acts at once. Top-down floor plan with fog, doorway line of sight, corner ambushes, lures, flashbangs, arrests and keyboard hotkeys.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f3036;--deep:#0a2227;--panel:#173f46;--line:#2d5a61;--ink:#f1f6f3;--soft:#b4cdca;--go:#ffd23f;--blue:#4d8dff;--green:#2fbf8a;--sus:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,button,.tl b,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:14px 16px 8px;max-width:1240px;margin:auto}
+h1{font-size:32px;line-height:1.05;font-weight:700;margin:0}
+header p{margin:0;color:var(--soft)}
+main{max-width:1240px;margin:auto;padding:0 16px 32px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:940px){main{grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr)}}
+.board{background:var(--deep);border-radius:10px}.wrap{position:relative}
+#menu{position:absolute;z-index:5;display:grid;background:var(--ink);border-radius:8px;padding:5px;box-shadow:0 6px 20px #0008;width:min(250px,80%)}#menu[hidden]{display:none}
+#menu b{color:#35595f;font-size:14px;padding:3px 9px;font-weight:600}
+#menu button{background:none;border:0;color:var(--deep);text-align:start;display:flex;gap:10px;align-items:center;border-radius:5px;padding:4px 9px}#menu button:hover{background:#cfe0dc}#menu button.stop{color:#4b6a6f}
+kbd{font:600 13px/1.5 "Barlow Condensed","Arial Narrow",sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.75;margin-inline-start:7px;display:inline-block;min-width:20px;text-align:center}#menu kbd{margin:0}
+@media(hover:none) and (max-width:700px){#orders kbd,.bar kbd,#who kbd{display:none}}
+#who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}#who button{padding:6px 4px}
+.cmd{font-size:16px;padding:6px 4px}.cmd small{display:block;color:var(--soft);font-size:14px}.lead .num{background:#ffb800}.pair{display:flex;gap:2px}.pair .num{width:30px;height:36px;font-size:18px}
+#keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0 0 14px}#keys dt kbd{margin:0}#keys dd{margin:0}
+svg#map{display:block;width:100%;touch-action:manipulation;cursor:crosshair;user-select:none}
+#msg{min-height:46px;padding:10px 14px;background:var(--deep);color:var(--ink);font-weight:500}
+.scrub{display:flex;gap:12px;align-items:center;padding:8px 14px 12px;background:var(--deep);border-top:1px solid var(--line)}
+.scrub label{white-space:nowrap}.scrub output{width:3.2em;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;height:44px;accent-color:var(--go)}
+button,select{font-size:17px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:6px 12px;cursor:pointer;line-height:1.1}
+select{font-family:inherit;font-size:16px;font-weight:500}
+button:hover:not(:disabled){border-color:var(--soft)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button.on{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+button.agg{background:var(--sus);border-color:var(--sus);color:#1d0a05}
+@media(max-width:560px){#go{flex-basis:100%!important}}
+#go{background:var(--go);border-color:var(--go);color:#1c1a08;font-size:26px;font-weight:700;padding:8px 34px;min-height:56px;flex:1}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.side{display:grid;gap:14px;align-content:start}
+h2{font-size:21px;font-weight:600;margin:0 0 6px}
+.el{display:flex;justify-content:space-between;align-items:center;margin:6px 0 4px;gap:8px}.el b{font-weight:600}.el button{font-size:15px}
+.tl{display:grid;grid-template-columns:62px minmax(0,1fr) 116px;gap:8px;align-items:center;padding:3px 4px;border-radius:8px;border:2px solid transparent}
+.tl.sel{border-color:var(--ink);background:#ffffff12}
+span.num{display:grid;place-items:center;font-weight:700}.num{width:40px;height:44px;border:0;border-radius:50%;font-size:21px;padding:0;color:#07181b}
+.blue .num{background:var(--blue)}.green .num{background:var(--green)}
+.tl .mode{font-size:15px;padding:4px 6px}
+.track{position:relative;height:32px;background:var(--deep);border-radius:5px;overflow:hidden;cursor:pointer}
+.seg{position:absolute;inset-block:0;border-inline-end:1px solid var(--deep);font-size:13px;line-height:32px;padding-inline:5px;white-space:nowrap;overflow:hidden;background:#3a6f77;color:#fff}
+.seg.wait{background:repeating-linear-gradient(135deg,#24474d 0 6px,#1b393e 6px 12px);color:var(--soft)}
+.seg.act{background:var(--go);color:#1c1a08}.seg.bad{background:var(--sus);color:#1d0a05}
+.group{margin-bottom:10px}.group>span{display:block;color:var(--soft);font-size:14px;margin-bottom:4px}
+#steps{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 6px;min-height:28px;font-size:15px}
+#steps li{background:var(--deep);border-radius:5px;padding:3px 8px}
+#log{margin:0;padding:0;list-style:none;font-size:15px;max-height:250px;overflow:auto}#log li{padding:3px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}#log time{color:var(--soft);font-variant-numeric:tabular-nums;flex:none;width:5.6em}
+#log .hid{color:#ffb3a3}
+#end{background:var(--ink);color:var(--deep);padding:16px;border-radius:10px}#end[hidden]{display:none}#end h2{font-size:32px}#end dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0 0 10px}#end dd{margin:0;font-weight:600}#end p{margin:0 0 10px}#end button{background:var(--deep)}
+details{background:var(--deep);border-radius:8px;padding:0 14px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}details ul{padding-left:20px;margin:0 0 14px}details label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+#map text{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;pointer-events:none}
+</style></head><body>
+<header><h1>One room, one door</h1><p id="status"></p></header>
+<main>
+<section>
+  <div class="board">
+    <div class="wrap"><svg id="map" viewBox="0 0 560 480" role="img" aria-label="Floor plan: a closed room above a corridor, joined by one door"></svg><div id="menu" role="menu" hidden></div></div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="scrub"><label for="scrub" id="scrubL">Preview plan</label><input id="scrub" type="range" min="0" max="50" value="0"><output id="clock">0.0 s</output></div>
+  </div>
+  <div class="bar" style="margin-top:12px"><button id="go">Go</button><button id="replay">Replay<kbd>R</kbd></button><button id="back">Take back turn<kbd>T</kbd></button></div>
+</section>
+<section class="side">
+  <div id="end" hidden></div>
+  <div id="squad"></div>
+  <div id="orders"></div>
+</section>
+<section><h2>What happened</h2><ul id="log"></ul></section>
+<section class="side">
+  <details id="how"><summary>How it works</summary><ul>
+    <li>You are officer 1. Tap a tile to walk there. Your team follows you until told otherwise.</li>
+    <li>To command, choose Team, Blue or Green, then tap a door, tile or suspect and pick an order. They find their own paths, corners and timing, and keep going until you give a new order.</li>
+    <li>Press Go and everyone acts at once for five seconds.</li>
+    <li>Turn on "On my mark" and they stack up and wait. Add "Give the mark" to your own orders to send them in.</li>
+    <li>If you go down, you take over the nearest officer.</li>
+    <li>Dark tiles are unseen. Drag the preview to watch the view open as officers pass the door frame.</li>
+    <li>The corners beside the door stay hidden until someone steps in and looks. Suspects who hear you like to wait there.</li>
+    <li>Suspects may call out to draw you in. Listening at the door tells you where a voice really comes from. You can knock to draw them out.</li>
+    <li>Hands raised unevenly means a possible fake. Keep two officers watching and they give it up.</li>
+    <li>Justified officers shout first and shoot only at a suspect who is aiming. Aggressive officers shoot on sight, can hit bystanders with stray shots, and cost you score.</li>
+  </ul></details>
+  <details id="keysbox" open><summary>Keyboard</summary><dl id="keys"></dl></details>
+  <details id="rules"><summary>Try different rules</summary>
+    <label>Turn length <select id="r-turn"><option value="30">3 seconds</option><option value="50">5 seconds</option><option value="80">8 seconds</option></select></label>
+    <label>Diagonal steps <select id="r-diag"><option value="1">Allowed, slower</option><option value="0">Not allowed</option></select></label>
+    <label>Furniture cover <select id="r-cover"><option value="1">Normal</option><option value="0">None</option><option value="1.6">Strong</option></select></label>
+  </details>
+  <div class="bar"><button id="same">Restart this setup</button><button id="fresh">New setup</button></div>
+</section>
+</main>
+<script src="engine.js"></script>
+<script>
+{
+const E = Engine, $ = id => document.getElementById(id), C = 40, KEY = 'turn-proto-2';
+const FIRST_SEED = 27;
+let S, orders, prev = null, log = [], scope = 'you', hist = [], menu = null, onMark = false, tool = null, quiet = false, scrub = 0, pv, playing = null, lastFrames = null, bubbles = [];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const freshOrders = () => { hist = []; orders = { cmd: {} }; for (const o of S.officers) orders[o.id] = { mode: o.mode }; Object.assign(orders[S.player], { plan: JSON.parse(JSON.stringify(off(S.player).plan)), stop: off(S.player).stop }); };
+const men = el => S.officers.filter(o => o.el === el && o.hp > 0);
+function start(seed, rules) { S = E.newMission(seed, rules); prev = null; log = []; lastFrames = null; freshOrders(); scope = 'you'; onMark = false; tool = menu = null; scrub = 0; refresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ S, orders, prev, log, scope })); } catch (e) {} };
+const off = id => S.officers.find(o => o.id === id);
+const plan = () => orders[S.player].plan;
+const change = f => { if (playing || S.over) return; hist.push(JSON.stringify(orders)); f(); tool = menu = null; scrub = 0; refresh(); };
+const undo = () => { if (hist.length) { orders = JSON.parse(hist.pop()); tool = menu = null; refresh(); } };
+// Where you will stand once your current orders are done
+function myEnd() { const o = off(S.player); let p = o.mv ? { x: o.mv.x, y: o.mv.y } : { x: o.x, y: o.y };
+  for (const s of plan()) { if (s.k === 'move') p = s.to; if (s.k === 'arrest' && S.known[s.id]) p = S.known[s.id]; } return { x: p.x, y: p.y }; }
+const flashesLeft = () => off(S.player).flash - plan().filter(s => s.k === 'flash').length;
+const markWaiting = () => pv && pv.state.officers.some(o => o.id !== S.player && o.plan.some(s => s.k === 'hold' && s.code === 'M')) || S.officers.some(o => o.id !== S.player && o.plan.some(s => s.k === 'hold' && s.code === 'M'));
+
+const NAMES = { walk: 'Walk', quiet: 'Creep', hold: '', queue: 'Waits', shut: 'Door shut', pass: 'Squeeze by', code: 'Holds', camera: 'Camera', listen: 'Listen', open: 'Open', pick: 'Pick lock', disarm: 'Disarm', kick: 'Kick', charge: 'Set charge', blow: 'Blow', flash: 'Flashbang', face: 'Look', wait: 'Wait', arrest: 'Arrest', nosight: 'No sight', knock: 'Knock', stunned: 'Stunned', stopped: 'Stopped', engage: 'Engages', follow: '', cover: 'Covers', search: 'Search', down: 'Down' };
+const KIND = a => ['walk', 'quiet', 'pass'].includes(a) ? '' : ['queue', 'code', 'wait', 'hold'].includes(a) ? 'wait' : ['shut', 'nosight', 'stunned', 'down', 'stopped'].includes(a) ? 'bad' : 'act';
+const stepText = s => ({ move: () => s.quiet ? 'Creep' : 'Walk', mark: () => 'Give the mark', wait: () => 'Wait 1 s', face: () => 'Look', ahead: () => 'Look ahead', flash: () => 'Flashbang', arrest: () => 'Arrest', camera: () => 'Camera under door', listen: () => 'Listen', open: () => 'Open quietly', kick: () => 'Kick door', charge: () => 'Set charge', blow: () => 'Detonate', knock: () => 'Knock' }[s.k] || (() => s.k))();
+
+// ---- Orders
+const add = step => change(() => plan().push(step));
+function doorStep(k) {            // walk to the tile beside the door first, unless already there
+  const D = E.DOOR, p = myEnd(), at = E.near(p, D) && !(p.x === D.x && p.y === D.y), side = p.y < D.y ? -1 : 1;
+  const t = [-1, 1].map(d => ({ x: D.x + d, y: D.y + side })).sort((a, b) => E.dist(a, p) - E.dist(b, p))[0];
+  change(() => { if (!at) plan().push({ k: 'move', to: t, quiet }); plan().push({ k }); });
+}
+const els = () => scope === 'team' ? ['blue', 'green'] : [scope];
+const command = c => change(() => { const g = scope === 'team' ? 'team' + hist.length : scope; for (const el of els()) if (men(el).length) orders.cmd[el] = { ...c, quiet, mark: onMark, g }; });
+
+// ---- The menu for whatever was selected: [label, what it does]
+const LABEL = { door: 'Door', tile: 'This spot', suspect: 'Suspect', officer: 'Officer' };
+function items() {
+  const { kind, to, id } = menu, open = S.door.open, c = (k, x) => [E.COMMANDS[k], () => command({ k, ...x })], me = (t, k) => [t, () => doorStep(k)];
+  if (kind === 'officer') { const agg = (scope === 'you' ? [off(S.player)] : men(scope)).every(o => orders[o.id].mode === 'aggressive'), m = ['Switch to ' + (agg ? 'justified' : 'aggressive'), () => flip(scope)];
+    return scope === 'you' ? [['Look at a tile', () => { tool = null; DO.face(); }], ...(flashesLeft() ? [['Throw a flashbang', () => { tool = null; DO.flash(); }]] : []), ['Wait 1 second', () => DO.wait()], m] : [c('follow'), c('hold'), m]; }
+  if (scope === 'you') return kind === 'suspect' ? [['Arrest', () => add({ k: 'arrest', id })], ['Look at', () => add({ k: 'face', to })]]
+    : open ? [['Walk through', () => add({ k: 'move', to: { x: E.DOOR.x, y: E.DOOR.y + (myEnd().y > E.DOOR.y ? -1 : 1) }, quiet })], me('Listen', 'listen'), me('Knock', 'knock')]
+    : [me('Camera under door', 'camera'), me('Listen', 'listen'), me('Knock to draw them out', 'knock'), me('Open quietly', 'open'), me('Kick', 'kick'), plan().some(s => s.k === 'charge') || S.door.charge ? me('Detonate', 'blow') : me('Set charge', 'charge')];
+  if (kind === 'suspect') return [c('arrest', { id }), c('look', { to }), c('flash', { to })];
+  if (kind === 'tile') return [c('move', { to }), c('look', { to }), c('flash', { to }), ...(open || els().flatMap(men).every(o => o.y < E.DOOR.y) ? [c('clear')] : [])];
+  return open ? [c('stack'), c('clear'), c('bangin'), c('listen')] : [c('stack'), c('open'), c('bang'), c('kick'), c('blow'), c('camera'), c('listen'), c('draw')];
+}
+function openMenu(m) { if (playing || S.over) return; menu = m; tool = null; scrub = 0; refresh(); }
+function drawMenu() {
+  const el = $('menu'); el.hidden = !menu; if (!menu) return;
+  const who = { you: 'You', team: 'Team', blue: 'Blue', green: 'Green' }[scope];
+  el.innerHTML = `<b>${menu.kind === 'officer' ? (scope === 'you' ? 'You' : who + ' element') : who + ': ' + LABEL[menu.kind].toLowerCase()}</b>` + items().map((q, i) => `<button role="menuitem" data-item="${i}"><kbd>${i + 1}</kbd>${q[0]}</button>`).join('') + '<button class="stop" data-item="x"><kbd>Esc</kbd>Cancel</button>';
+  const w = $('map').clientWidth, k = w / 560, mw = el.offsetWidth, x = (menu.to.x + 1) * C * k + 6;
+  el.style.left = Math.max(4, x + mw > w ? Math.min(w - mw - 4, menu.to.x * C * k - mw - 6) : x) + 'px';
+  el.style.top = Math.max(4, Math.min((menu.to.y - 2) * C * k, $('map').clientHeight - el.offsetHeight + 60)) + 'px';
+}
+const say = t => { $('msg').textContent = t; };
+function hint() {
+  if (S.over) return S.over === 'won' ? 'Every suspect is secured.' : 'All officers are down.';
+  if (tool === 'face') return 'Tap a tile to look at. Eyes stay on it while the officer moves.';
+  if (tool === 'flash') return 'Tap where the flashbang should land. It needs a clear line when thrown.';
+  if (menu) return 'Pick an order, or press its number.';
+  const act = pv.frames.at(-1).officers.find(o => o.id === S.player).act, team = scope !== 'you';
+  if (S.officers.find(o => o.id === S.player).n !== 1 && !plan().length && !team) return 'You now lead as officer ' + off(S.player).n + '. Tap a tile to walk there.';
+  if (act === 'nosight') return 'You have no clear line for the flashbang yet.';
+  if (Object.values(orders.cmd).some(c => c.k === 'blow') && pv.frames.at(-1).officers.some(o => o.id === S.player && Math.round(o.x) === E.DOOR.x && o.y > E.DOOR.y)) return 'Careful: you are standing in front of the charge.';
+  if (markWaiting() && !plan().some(s => s.k === 'mark')) return 'Your team will wait for your mark. Add "Give the mark" when you want them to go.';
+  const up = S.suspects.find(s => S.known[s.id] && E.squadSees(S, s) && ['up', 'fake', 'stunned'].includes(E.look(s)));
+  if (up) return 'A suspect can be arrested. Officers told to clear do it themselves. Otherwise tap the suspect.';
+  if (team) return 'Tap a door, tile or suspect to give ' + (scope === 'team' ? 'the team' : scope === 'blue' ? 'Blue' : 'Green') + ' an order.';
+  return plan().length ? 'Drag the preview to check the timing, then press Go.' : S.turn === 1 ? 'You are officer 1. Tap a tile to walk, or choose Team and tap the door to command.' : 'Tap a tile to walk there, or press Go to let the team carry on.';
+}
+
+// ---- Drawing
+const floor = (() => {
+  let g = '<defs><pattern id="fogp" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#0a2227" opacity=".72"/><rect width="3" height="8" fill="#143a41" opacity=".6"/></pattern></defs>';
+  for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) if (!E.wall(x, y)) g += `<rect x="${x * C}" y="${y * C}" width="${C}" height="${C}" fill="${y < E.DOOR.y ? ((x + y) % 2 ? '#e8d9bd' : '#e3d2b2') : ((x + y) % 2 ? '#cfdedb' : '#c8d8d5')}"/>`;
+  for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) if (E.wall(x, y)) g += `<rect x="${x * C}" y="${y * C}" width="${C + .5}" height="${C + .5}" fill="#1d4b53"/>`;
+  g += `<rect x="${C - 3}" y="${C - 3}" width="${12 * C + 6}" height="${6 * C + 6}" fill="none" stroke="#071a1e" stroke-width="6"/><rect x="${C - 3}" y="${8 * C - 3}" width="${12 * C + 6}" height="${3 * C + 6}" fill="none" stroke="#071a1e" stroke-width="6"/><rect x="${5 * C}" y="${7 * C - 8}" width="${C}" height="${C + 16}" fill="#d9cba9"/>`;
+  const sofa = (x, y) => `<g transform="translate(${x * C},${y * C})"><rect x="4" y="9" width="74" height="28" rx="8" fill="#0003"/><rect x="3" y="5" width="74" height="29" rx="8" fill="#7c5aa6"/><rect x="10" y="14" width="29" height="17" rx="4" fill="#a485c9"/><rect x="41" y="14" width="29" height="17" rx="4" fill="#a485c9"/></g>`;
+  g += sofa(3, 2) + sofa(7, 5) + `<g transform="translate(${10 * C},${2 * C})"><rect x="7" y="6" width="30" height="74" fill="#0003"/><rect x="5" y="3" width="30" height="74" rx="2" fill="#5b6d73"/><path d="M5 28h30M5 53h30" stroke="#33454b" stroke-width="2"/><path d="M29 12v8M29 36v8M29 61v8" stroke="#dfe9e8" stroke-width="3"/></g>`;
+  return g;
+})();
+const COL = { lead: '#e89f00', blue: '#2f6fed', green: '#12936a' };
+const ang = (fx, fy) => Math.atan2(fy, fx) * 180 / Math.PI;
+function officerArt(o, n, el, ghost, chosen) {
+  const c = COL[el], X = o.x * C + 20, Y = o.y * C + 20;
+  if (o.hp <= 0) return `<g transform="translate(${X},${Y})" opacity=".75"><ellipse rx="17" ry="9" fill="${c}"/><path d="M-6 -6l12 12M6 -6l-12 12" stroke="#fff" stroke-width="3"/></g>`;
+  return `<g transform="translate(${X},${Y})" ${ghost ? 'opacity=".55"' : ''}>${chosen ? '<circle r="19" fill="none" stroke="#ffd23f" stroke-width="3"/>' : ''}
+  <g transform="rotate(${ang(o.fx, o.fy)})">${ghost || chosen ? '<path d="M8 0L44 -28A52 52 0 0 1 44 28Z" fill="#fff" opacity=".28"/>' : ''}<rect x="4" y="3" width="19" height="4" rx="1" fill="#122a2e"/><ellipse cx="-1" rx="8" ry="15" fill="${c}"/><circle r="9.5" fill="#0d2327"/></g>
+  <text y="5" text-anchor="middle" font-size="15" fill="#fff">${n}</text>${o.hp === 1 ? '<circle cx="13" cy="-13" r="5" fill="#ff5a3c" stroke="#fff"/>' : ''}${o.stun ? '<text y="-19" text-anchor="middle" font-size="14" fill="#fff" stroke="#0a2227" stroke-width="3" paint-order="stroke">stunned</text>' : ''}</g>`;
+}
+const LOOK = { armed: 'armed', aim: 'aiming', up: 'hands up', fake: 'hands up?', stunned: 'stunned', cuffed: 'arrested', down: 'down' };
+function suspectArt(s, l, old) {
+  const X = s.x * C + 20, Y = s.y * C + 20, arms = {
+    armed: '<rect x="4" y="9" width="12" height="4" fill="#111"/>', aim: '<path d="M5 -9L17 -1M5 9L17 1" stroke="#ff5a3c" stroke-width="5"/><rect x="15" y="-2" width="13" height="4" fill="#111"/>',
+    up: '<path d="M2 -12L18 -15M2 12L18 15" stroke="#e8b48f" stroke-width="5" stroke-linecap="round"/>', fake: '<path d="M2 -12L18 -15" stroke="#e8b48f" stroke-width="5" stroke-linecap="round"/><path d="M0 12L-9 9" stroke="#e8b48f" stroke-width="5" stroke-linecap="round"/>',
+    stunned: '', cuffed: '<path d="M-3 -11L-13 0L-3 11" stroke="#e8b48f" stroke-width="5" fill="none"/>', down: '' }[l];
+  return `<g transform="translate(${X},${Y})" opacity="${old ? .5 : 1}"><g transform="rotate(${ang(s.fx, s.fy)})">${arms}<ellipse rx="8" ry="14" fill="${l === 'cuffed' || l === 'down' ? '#8b8f90' : '#d93a1c'}"/><circle r="8" fill="#4a2416"/></g>
+  <text y="27" text-anchor="middle" font-size="14" fill="#fff" stroke="#0a2227" stroke-width="3.5" paint-order="stroke">${old ? 'last seen' : LOOK[l]}</text></g>`;
+}
+const solidTo = p => E.solid(p.x, p.y);
+function draw() {
+  const F = playing ? playing.frames[playing.i] : pv.frames[Math.min(scrub, pv.frames.length - 1)], plans = !playing;
+  let g = floor, vis = F.vis;
+  g += F.door ? `<rect x="${5 * C - 2}" y="${7 * C - 26}" width="6" height="38" fill="#a8652b"/>` : `<rect x="${5 * C}" y="${7 * C + 14}" width="${C}" height="11" fill="#a8652b" stroke="#5e3413" stroke-width="2"/><circle cx="${6 * C - 7}" cy="${7 * C + 20}" r="2.5" fill="#ffd23f"/>${F.charge ? `<rect x="${5 * C + 12}" y="${7 * C + 22}" width="16" height="9" fill="#ff5a3c"/>` : ''}`;
+  let fog = ''; for (let y = 1; y < E.H - 1; y++) for (let x = 1; x < E.W - 1; x++) if (!vis[y * E.W + x] && !E.wall(x, y) && !(x === 5 && y === 7)) fog += `M${x * C} ${y * C}h${C}v${C}h-${C}z`;
+  g += `<path d="${fog}" fill="url(#fogp)"/>`;
+  for (const h of F.heard.concat(plans && scrub === 0 ? S.heard : [])) g += `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#ffd23f" stroke-width="3"><circle r="6"/><circle r="14" opacity=".6"/><circle r="22" opacity=".3"/></g>`;
+  if (plans) {
+    for (const o of S.officers) { if (o.hp <= 0) continue;
+      const col = COL[o.el], me = o.id === S.player, scoped = !me && (scope === 'team' || scope === o.el), i = o.n - 1, pts = [];
+      for (const f of pv.frames) { const p = f.officers[i]; pts.push((p.x * C + 20).toFixed(0) + ',' + (p.y * C + 20).toFixed(0)); }
+      g += `<polyline points="${pts.join(' ')}" fill="none" stroke="${me ? '#fff' : col}" stroke-width="${me ? 9 : 5}" stroke-linejoin="round" opacity="${me ? .8 : .5}"/>${me ? `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="5" stroke-linejoin="round"/>` : ''}`;
+      let at = pv.state.officers[i], rest = '';
+      at = { x: at.mv ? at.mv.x : at.x, y: at.mv ? at.mv.y : at.y };
+      for (const s of pv.state.officers[i].plan) if (s.k === 'move' && !solidTo(s.to)) { const p = E.path(S, at, s.to) || []; rest += `M${at.x * C + 20} ${at.y * C + 20}` + p.map(q => `L${q.x * C + 20} ${q.y * C + 20}`).join(''); at = s.to; }
+      g += `<path d="${rest}" fill="none" stroke="${me ? '#fff' : col}" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round" opacity=".9"/>`;
+      const e = me && myEnd(); if (me && plan().some(s => s.k === 'move')) g += `<circle cx="${e.x * C + 20}" cy="${e.y * C + 20}" r="7" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+      for (const s of me ? plan() : (orders.cmd[o.el] ? pv.aims[o.id] || [] : o.plan).slice(0, 1)) { if (s.k === 'flash') g += `<circle cx="${s.to.x * C + 20}" cy="${s.to.y * C + 20}" r="${me ? 3.6 * C : 14}" fill="#ffd23f" opacity=".16"/><circle cx="${s.to.x * C + 20}" cy="${s.to.y * C + 20}" r="7" fill="#ffd23f" stroke="#1c1a08" stroke-width="2"/>`;
+        if (s.k === 'face' && me) g += `<path d="M${s.to.x * C + 10} ${s.to.y * C + 20}q10 -11 20 0q-10 11 -20 0z" fill="#fff" stroke="#0a2227" stroke-width="2"/><circle cx="${s.to.x * C + 20}" cy="${s.to.y * C + 20}" r="4" fill="#0a2227"/>`; }
+    }
+    for (const s of S.suspects) if (S.known[s.id]) { const now = E.squadSees(S, s), k = S.known[s.id], l = now ? E.look(s) : k.look; g += suspectArt(now ? s : { ...k, fx: 0, fy: 1 }, l, !now && !['down', 'cuffed'].includes(l)); }
+    if (scrub) F.officers.forEach((o, i) => { g += officerArt(o, i + 1, S.officers[i].el, true, false); });
+    S.officers.forEach(o => { if (!scrub) g += officerArt(pv.frames[0].officers[o.n - 1], o.n, o.el, false, scope === 'you' ? o.id === S.player : o.id !== S.player && (scope === 'team' || o.el === scope)); });
+    if (menu) g += `<rect x="${menu.to.x * C + 2}" y="${menu.to.y * C + 2}" width="${C - 4}" height="${C - 4}" fill="none" stroke="#ffd23f" stroke-width="4"/>`;
+  } else {
+    for (const s of F.suspects) if (s.vis) g += suspectArt(s, s.look, false); else if (s.last) g += suspectArt({ ...s.last, fx: 0, fy: 1 }, s.last.look, !['down', 'cuffed'].includes(s.last.look));
+    F.officers.forEach((o, i) => { g += officerArt(o, i + 1, S.officers[i].el, false, false); });
+    for (const b of bubbles) { const age = playing.i - b.at;
+      if (b.type === 'shot') { if (age < 3) g += `<line x1="${b.x * C + 20}" y1="${b.y * C + 20}" x2="${b.tx * C + 20}" y2="${b.ty * C + 20}" stroke="${b.off ? '#fff' : '#ff5a3c'}" stroke-width="${b.hit ? 4 : 2}" ${b.hit ? '' : 'stroke-dasharray="6 6"'}/>`; continue; }
+      if (['flash', 'blast'].includes(b.type) && age < 5) g += `<circle cx="${b.x * C + 20}" cy="${b.y * C + 20}" r="${3.6 * C}" fill="#fff" opacity="${.75 - age * .14}"/>`;
+      if (age < 13 && b.cap) g += `<text x="${Math.max(70, Math.min(490, b.x * C + 20))}" y="${Math.max(18, b.y * C - 6 - b.lift * 17)}" text-anchor="middle" font-size="16" fill="#fff" stroke="#0a2227" stroke-width="4.5" paint-order="stroke">${esc(b.cap)}</text>`; }
+  }
+  for (const f of F.fly) g += `<circle cx="${(f.ox + (f.x - f.ox) * f.t / 10) * C + 20}" cy="${(f.oy + (f.y - f.oy) * f.t / 10) * C + 20}" r="5" fill="#ffd23f" stroke="#1c1a08" stroke-width="2"/>`;
+  $('map').innerHTML = g;
+  const t = playing ? playing.i : scrub; $('clock').textContent = (t / 10).toFixed(1) + ' s'; $('scrub').value = t;
+  document.querySelectorAll('.track i').forEach(i => { i.style.left = 100 * t / S.rules.turnTicks + '%'; });
+}
+const CAP = { mark: 'Go, go, go!', clear: 'Clear!', shout: 'Police! Drop it!', knock: 'Knock knock', stop: 'Contact!', meet: 'Face to face!', blast: 'Trap!', stray: 'Stray shot', cuff: 'Arrested', up: 'Hands up', aim: 'Takes aim', dither: 'Hesitates', hit: null, lure: null };
+function segs(frames, i) { const r = []; frames.forEach((f, t) => { if (!t) return; const a = f.officers[i].act, l = r.at(-1); if (l && l.a === a) l.e = t; else r.push({ a, s: t - 1, e: t }); }); return r; }
+
+function panels() {
+  const src = playing ? playing.frames : pv.frames, N = S.rules.turnTicks, busy = !!playing || !!S.over;
+  $('status').textContent = `Turn ${playing ? playing.turn : S.turn}. ` + (playing ? 'Everyone is moving.' : S.over ? 'Mission over.' : 'Time is stopped. Reports say one to three armed suspects.');
+  const mode = (ids, who) => { const agg = ids.every(o => orders[o.id].mode === 'aggressive'); return `<button class="mode ${agg ? 'agg' : ''}" data-mode="${who}" ${busy ? 'disabled' : ''}>${agg ? 'Aggressive' : 'Justified'}${who === scope || (scope === 'team' && who !== 'you') ? '<kbd>A</kbd>' : ''}</button>`; };
+  const lead = off(S.player), lines = segs(src, lead.n - 1).filter(s => !['hold', 'follow'].includes(s.a));
+  $('squad').innerHTML = `<div id="who">${[['you', 'You'], ['team', 'Team'], ['blue', 'Blue'], ['green', 'Green']].map(([k, t]) => `<button data-scope="${k}" class="${scope === k ? 'on' : ''}" ${busy || (k !== 'you' && !(k === 'team' ? men('blue').concat(men('green')) : men(k)).length) ? 'disabled' : ''}>${t}${k === nextScope() && !busy ? '<kbd>Tab</kbd>' : ''}</button>`).join('')}</div>
+  <div class="tl lead"><span class="num">${lead.n}</span><div class="track">${lines.map(s => `<span class="seg ${KIND(s.a)}" style="left:${100 * s.s / N}%;width:${100 * (s.e - s.s) / N}%" title="${NAMES[s.a]}">${s.e - s.s > N * .13 ? NAMES[s.a] : ''}</span>`).join('')}<i style="position:absolute;inset-block:0;width:2px;background:#fff"></i></div>${mode([lead], 'you')}</div>`
+    + ['blue', 'green'].map(el => { const all = S.officers.filter(o => o.el === el), up = men(el), c = orders.cmd[el]; if (!all.length) return '';
+      return `<div class="tl ${el}"><div class="pair">${all.map(o => `<span class="num" ${o.hp <= 0 ? 'style="opacity:.3"' : ''}>${o.n}</span>`).join('')}</div><div class="cmd">${!up.length ? 'Down' : c ? E.COMMANDS[c.k] + (c.mark && ['open', 'bang', 'kick', 'blow', 'clear', 'bangin'].includes(c.k) ? ', on your mark' : '') : S.task[el]}${all.some(o => o.hp === 1) ? '<small>Wounded: ' + all.filter(o => o.hp === 1).map(o => o.n).join(', ') + '</small>' : c && !playing ? '<small>New order</small>' : ''}</div>${up.length ? mode(up, el) : ''}</div>`; }).join('');
+  const B = (a, t, key, x, on) => `<button data-do="${a}" class="${tool === a || on ? 'on' : ''}" ${busy || x ? 'disabled' : ''}>${t}<kbd>${key}</kbd></button>`, D = S.door;
+  const doorSays = D.open ? 'The door is open' : D.knowTrap && D.trapped ? 'The door is trapped. Opening quietly disarms it' : D.knowLock && D.locked ? 'The door is locked' : D.knowTrap ? 'The door is unlocked, with no trap' : 'The door may be locked or trapped';
+  $('orders').innerHTML = scope === 'you'
+    ? `<h2>Your orders</h2><ul id="steps">${plan().map(s => `<li>${stepText(s)}</li>`).join('') || '<li>None yet</li>'}</ul><div class="group"><span>${doorSays}</span><div class="bar">${B('door', 'Door', 'D')}${B('face', 'Look at', 'V')}${B('ahead', 'Look ahead', 'N')}${B('flash', 'Flashbang (' + flashesLeft() + ')', 'B', flashesLeft() < 1)}${B('wait', 'Wait 1 s', 'W')}${B('mark', 'Give the mark', 'G', !markWaiting() || plan().some(s => s.k === 'mark'))}${B('quiet', 'Creep', 'C', false, quiet)}${B('stop', 'Stop on contact', 'S', false, orders[S.player].stop)}${B('undo', 'Undo', 'Z', !hist.length)}</div></div>`
+    : `<h2>Command ${scope === 'team' ? 'the team' : scope === 'blue' ? 'Blue' : 'Green'}</h2><div class="group"><span>${doorSays}</span><div class="bar">${B('door', 'Door', 'D')}${B('suspect', 'Suspect', 'E', !target())}${B('follow', 'Follow me', 'F')}${B('hold', 'Hold', 'H')}${B('onmark', 'On my mark', 'M', false, onMark)}${B('mark', 'Give the mark', 'G', !markWaiting() || plan().some(s => s.k === 'mark'))}${B('quiet', 'Creep', 'C', false, quiet)}${B('undo', 'Undo', 'Z', !hist.length)}</div></div>`;
+  drawMenu();
+  $('go').innerHTML = (playing ? 'Skip' : 'Go') + '<kbd>Space</kbd>'; $('go').disabled = !playing && !!S.over;
+  $('replay').disabled = $('back').disabled = !!playing || !prev;
+  $('scrub').max = N; $('scrub').disabled = !!playing; $('scrubL').textContent = playing ? 'Playing' : 'Preview plan';
+  $('log').innerHTML = (log.length ? log.filter(e => S.over || e.seen) : [{ turn: 1, t: 0, text: 'Your squad is in the corridor.', seen: true }]).slice().reverse().map(e => `<li class="${e.seen ? '' : 'hid'}"><time>T${e.turn}, ${(e.t / 10).toFixed(1)} s</time><span>${esc(e.text)}</span></li>`).join('');
+  $('end').hidden = !S.over || !!playing;
+  if (S.over) { const r = E.score(S); $('end').innerHTML = `<h2>${S.over === 'won' ? 'Room secured' : 'Mission failed'}: grade ${r.grade}</h2><dl>${r.rows.map(q => `<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')}<dt>Score</dt><dd>${r.total}</dd></dl><p>The list of what happened now includes what the suspects did out of sight.</p><button data-new="1">Play a new setup</button>`; }
+  $('r-turn').value = N; $('r-diag').value = S.rules.diagonals ? 1 : 0; $('r-cover').value = [0, 1, 1.6].find(k => Math.round(k * E.RULES.hardCover) === S.rules.hardCover);
+}
+function refresh() { if (!playing) { pv = E.previewTurn(S, orders); pv.aims = E.planned(S, orders); say(hint()); } panels(); draw(); save(); }
+
+// ---- Playing a turn
+function play(frames, turn, done) {
+  bubbles = []; tool = menu = null; playing = { frames, i: 0, turn, done, last: performance.now() }; panels(); draw(); say('Turn ' + turn + ' is running.');
+  requestAnimationFrame(step);
+}
+function step(now) {
+  if (!playing) return;
+  let moved = false;
+  while (playing && now - playing.last >= 100) { playing.last += 100; playing.i++; moved = true;
+    if (playing.i >= playing.frames.length) { finish(); return; }
+    for (const e of playing.frames[playing.i].ev) if (e.seen) { const cap = e.type in CAP ? CAP[e.type] || e.text.replace(/^(Officer|Suspect) (\w)/, '$1 $2') : null; bubbles.push({ ...e, at: playing.i, cap, lift: bubbles.filter(b => b.cap && playing.i - b.at < 13 && Math.abs(b.x - e.x) < 4 && Math.abs(b.y - e.y) < 2).length }); say(e.text); } }
+  if (moved) draw();
+  requestAnimationFrame(step);
+}
+function finish() { const d = playing.done; playing = null; bubbles = []; scrub = 0; d && d(); refresh(); }
+function go() {
+  if (playing) { finish(); return; } if (S.over) return;
+  const before = JSON.parse(JSON.stringify({ S, orders, log })), r = E.resolveTurn(S, orders);
+  prev = before; lastFrames = r.frames; 
+  // The result is fixed the moment Go is pressed, so save it now: closing the page mid-turn cannot change it
+  const shown = S; S = r.state; log = before.log.concat(r.log); const o0 = orders; freshOrders(); save(); const nS = S, nO = orders, nL = log;
+  S = shown; orders = o0; log = before.log;
+  play(r.frames, before.S.turn, () => { S = nS; orders = nO; log = nL; if (scope !== 'you' && !els().flatMap(men).length) scope = 'you'; });
+}
+
+// ---- Input
+// The suspect a key press means: the nearest one still at large that you know about
+function target() { const l = S.suspects.filter(s => S.known[s.id] && !['down', 'cuffed'].includes(S.known[s.id].look)).sort((a, b) => E.dist(S.known[a.id], off(S.player)) - E.dist(S.known[b.id], off(S.player))); return l[0] && { kind: 'suspect', id: l[0].id, to: { x: S.known[l[0].id].x, y: S.known[l[0].id].y } }; }
+// Someone standing in an open doorway takes the click; the door's own menu shows only when the tile is clear
+function officerMenu(o) { scope = o.id === S.player ? 'you' : o.el; openMenu({ kind: 'officer', id: o.id, to: { x: o.x, y: o.y } }); }
+function doorOrPerson() {
+  const at = p => p.x === E.DOOR.x && p.y === E.DOOR.y, to = { x: E.DOOR.x, y: E.DOOR.y };
+  if (S.door.open) {
+    const s = S.suspects.find(s => at(s) && E.youSee(S, s) && !['down', 'cuffed'].includes(E.look(s))); if (s) return openMenu({ kind: 'suspect', id: s.id, to });
+    const o = S.officers.find(o => at(o) && o.hp > 0); if (o) return officerMenu(o);
+  }
+  openMenu({ kind: 'door', to });
+}
+const setScope = k => { if (playing || S.over || (k !== 'you' && !(k === 'team' ? ['blue', 'green'] : [k]).flatMap(men).length)) return; scope = k; tool = null; refresh(); };
+$('map').addEventListener('click', ev => {
+  if (playing || S.over) return;
+  const b = $('map').getBoundingClientRect(), x = Math.floor((ev.clientX - b.left) / b.width * E.W), y = Math.floor((ev.clientY - b.top) / b.height * E.H), to = { x, y };
+  if (tool === 'face') return add({ k: 'face', to });
+  if (x === E.DOOR.x && y === E.DOOR.y) return tool === 'flash' && S.door.open ? add({ k: 'flash', to }) : doorOrPerson();
+  if (E.solid(x, y)) { menu = null; refresh(); return say(E.wall(x, y) ? 'That is a wall.' : 'Furniture is in the way.'); }
+  if (tool === 'flash') return add({ k: 'flash', to });
+  const s = S.suspects.find(s => { const k = S.known[s.id]; return k && k.x === x && k.y === y && !['down', 'cuffed'].includes(k.look); });
+  if (s) return openMenu({ kind: 'suspect', id: s.id, to });
+  const o = S.officers.find(o => o.x === x && o.y === y && o.hp > 0); if (o && !menu) return officerMenu(o);
+  if (scope !== 'you') return openMenu({ kind: 'tile', to });
+  if (menu) { menu = null; return refresh(); }
+  const e = myEnd(); if (e.x !== x || e.y !== y) add({ k: 'move', to, quiet });
+});
+const scopes = () => ['you', 'team', 'blue', 'green'].filter(k => k === 'you' || (k === 'team' ? ['blue', 'green'] : [k]).flatMap(men).length);
+function nextScope() { const l = scopes(); return l[(l.indexOf(scope) + 1) % l.length]; }
+const flip = who => change(() => { const l = who === 'you' ? [off(S.player)] : who === 'team' ? men('blue').concat(men('green')) : men(who), agg = l.every(o => orders[o.id].mode === 'aggressive'); l.forEach(o => { orders[o.id].mode = agg ? 'justified' : 'aggressive'; }); });
+function choose(i) { if (i === 'x') { menu = null; return refresh(); } const q = menu && items()[i]; if (q) q[1](); }
+const DO = {
+  door: doorOrPerson,
+  suspect: () => { const t = target(); t ? openMenu(t) : say('No suspect in sight.'); },
+  face: () => { tool = tool === 'face' ? null : 'face'; scope = 'you'; menu = null; refresh(); }, flash: () => { if (flashesLeft() < 1) return say('You have no flashbang left.'); tool = tool === 'flash' ? null : 'flash'; scope = 'you'; menu = null; refresh(); },
+  ahead: () => add({ k: 'ahead' }), wait: () => add({ k: 'wait', n: 10 }),
+  mark: () => { if (markWaiting() && !plan().some(s => s.k === 'mark')) add({ k: 'mark' }); else say('Nobody is waiting for your mark.'); },
+  quiet: () => { quiet = !quiet; refresh(); }, onmark: () => { onMark = !onMark; refresh(); }, stop: () => change(() => { orders[S.player].stop = !orders[S.player].stop; }),
+  follow: () => { if (scope === 'you') scope = 'team'; command({ k: 'follow' }); }, hold: () => { if (scope === 'you') scope = 'team'; command({ k: 'hold' }); },
+  undo, replay: () => { if (prev) replay(); }, back: () => { if (prev) back(); }, mode: () => flip(scope),
+  next: () => setScope(nextScope()), prev: () => { const l = scopes(); setScope(l[(l.indexOf(scope) + l.length - 1) % l.length]); },
+};
+const KEYS = { d: 'door', e: 'suspect', v: 'face', b: 'flash', n: 'ahead', w: 'wait', g: 'mark', c: 'quiet', m: 'onmark', s: 'stop', f: 'follow', h: 'hold', z: 'undo', backspace: 'undo', r: 'replay', t: 'back', a: 'mode' };
+$('keys').innerHTML = [['Space', 'Go, or skip the playback'], ['Tab', 'Switch between you, the team, Blue and Green'], ['1 to 8', 'Pick from the open menu'], ['D', 'Open the door menu'], ['E', 'Open the menu for the nearest known suspect'], ['Arrows', 'Walk one tile'], ['A', 'Justified or aggressive, for whoever is selected'], ['F', 'Follow me'], ['H', 'Hold position'], ['M', 'Have orders wait for your mark'], ['G', 'Give the mark'], ['Z', 'Undo'], ['Esc', 'Close the menu']].map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('');
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; if (ev.detail) b.blur();
+  if (d.new) return start(Math.floor(Math.random() * 1e9), S.rules);
+  if (d.scope) return setScope(d.scope); if (d.item) return choose(d.item); if (d.mode) return flip(d.mode); if (d.do && !playing && !S.over) DO[d.do]();
+});
+const replay = () => { if (!lastFrames) lastFrames = E.resolveTurn(prev.S, prev.orders).frames; play(lastFrames, prev.S.turn, null); };
+const back = () => { ({ S, orders, log } = prev); prev = null; lastFrames = null; scrub = 0; hist = []; menu = null; refresh(); say('Turn taken back. The same orders will give the same result.'); };
+$('go').addEventListener('click', go);
+$('replay').addEventListener('click', replay);
+$('back').addEventListener('click', back);
+$('scrub').addEventListener('pointerup', ev => ev.target.blur());   // give the keys back after dragging
+$('scrub').addEventListener('input', ev => { scrub = +ev.target.value; draw(); });
+$('same').addEventListener('click', () => { playing = null; start(S.seed, S.rules); });
+$('fresh').addEventListener('click', () => { playing = null; start(Math.floor(Math.random() * 1e9), S.rules); });
+for (const [id, f] of [['r-turn', v => { S.rules.turnTicks = v; }], ['r-diag', v => { S.rules.diagonals = !!v; }], ['r-cover', v => { S.rules.softCover = Math.round(v * E.RULES.softCover); S.rules.hardCover = Math.round(v * E.RULES.hardCover); }]]) $(id).addEventListener('change', ev => { if (playing) return panels(); f(+ev.target.value); scrub = 0; refresh(); });
+document.addEventListener('keydown', ev => {
+  const at = ev.target, key = ev.key.toLowerCase(); if (/SELECT|SUMMARY/.test(at.tagName) || (at.tagName === 'INPUT' && key.startsWith('arrow')) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (key === ' ') { if (at.tagName === 'BUTTON') return; ev.preventDefault(); if (!ev.repeat) go(); return; }
+  if (playing || S.over) { if (key === 'r' && !playing && prev) replay(); else if (key === 't' && !playing && prev) back(); return; }
+  if (key === 'tab') { if (at !== document.body) return; ev.preventDefault(); return DO[ev.shiftKey ? 'prev' : 'next'](); }   // once a control has focus, Tab moves focus as usual
+  if (key === 'escape') { tool = menu = null; return refresh(); }
+  if (key >= '1' && key <= '9' && key.length === 1) return menu ? choose(key - 1) : say('Open a menu first: press D for the door, or tap the map.');
+  const arrow = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[key];
+  if (arrow) { ev.preventDefault(); const e = myEnd(), to = { x: e.x + arrow[0], y: e.y + arrow[1] }; if (E.solid(to.x, to.y)) return; scope = 'you';
+    return change(() => { const l = plan().at(-1); if (l && l.k === 'move' && l.key) { l.to = to; l.quiet = quiet; } else plan().push({ k: 'move', to, quiet, key: 1 }); }); }
+  if (KEYS[key]) { ev.preventDefault(); DO[KEYS[key]](); }
+});
+let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+try { if (!saved || saved.S.v !== 1) throw 0; ({ S, orders, prev, log, scope } = saved); refresh(); } catch (e) { start(FIRST_SEED); }
+}
+</script></body></html>
