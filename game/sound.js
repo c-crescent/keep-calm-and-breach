@@ -5,9 +5,9 @@ const Sound = (() => {
   try { const s = JSON.parse(localStorage.getItem('kcb-sound')); if (s) { on = s.on; vol = s.vol; } } catch (e) {}
   const keep = () => { try { localStorage.setItem('kcb-sound', JSON.stringify({ on, vol })); } catch (e) {} };
   function start() {
-    if (A) { if (A.state === 'suspended') A.resume(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; A = new X();
+    if (A) { if (!here) listen(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; A = new X();
     buf = A.createBuffer(1, A.sampleRate * 4, A.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const out = A.createGain(); out.gain.value = on ? vol : 0; out.connect(A.destination); volume = out.gain;
+    const out = A.createGain(); out.gain.value = on && here ? vol : 0; out.connect(A.destination); volume = out.gain;
     const limit = A.createDynamicsCompressor(); limit.threshold.value = -10; limit.connect(out); master = A.createGain(); master.connect(limit);   // effects
     beds = A.createGain(); beds.gain.value = 0; beds.gain.setTargetAtTime(1, A.currentTime, .6); beds.connect(out);                              // rain and house hum: past the limiter, so no effect can duck them
     tone = A.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 900; tone.connect(master); world = A.createGain(); world.connect(tone);
@@ -15,8 +15,15 @@ const Sound = (() => {
     // One rainfall from start to end. Nothing in the game may touch it: not turns, orders, floors or effects.
     rain = A.createGain(); rain.gain.value = .5; rain.connect(beds); pour(); hum = loop('lowpass', 110, .7, .14);
     for (const f of [41, 61.7]) { const o = A.createOscillator(), g = A.createGain(), l = A.createOscillator(), lg = A.createGain(); o.frequency.value = f; g.gain.value = .035; l.frequency.value = .07 + f / 900; lg.gain.value = .025; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(beds); o.start(); l.start(); }
-    setInterval(idle, 4000);
+    setInterval(idle, 4000); if (!here) A.suspend();
   }
+  // Sound only while the game has the player's attention: not in another tab, nor behind another window. It fades out, then the
+  // clock stops, so the rain carries on later from the very drop it stopped at.
+  const attention = () => !document.hidden && document.hasFocus(); let here = attention(), pause = 0;
+  const level = s => volume.setTargetAtTime(on && here ? vol : 0, A.currentTime, s);
+  function listen() { const now = attention(); if (now === here && !(now && A && A.state === 'suspended')) return; here = now; clearTimeout(pause); if (!A) return;
+    if (here) A.resume().then(() => level(.15)); else { level(.06); pause = setTimeout(() => A.suspend(), 350); } }
+  for (const e of ['focus', 'blur', 'pageshow']) addEventListener(e, () => setTimeout(listen)); document.addEventListener('visibilitychange', listen);
   // The recording in audio/rain.mp3: one minute that joins up with itself, with a spare second each side of the loop.
   // Without the file (or when the page is opened straight from disk, where it can't be read), the rain is generated.
   const file = location.protocol === 'file:' ? Promise.resolve(null) : fetch('game/audio/rain.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
@@ -43,12 +50,12 @@ const Sound = (() => {
     radio: (o, t) => { beep(o, t, .045, 1250, .09, 'square'); beep(o, t + .07, .06, 940, .07, 'square'); }, tick: (o, t) => beep(o, t, .04, 900, .06, 'triangle'),
     go: (o, t) => { beep(o, t, .05, 520, .1); beep(o, t + .07, .08, 780, .1); }, stop: (o, t) => beep(o, t, .09, 520, .08), heart: (o, t) => { beep(o, t, .14, 62, .9, 'sine', 40); beep(o, t + .22, .16, 55, .6, 'sine', 36); }, thunder: (o, t) => burst(o, t, 3.6, 'lowpass', 190, .6, .9, 50),
     good: (o, t) => { for (const [i, f] of [196, 247, 294].entries()) beep(o, t + i * .12, 1.4, f, .12); }, bad: (o, t) => { for (const [i, f] of [147, 139, 110].entries()) beep(o, t + i * .25, 1.8, f, .16, 'triangle'); } };
-  function play(name, o = {}) { if (!A || !on || !MAKE[name]) return; MAKE[name](chain(o), A.currentTime + .005); }
+  function play(name, o = {}) { if (!A || !on || !here || !MAKE[name]) return; MAKE[name](chain(o), A.currentTime + .005); }
   function deafen(s) { if (A.currentTime < ring) return; ring = A.currentTime + s; tone.frequency.cancelScheduledValues(A.currentTime); tone.frequency.setTargetAtTime(280, A.currentTime + .15, .05); tone.frequency.setTargetAtTime(live ? 15000 : 900, A.currentTime + s * .6, .5); beep(master, A.currentTime + .1, s, 4300, .05); }
   // Time stopped: the world sounds far away. Running: it snaps back.
   let live = false, beat = 0;
   function time(run) { live = run; if (!A) return; tone.frequency.cancelScheduledValues(A.currentTime); tone.frequency.setTargetAtTime(run ? 15000 : 900, A.currentTime, run ? .06 : .35); }
   function scene(outside, threat) { place = outside; dread = threat; }
-  function idle() { if (document.hidden || !on) return; beat++; if (dread) play('heart', { dry: true, v: .5 }); if (beat % 9 === 0 && Math.random() < .6) play('thunder', { dry: true, v: place ? .5 : .25, x: Math.random() * 2 - 1 }); if (!place && beat % 5 === 0) play('creak', { muffled: true, far: .75, x: Math.random() * 2 - 1, v: .5 }); }
-  return { start, play, time, scene, get on() { return on; }, get vol() { return vol; }, toggle() { on = !on; keep(); if (A) volume.setTargetAtTime(on ? vol : 0, A.currentTime, .05); return on; }, volume(v) { vol = v; on = v > 0; keep(); if (A) volume.setTargetAtTime(v, A.currentTime, .05); } };
+  function idle() { if (!here || !on) return; beat++; if (dread) play('heart', { dry: true, v: .5 }); if (beat % 9 === 0 && Math.random() < .6) play('thunder', { dry: true, v: place ? .5 : .25, x: Math.random() * 2 - 1 }); if (!place && beat % 5 === 0) play('creak', { muffled: true, far: .75, x: Math.random() * 2 - 1, v: .5 }); }
+  return { start, play, time, scene, get on() { return on; }, get vol() { return vol; }, toggle() { on = !on; keep(); if (A) level(.05); return on; }, volume(v) { vol = v; on = v > 0; keep(); if (A) level(.05); } };
 })();
