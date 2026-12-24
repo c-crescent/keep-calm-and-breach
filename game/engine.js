@@ -142,7 +142,7 @@ const Engine = (M => {
 
   // ---- Commands: { k, d, to, id, zone, quiet, mark, g }. Both elements act as one when g matches.
   const COMMANDS = { stack: 'Stack up', open: 'Open and clear', bang: 'Open, bang and clear', kick: 'Kick and clear', blow: 'Blow the door and clear', camera: 'Check under the door', listen: 'Listen at the door', draw: 'Knock and wait in ambush', wedge: 'Wedge shut',
-    clear: 'Move in and clear', bangin: 'Bang and clear', sweep: 'Clear this room', move: 'Move here', look: 'Cover this spot', flash: 'Flashbang here', arrest: 'Challenge and arrest', check: 'Check the body', secure: 'Secure', follow: 'Follow me', hold: 'Hold here' };
+    clear: 'Move in and clear', bangin: 'Bang and clear', sweep: 'Clear this room', move: 'Move here', look: 'Cover this spot', flash: 'Flashbang here', arrest: 'Challenge and arrest', check: 'Check the body', secure: 'Secure', follow: 'Follow', hold: 'Hold here' };
   const ENTRY = ['open', 'bang', 'kick', 'blow', 'clear', 'bangin'];
   const doing = (c, room) => ({ stack: 'Stacking up', follow: 'Following you', hold: 'Holding position', camera: 'Checking under the door', listen: 'Listening at the door', draw: 'Waiting in ambush', wedge: 'Wedging the door', move: 'Moving', look: 'Covering', flash: 'Throwing a flashbang', arrest: 'Making an arrest', check: 'Checking a suspect', secure: 'Securing a hostage' }[c.k] || (room ? 'Clearing the ' + room[0].toLowerCase() + room.slice(1) : COMMANDS[c.k]));
   // Why a group cannot do something, or null
@@ -249,6 +249,8 @@ const Engine = (M => {
     const say = (type, p, text, seen = true, by = null) => { const e = { t: T, turn: S.turn, type, f: p.f, x: p.x, y: p.y, who: by ? by.id : typeof p.id === 'string' ? p.id : undefined, text, seen }; ev.push(e); log.push(e); };
     for (const o of S.officers) { const ord = orders[o.id]; o.halt = false; o.path = null; o.wait = 0; if (ord) { if (ord.plan) { o.plan = JSON.parse(JSON.stringify(ord.plan)); o.look = o.plan.length ? o.look : null; } o.mode = ord.mode; o.stop = !!ord.stop; } }
     compile(S, orders, say);
+    // Crouching is a setting of each pair, so it also changes orders they are already carrying out
+    for (const o of S.officers) { const ord = orders[o.id]; if (o.id === S.player || !ord || ord.quiet === undefined) continue; o.low = !!ord.quiet; for (const s of o.plan) if (['move', 'arrest', 'check', 'secure', 'cover', 'sweep'].includes(s.k)) s.quiet = o.low; }
     const people = () => [...S.officers, ...S.suspects, ...S.civs];
     const off = e => e.id[0] === 'o', sus = e => e.id[0] === 's', civ = e => e.id[0] === 'c';
     const blocks = e => e.hp > 0 && e.mode !== 'cuffed' && e.mode !== 'secured';
@@ -429,7 +431,7 @@ const Engine = (M => {
         if (st.k === 'follow') {
           const L = S.officers.find(q => q.id === S.player); if (!L || L === o || L.hp <= 0) { o.act = 'cover'; return; }
           const rank = S.officers.filter(q => q.id !== S.player && q.hp > 0 && q.plan[0] && q.plan[0].k === 'follow').indexOf(o) + 1, to = L.mv && !L.mv.done ? at(L.mv) : at(L), p = path(S, o, to);
-          if (p && p.length > 1 + rank / 2) { walkTo(o, to, !!(L.mv && L.plan[0] && L.plan[0].quiet), wants); o.wait = Math.min(o.wait, 7); if (!['walk', 'quiet', 'pass', 'open', 'pick', 'disarm'].includes(o.act)) o.act = 'follow'; }
+          if (p && p.length > 1 + rank / 2) { walkTo(o, to, !!(o.low || (L.mv && L.plan[0] && L.plan[0].quiet)), wants); o.wait = Math.min(o.wait, 7); if (!['walk', 'quiet', 'pass', 'open', 'pick', 'disarm'].includes(o.act)) o.act = 'follow'; }
           else { o.act = 'follow'; if (!L.mv && CHOKE[I(o)] === 2) stepClear(o, zone(L) || zone(o), wants); else if (!o.track && !L.mv && zone(o) === zone(L) && watch(o)); else if (!o.track && p) { const back = [[-1, 0], [0, 1], [0, -1], [1, 1]][rank % 4], c = L.fx, s = L.fy; if (rank === 1) face(o, { x: o.x + c, y: o.y + s }); else face(o, { x: o.x + c * back[0] - s * back[1], y: o.y + s * back[0] + c * back[1] }); } } return;
         }
         if (st.k === 'cover') { const s = S.suspects.find(q => q.id === st.id); if (!s || out(s) || !busy(s.id, 'arrest')) { next(); continue; } if (clearLine(S, o, s)) { face(o, s); o.act = 'cover'; } else walkTo(o, S.known[s.id] ? at(S.known[s.id]) : at(s), st.quiet, wants); return; }

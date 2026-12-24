@@ -58,3 +58,10 @@ input[type=range]{margin:0;width:100%;height:20px;accent-color:var(--white)}outp
 .tog::before{left:var(--at);width:18px;background:#ffffff2b}.tog::after{left:var(--at);width:6px;background:#a9aeb6}
 .tog.yes::before{background:#4c8dff}.tog.yes::after{background:#fff;transform:translateX(12px)}
 @media(max-width:1500px){.tog{--at:30px}}@media(max-width:1300px){.tog{--at:25px}}@media(max-width:860px){.tog{--at:4px}}
+.tog.half::before{background:#4c8dff80}.tog.half::after{background:#fff;transform:translateX(6px)}
+/* The same switches on each group's card, always shown, and each one can be pressed there */
+.task{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.togs{display:flex;gap:16px;margin:1px 0 2px}
+.tg{position:relative;padding:4px 0 4px 24px;font-size:13px;line-height:18px;color:var(--dim)}.tg::before,.tg::after{content:"";position:absolute;top:10px;height:6px;left:0;border-radius:3px}
+.tg::before{width:18px;background:#ffffff2b}.tg::after{width:6px;background:#a9aeb6}.tg:hover:not(:disabled){color:var(--ink)}.tg.yes{color:var(--ink)}.tg.yes::before{background:#4c8dff}.tg.yes::after{background:#fff;left:12px}
+@media(max-height:820px) and (min-width:861px){.crew small:not(.hurt){display:none!important}.togs{margin:0}.tg{padding-block:2px}.tg::before,.tg::after{top:8px}}
+@media(min-height:821px) and (min-width:861px){.crew{padding-block:8px}.crew .row{margin-bottom:2px}.roe{height:40px}#crew{gap:8px}}
