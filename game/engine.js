@@ -436,7 +436,9 @@ const Engine = (M => {
         }
         if (st.k === 'cover') { const s = S.suspects.find(q => q.id === st.id); if (!s || out(s) || !busy(s.id, 'arrest')) { next(); continue; } if (clearLine(S, o, s)) { face(o, s); o.act = 'cover'; } else walkTo(o, S.known[s.id] ? at(S.known[s.id]) : at(s), st.quiet, wants); return; }
         if (st.k === 'sweep') { sweep(o, st, wants); return; }
-        if (st.k === 'flash') { if (!o.flash) { next(); continue; } if (!clearLine(S, o, st.to) || dist(o, st.to) > R.throwMax) { o.act = 'nosight'; if (o.id !== S.player && (st.t2 = (st.t2 || 0) + 1) > 30) next(); return; } face(o, st.to); if (run(R.throwT, 'flash')) { o.flash--; S.flying.push({ ...at(st.to), of: o.f, ox: o.x, oy: o.y, t: 0, g: st.g }); next(); } return; }
+        if (st.k === 'flash') { if (!o.flash) { next(); continue; } const far = dist(o, st.to) > R.throwMax;
+          // Wait three seconds for a line, in case a colleague opens a door, then keep the flashbang and get on with the rest
+          if (far || !clearLine(S, o, st.to)) { o.act = 'nosight'; if ((st.t2 = (st.t2 || 0) + 1) > 30) { say('cant', o, (far ? 'Too far to throw' : 'No clear line for') + ' the flashbang, keeping it'); next(); } return; } face(o, st.to); if (run(R.throwT, 'flash')) { o.flash--; S.flying.push({ ...at(st.to), of: o.f, ox: o.x, oy: o.y, t: 0, g: st.g }); next(); } return; }
         if (['arrest', 'check', 'secure'].includes(st.k)) {
           const s = (st.k === 'secure' ? S.civs : S.suspects).find(q => q.id === st.id), k = S.known[st.id];
           if (!s || (st.k === 'arrest' ? out(s) : st.k === 'check' ? s.hp > 0 || s.checked : civOut(s))) { if (s && st.k === 'arrest' && s.hp <= 0 && !s.checked) { st.k = 'check'; st.t = 0; continue; } next(); continue; }

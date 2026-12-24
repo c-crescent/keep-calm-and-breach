@@ -7,7 +7,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('kcb-' + k
 document.title = TITLE;
 
 // ---- State of this screen
-let S, orders, prev = null, log = [], notes = [], scope = 'you', hist = [], menu = null, tool = null, scrub = 0, pv, playing = null, frames = null, floor = 0, bubbles = [], hot = [0, 0], panel = null, seenRooms = [], asking = null;
+let S, orders, prev = null, past = [], log = [], notes = [], scope = 'you', hist = [], menu = null, tool = null, scrub = 0, pv, playing = null, frames = null, floor = 0, bubbles = [], hot = [0, 0], panel = null, seenRooms = [], asking = null;
 // Toggles belong to you, Blue or Green, and stay on from turn to turn. The team's switch stands for both pairs.
 const OFF = () => ({ you: { quiet: false }, blue: { quiet: false, mark: false }, green: { quiet: false, mark: false } });
 const who4 = () => scope === 'team' ? ['blue', 'green'] : [scope], low = () => orders.tog.you.quiet;
@@ -15,11 +15,13 @@ const isOn = (a, w = who4()) => { const n = w.filter(q => orders.tog[q][a]).leng
 const given = () => { for (const o of S.officers) if (orders.tog[o.el]) orders[o.id].quiet = orders.tog[o.el].quiet; return orders; };       // what the engine needs to know
 const press = f => { if (playing || S.over) return; hist.push(JSON.stringify(orders)); f(); scrub = 0; refresh(); };       // like change, but an open menu stays open
 const flick = (a, w = who4()) => press(() => { const v = isOn(a, w) !== 'yes'; for (const q of w) { orders.tog[q][a] = v; const c = orders.cmd[q]; if (c && (a === 'quiet' || E.ENTRY.includes(c.k))) c[a] = v; } });
-const freshOrders = () => { hist = []; orders = { cmd: {}, tog: (orders && orders.tog) || OFF() }; for (const o of S.officers) orders[o.id] = { mode: o.mode }; const me = off(S.player); orders[S.player] = { mode: me.mode, plan: JSON.parse(JSON.stringify(me.plan)), stop: me.stop }; };
+// Orders still running from last turn can be undone too, so nobody is left with one they cannot cancel
+const left = () => plan().length ? [JSON.stringify({ ...orders, [S.player]: { ...orders[S.player], plan: [] } })] : [];
+const freshOrders = () => { orders = { cmd: {}, tog: (orders && orders.tog) || OFF() }; for (const o of S.officers) orders[o.id] = { mode: o.mode }; const me = off(S.player); orders[S.player] = { mode: me.mode, plan: JSON.parse(JSON.stringify(me.plan)), stop: me.stop }; hist = left(); };
 const off = id => S.officers.find(o => o.id === id), me = () => off(S.player), plan = () => orders[S.player].plan, men = el => S.officers.filter(o => o.el === el && o.hp > 0), els = () => scope === 'team' ? ['blue', 'green'] : scope === 'you' ? [] : [scope], team = () => els().flatMap(men);
-const pack = () => ({ S, orders, prev, log, notes, scope, seenRooms, floor }), save = () => store.set('auto', pack());
-function load(p) { ({ S, orders, prev, log, notes, scope, seenRooms, floor } = JSON.parse(JSON.stringify(p))); hist = []; menu = tool = playing = frames = null; scrub = 0; bubbles = []; orders.tog = orders.tog || OFF(); if (prev && prev.orders) prev.orders.tog = prev.orders.tog || OFF(); openGame(); }
-function start(seed, setup) { S = E.newMission(seed, setup); prev = null; log = []; notes = []; frames = null; menu = tool = playing = null; scope = 'you'; scrub = 0; floor = 0; seenRooms = []; bubbles = []; orders = null; freshOrders(); notes.push({ turn: 1, t: 0, text: 'All units, you have the house. ' + D.intel.suspects + ' armed, ' + D.intel.hostages + ' hostages. Go when ready.', from: 'Control', v: '' }); openGame(); }
+const pack = () => ({ S, orders, prev, past, log, notes, scope, seenRooms, floor }), save = () => store.set('auto', pack());
+function load(p) { ({ S, orders, prev, log, notes, scope, seenRooms, floor } = JSON.parse(JSON.stringify(p))); past = JSON.parse(JSON.stringify(p.past || [])); menu = tool = playing = frames = null; scrub = 0; bubbles = []; orders.tog = orders.tog || OFF(); if (prev && prev.orders) prev.orders.tog = prev.orders.tog || OFF(); hist = left(); openGame(); }
+function start(seed, setup) { S = E.newMission(seed, setup); prev = null; past = []; log = []; notes = []; frames = null; menu = tool = playing = null; scope = 'you'; scrub = 0; floor = 0; seenRooms = []; bubbles = []; orders = null; freshOrders(); notes.push({ turn: 1, t: 0, text: 'All units, you have the house. ' + D.intel.suspects + ' armed, ' + D.intel.hostages + ' hostages. Go when ready.', from: 'Control', v: '' }); openGame(); }
 const change = f => { if (playing || S.over) return; hist.push(JSON.stringify(orders)); f(); tool = menu = null; scrub = 0; refresh(); };
 const add = step => change(() => plan().push(step));
 const undo = () => { if (hist.length) { orders = JSON.parse(hist.pop()); tool = menu = null; scrub = 0; refresh(); } };
@@ -144,7 +146,7 @@ const FLOORS = ['Ground', 'Upstairs'];                                          
 const k = a => `<kbd>${label(KEYS[a])}</kbd>`, scopesUp = () => ['you', 'team', 'blue', 'green'].filter(q => q === 'you' || (q === 'team' ? ['blue', 'green'] : [q]).flatMap(men).length);
 function hint() {
   if (tool === 'face') return 'Pick a spot to look at.'; if (tool === 'flash') return 'Pick where the flashbang lands. It needs a clear line.'; if (menu) return 'Pick an order, or press its number.';
-  const act = pv.frames.at(-1).officers.find(o => o.id === S.player).act; if (act === 'nosight') return 'You have no clear line for that throw yet.'; if (markWaiting() && !plan().some(s => s.k === 'mark')) return 'Your team waits for your mark.';
+  const act = pv.frames.at(-1).officers.find(o => o.id === S.player).act; const keep = pv.log.find(e => e.type === 'cant' && e.who === S.player); if (keep || act === 'nosight') return (keep && /far/.test(keep.text) ? 'Too far to throw. ' : 'No clear line to throw. ') + label(KEYS.undo) + ' to undo.'; if (markWaiting() && !plan().some(s => s.k === 'mark')) return 'Your team waits for your mark.';
   const cmd = Object.values(orders.cmd).find(c => c.k === 'blow'); if (cmd && E.SIDES[cmd.d].some(p => E.same(p, myEnd()))) return 'Careful: you are standing in front of the charge.';
   if (S.suspects.some(s => E.squadSees(S, s) && E.look(s) === 'threat')) return 'A hostage is at gunpoint.'; if (scope !== 'you') return 'Pick a door, a spot or a person to give ' + (scope === 'team' ? 'the team' : cap(scope)) + ' an order.';
   return plan().length ? 'Drag the preview to check your timing, then Go.' : S.turn === 1 ? 'Pick a spot to walk to, or choose Team and pick a door.' : 'Plan your move, or press Go.';
@@ -205,13 +207,14 @@ function tick(F) {
 }
 function title(a, b) { const p = $('place'); p.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; p.classList.add('on'); clearTimeout(title.t); title.t = setTimeout(() => p.classList.remove('on'), 2600); }
 function finish() { const P = playing, d = P.done; for (const F of P.frames.slice(P.i + 1)) F.officers.forEach(o => { const z = E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) }); if (o.hp > 0 && D.notes[z] && !P.replay && !seenRooms.includes(z)) { seenRooms.push(z); notes.push({ turn: P.turn, t: 50, from: who(o.id), v: '', text: D.notes[z] }); } }); playing = null; bubbles = []; scrub = 0; Sound.time(false); Sound.play('stop', { dry: true }); d && d(); floor = me().f; refresh(); if (S.over && !P.replay) setTimeout(debrief, calmMotion ? 0 : 900); }
+const BACK = 9;       // turns that can be taken back before the last one
 function go() {
-  if (playing) return finish(); if (S.over) return debrief(); Sound.start(); const before = JSON.parse(JSON.stringify({ S, orders, log, notes, seenRooms })), r = E.resolveTurn(S, given());
-  prev = before; frames = r.frames; const shown = S, o0 = orders, l0 = log; S = r.state; log = l0.concat(r.log); freshOrders(); save(); const nS = S, nO = orders, nL = log; S = shown; orders = o0; log = l0;       // saved at once, so closing the page cannot change the result
+  if (playing) return finish(); if (S.over) return debrief(); Sound.start(); const before = JSON.parse(JSON.stringify({ S, orders, log, notes, seenRooms, hist })), r = E.resolveTurn(S, given());
+  if (prev) past = [...past, prev].slice(-BACK); prev = before; frames = r.frames; const shown = S, o0 = orders, l0 = log; S = r.state; log = l0.concat(r.log); freshOrders(); save(); const nS = S, nO = orders, nL = log; S = shown; orders = o0; log = l0;       // saved at once, so closing the page cannot change the result
   play(r.frames, before.S.turn, () => { S = nS; orders = nO; log = nL; if (!scopesUp().includes(scope)) scope = 'you'; });
 }
 const replay = () => { if (!prev || playing) return; frames = frames || E.resolveTurn(prev.S, prev.orders).frames; play(frames, prev.S.turn, null, { quick: 1 }); playing.replay = 1; };
-const back = () => { if (!prev || playing) return; ({ S, orders, log, notes, seenRooms } = prev); prev = null; frames = null; scrub = 0; hist = []; menu = null; floor = me().f; refresh(); say('Turn taken back. The same orders will give the same result.'); };
+const back = () => { if (!prev || playing) return; ({ S, orders, log, notes, seenRooms } = prev); hist = prev.hist || left(); prev = past.pop() || null; frames = null; scrub = 0; menu = tool = null; if (!scopesUp().includes(scope)) scope = 'you'; floor = me().f; refresh(); say('Turn taken back. The same orders will give the same result.'); };
 
 // ---- Input
 function target() { const a = me(), l = [...S.suspects.filter(s => known(s.id) && !['cuffed', 'checked'].includes(known(s.id).look)), ...S.civs.filter(c => known(c.id) && !['secured', 'down'].includes(known(c.id).look))].sort((x, y) => (x.id[0] < y.id[0] ? 6 : x.id[0] > y.id[0] ? -6 : 0) + E.dist(known(x.id), a) - E.dist(known(y.id), a)); return l[0] && menuFor(l[0]); }

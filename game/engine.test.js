@@ -50,6 +50,10 @@ test('listening, holding and stacking up leave the camera under the door', () =>
   const me = S0.officers[0], at = E.posts(S0, 0, E.sideOf(S0, me, 0)).find(t => E.near(t, D[0])), [S4, n4] = heard(S0, {}, [{ k: 'move', to: at }, { k: 'camera', d: 0 }, { k: 'listen', d: 0 }]); assert(S4.officers[0].cam); assert.equal(n4, 1);
   const [S5, n5] = heard(S4, {}, [{ k: 'listen', d: 0 }]); assert(S5.officers[0].cam); assert.equal(n5, 1); assert(!run(S4, {}, [{ k: 'move', to: { f: 0, x: 8, y: 18 } }]).officers[0].cam); assert.equal(cams(run(S1, team('open'))).length, 0);
 });
+test('a flashbang with no clear line, or too far away, is kept and the rest of the plan goes on', () => { const S0 = calm(E.newMission(3)), me = S0.officers[0], walk = E.TILES.find(t => t.f === me.f && E.dist(t, me) > 1 && E.dist(t, me) < 3 && E.zone(t) === 'Outside');
+  for (const [to, why] of [[{ f: 0, x: 14, y: 6 }, /line|far/], [{ f: 1, x: 12, y: 10 }, /line|far/]]) { let S = S0, said = 0; for (let t = 0; t < 2; t++) { const r = E.resolveTurn(S, orders(S, t ? null : [{ k: 'flash', to }, { k: 'move', to: walk }])); said += r.log.filter(e => e.type === 'cant' && e.who === S.player && why.test(e.text)).length; S = r.state; }
+    assert.equal(said, 1); assert.equal(S.officers[0].plan.length, 0); assert.equal(S.officers[0].flash, me.flash); assert.deepEqual([S.officers[0].x, S.officers[0].y], [walk.x, walk.y]); }
+  const near = { f: me.f, x: walk.x, y: walk.y }, r = E.resolveTurn(S0, orders(S0, [{ k: 'flash', to: near }])); assert(r.log.some(e => e.type === 'flash')); assert.equal(r.state.officers[0].flash, me.flash - 1); });
 test('after a clear, the team between them watch nearly all of the room', () => { let sum = 0, n = 0, low = 1;
   for (const els of [['green'], ['blue', 'green']]) for (const d of D) for (const i of [0, 1]) {
     const from = E.SIDES[d.id][i], to = E.zone(E.SIDES[d.id][1 - i]), S0 = calm(E.newMission(5)), away = E.ZT[from.f ? 'Garage' : 'Teen bedroom'].at(-1), near = E.TILES.filter(t => E.zone(t) === E.zone(from) && t.f === from.f).sort((a, b) => E.dist(a, from) - E.dist(b, from)); if (to === 'Outside' || near.length < 7) continue;
