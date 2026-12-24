@@ -124,7 +124,8 @@ const Engine = (M => {
       mode: 'justified', stop: false, stun: 0, cam: null, look: null, plan: i ? [{ k: 'follow' }] : [], act: 'hold', track: 0, cd: 0, shout: 0 }; });
     // The leader waits upstairs with one hostage. The rest are spread over both floors.
     const L = T(take(M.SPAWNS.leader.slice(), 'leader')), used = [L], spread = (list, n, gap, bad) => { const all = list.map(T); for (let i = all.length - 1; i > 0; i--) { const j = hash(seed, n, i) % (i + 1); [all[i], all[j]] = [all[j], all[i]]; } const out = []; for (const p of all) if (out.length < gap[0] && !bad(p) && !used.some(q => q.f === p.f && dist(p, q) < gap[1])) { out.push(p); used.push(p); } return out; };
-    const count = 4 + r('count') * 3 / 100 | 0, wing = spread(M.SPAWNS.suspects, 'wing', [count - 1, 3.5], p => zone(p) === zone(L));
+    const [least, most] = M.SPAWNS.count, count = least + (r('count') * (most - least + 1) / 100 | 0), wing = [];
+    for (const gap of [3.5, 2, 1]) if (wing.length < count - 1) wing.push(...spread(M.SPAWNS.suspects, 'wing', [count - 1 - wing.length, gap], p => zone(p) === zone(L)));
     S.suspects = [L, ...wing].map((p, i) => { const q = r('gun' + i), [fx, fy] = [[0, 1], [1, 0], [-1, 0], [0, -1]][r('face' + i) % 4], armour = i ? (r('arm' + i) < 15 ? 'light' : 'none') : 'light';
       return { id: 's' + (i + 1), n: i + 1, leader: !i, ...p, fx, fy, weapon: i ? (q < 60 ? 'pistol' : q < 80 ? 'shotgun' : 'smg') : 'rifle', armour, hp: ARMOUR[armour].hits, max: ARMOUR[armour].hits, morale: (i ? 40 : 62) + r('morale' + i) * (i ? 45 : 30) / 100 | 0, mode: 'calm', stun: 0, flashed: 0, timer: 0, aim: 0, cd: 0, goal: null, think: 0, unseen: 0, home: zone(p), from: null }; });
     const mate = M.SPAWNS.civilians.map(T).filter(p => zone(p) === zone(L) && !same(p, L))[0]; if (mate) used.push(mate);
