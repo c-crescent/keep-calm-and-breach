@@ -2,11 +2,12 @@
    deadline in sight. */
 import { M } from './rules.ts';
 import { conditions, icon, objectives, type Item } from './conditions.ts';
-import { $, esc, store } from './dom.ts';
+import { $, esc, phone, store } from './dom.ts';
 import { KEYS, label } from './keys.ts';
 import { music, steel, ui } from './state.ts';
 
-let folded: boolean = store.get('folded') === true,
+// A phone has little room, so there it starts folded
+let folded: boolean = store.get('folded') ?? phone.matches,
   drawn = '';
 const FOLD =
   '<svg class="fold" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 15l7-7l7 7"/></svg>';

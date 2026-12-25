@@ -11,6 +11,10 @@ interface Special {
 /** An element of index.html, by its id. */
 export const $ = <I extends string>(id: I) =>
   document.getElementById(id) as unknown as I extends keyof Special ? Special[I] : HTMLElement;
+/** A phone held sideways, which gets a layout of its own. The same words stand at the top of phone.css. */
+export const phone = matchMedia('(pointer: coarse) and (orientation: landscape) and (max-height: 540px)');
+/** Whether the player uses their fingers: by the kind of screen at first, then by what they last touched it with. */
+export const hand = { touch: matchMedia('(pointer: coarse)').matches };
 /** The button that was clicked, if it was one. */
 export const button = (ev: Event) => (ev.target as Element).closest('button');
 export const TITLE = 'Keep Calm and Breach';

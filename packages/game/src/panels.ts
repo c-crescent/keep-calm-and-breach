@@ -2,7 +2,7 @@ import * as Sound from './sound.ts';
 import * as Art from './art.ts';
 import { E } from './rules.ts';
 import { COMMANDS, WEAPON, callsign, type ItemId, type Officer, type Pair, type Step } from '@kcb/rules';
-import { $, effectsSwitch, esc } from './dom.ts';
+import { $, effectsSwitch, esc, hand, phone } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
@@ -120,20 +120,23 @@ export function hint() {
   if (ui.tool === 'face') return 'Pick a spot to look at.';
   if (ui.tool === 'flash') return 'Pick where the flashbang lands. It needs a clear line.';
   if (ui.tool === 'gas') return 'Pick where the tear gas lands. It needs a clear line.';
-  if (ui.menu) return 'Pick an order, or press its number.';
+  if (ui.menu) return hand.touch ? 'Slide to an order and let go, or tap one.' : 'Pick an order, or press its number.';
   const act = ui.pv.frames.at(-1)!.officers.find((o) => o.id === ui.view.player)!.act;
   const keep = ui.pv.log.find((e) => e.type === 'cant' && e.who === ui.view.player);
   if (keep || act === 'nosight')
     return (
       (keep && /far/.test(keep.text!) ? 'Too far to throw. ' : 'No clear line to throw. ') +
-      label(KEYS.undo) +
-      ' to undo.'
+      (hand.touch ? 'Undo takes it back.' : label(KEYS.undo) + ' to undo.')
     );
   if (markWaiting() && !markGiven()) return 'Your team waits for your mark, or for you to open their door.';
   const cmd = Object.values(ui.orders.cmd).find((c) => c.k === 'blow');
   if (cmd && E.SIDES[cmd.d!].some((p) => E.same(p, myEnd())))
     return 'Careful: you are standing in front of the charge.';
   if (threat()) return 'A hostage is at gunpoint.';
+  if (hand.touch && ui.view.turn === 1 && !plan().length && !Object.keys(ui.orders.cmd).length)
+    return ui.scope === 'you'
+      ? 'Tap a spot to walk there. Hold a finger on anything for every order.'
+      : 'Hold a finger on a door, a spot or a person to give an order.';
   if (ui.scope !== 'you')
     return (
       'Pick a door, a spot or a person to give ' + (ui.scope === 'team' ? 'the team' : cap(ui.scope)) + ' an order.'
@@ -175,7 +178,7 @@ export function panels() {
     const up = l.filter((o) => o.hp > 0),
       h = hurt(l);
     return l.length
-      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" title="${esc(profile(o.id).name)}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
+      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? (o.hp < o.max ? 'hit' : '') : 'out'}" title="${esc(profile(o.id).name)}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
           up.length
             ? `<div class="togs">${(w === 'you'
                 ? [
@@ -210,6 +213,9 @@ export function panels() {
     count = (f: number) => F.officers.filter((o) => o.f === f && o.hp > 0).length;
   $('crew').innerHTML =
     card('you', 'You', [me()], plan().map(stepText).join(', ') || 'No orders yet') +
+    (phone.matches
+      ? `<div class="crew both ${ui.scope === 'team' ? 'on' : ''}"><div class="row"><button class="name" data-scope="team" ${busy || !scopesUp().includes('team') ? 'disabled' : ''}>Team</button></div></div>`
+      : '') +
     (['blue', 'green'] as const)
       .map((el) =>
         card(
@@ -245,9 +251,16 @@ export function panels() {
       return `<span class="slot">${a}${b === a ? '' : `<span class="rest">${rest(b)}</span>`}</span>`;
     },
     same = (b: string) => slot(b, b);
+  const find = same(B('door', 'Door', false, ui.menu?.kind === 'door')) + same(B('suspect', 'Person', !target())),
+    small = phone.matches,
+    agg = (ui.scope === 'you' ? [me()] : ui.scope === 'team' ? men('blue').concat(men('green')) : men(ui.scope)).every(
+      (o) => ui.orders.officers[o.id].mode === 'aggressive',
+    );
+  // On a phone the cards have no room for switches, doors and people are easy to tap, and Undo stands above Go
   $('acts').innerHTML =
-    same(B('door', 'Door', false, ui.menu?.kind === 'door')) +
-    same(B('suspect', 'Person', !target())) +
+    (small
+      ? `<button class="act mode ${agg ? 'agg' : ''}" data-do="mode" ${busy ? 'disabled' : ''}>${agg ? 'Aggressive' : 'Justified'}</button>`
+      : find) +
     slot(B('follow', 'Fall in', !men('blue').concat(men('green')).length), B('follow', 'Follow')) +
     slot(B('face', 'Look at'), B('hold', 'Hold')) +
     slot(
@@ -256,9 +269,13 @@ export function panels() {
     ) +
     same(B('mark', 'Give mark', noMark)) +
     same(Tg('quiet', 'Crouch', isOn('quiet'))) +
-    same(B('undo', 'Undo', !undoable())) +
+    (small ? '' : same(B('undo', 'Undo', !undoable()))) +
     same(B('stick', 'Light stick')) +
-    same(Tg('stop', 'Stop on contact', isOn('stop')));
+    same(Tg('stop', 'Stop on contact', isOn('stop'))) +
+    (small ? find : '');
+  $('side').innerHTML = small
+    ? `<button data-panel="1">${ui.panel ? 'Close' : 'Menu'}</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
+    : '';
   const i = ui.view.officers.findIndex((o) => o.id === ui.view.player),
     segs: { a: string; s: number; e: number }[] = [];
   src.forEach((f, t) => {
@@ -306,11 +323,15 @@ export function drawPanel() {
   const el = $('panel');
   el.hidden = !ui.panel;
   if (!ui.panel) return;
-  const top = el.scrollTop;
-  el.innerHTML =
-    ui.panel === 'log'
-      ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
+  const top = el.scrollTop,
+    volumes = `<h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
+  if (phone.matches && ui.panel === 'keys')
+    el.innerHTML = `<div class="tiles"><button data-leave="1">Leave</button><button data-do="save" ${locked() ? 'disabled' : ''}>Save</button><button data-do="log">Radio log</button><button data-do="sound">${Sound.on ? 'Sound on' : 'Sound off'}</button>${document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div><h2>Touch</h2><ul><li><b>Hold</b> a finger on a door, a person, an officer or the floor to fan out the orders. Slide to one and let go.</li><li><b>Tap</b> the floor to walk there. Tap a door or a person for its orders.</li><li><b>Two fingers</b> move and zoom the map. One finger drags it.</li><li><b>Tap a group</b> on the left to give it orders.</li></ul>${volumes}`;
+  else
+    el.innerHTML =
+      ui.panel === 'log'
+        ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
+        : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button>${volumes}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {

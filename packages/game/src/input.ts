@@ -3,7 +3,7 @@ import { E, M } from './rules.ts';
 import { C } from './art.ts';
 import { missionSelect } from './select.ts';
 import { ask } from './connection.ts';
-import { $, button, effects, store } from './dom.ts';
+import { $, button, effects, hand, phone, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
 import { paintLight } from './light.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
@@ -33,9 +33,12 @@ import { floors, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, typ
 // ---- Dragging a map that is bigger than the screen. A press that moves is a drag, and never also a click.
 let held: { id: number; x: number; y: number } | null = null,
   dragged = false;
+/** Touch has its own gestures, in touch.ts. A finger that dragged, pinched or held has not tapped. */
+export const moved = () => (dragged = true);
 $('map').addEventListener('pointerdown', (ev) => {
   if (!ev.isPrimary) return;
   dragged = false;
+  if (hand.touch) return;
   if (wide && ev.button < 2) held = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
   if (ev.button === 1) ev.preventDefault();
 });
@@ -62,16 +65,22 @@ $('map').addEventListener('click', (ev) => {
   Sound.start();
   if (dragged) return;
   if (locked()) return;
+  pickAt(ev.clientX, ev.clientY);
+});
+/** Does what a press on this spot of the screen asks for. held: the finger stayed down, so there is always a menu. */
+export function pickAt(cx: number, cy: number, held = false) {
   const b = $('stage').getBoundingClientRect(),
-    x = Math.floor((ev.clientX - b.left - view.x) / view.k / C),
-    y = Math.floor((ev.clientY - b.top - view.y) / view.k / C),
+    [px, py] = [(cx - b.left - view.x) / view.k / C, (cy - b.top - view.y) / view.k / C],
+    x = Math.floor(px),
+    y = Math.floor(py),
     to = { f: ui.floor, x, y };
   if (M.cell(ui.floor, x, y) === ' ') {
     ui.menu = null;
     return refresh();
   }
+  if (held) ui.tool = null;
   if (ui.tool === 'face') return add({ k: 'face', to });
-  const d = M.doorAt(ui.floor, x, y);
+  const d = M.doorAt(ui.floor, x, y) || (hand.touch && M.wall(ui.floor, x, y) && doorBeside(px, py));
   if ((ui.tool === 'flash' || ui.tool === 'gas') && !M.solid(ui.floor, x, y)) return add({ k: ui.tool, to });
   if (d) return doorMenu(d.id);
   const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));
@@ -95,15 +104,23 @@ $('map').addEventListener('click', (ev) => {
   }
   const o = ui.view.officers.find((o) => o.hp > 0 && E.same(o, to));
   if (o && !ui.menu) return officerMenu(o);
-  if (ui.scope !== 'you') return openMenu({ kind: 'tile', to });
+  if (held || ui.scope !== 'you') return openMenu({ kind: 'tile', to });
   if (ui.menu) {
     ui.menu = null;
     return refresh();
   }
   if (!E.same(myEnd(), to)) add({ k: 'move', to, quiet: low() });
-});
+}
+/** The door that a fingertip on the wall beside it was meant for. */
+const doorBeside = (px: number, py: number) =>
+  M.DOORS.filter((d) => d.f === ui.floor)
+    .map((d) => ({ d, away: Math.hypot(d.x + 0.5 - px, d.y + 0.5 - py) }))
+    .filter((q) => q.away < 1.1)
+    .sort((a, b) => a.away - b.away)[0]?.d;
 $('map').addEventListener('contextmenu', (ev) => {
   ev.preventDefault();
+  // Some phones send this for a long press
+  if (hand.touch) return;
   if (ui.menu || ui.tool) {
     ui.menu = ui.tool = null;
     refresh();
@@ -184,6 +201,22 @@ document.addEventListener('click', (ev) => {
     paintLight(performance.now(), true);
     return drawPanel();
   }
+  if (d.leave) return leave();
+  if (d.cancel) {
+    ui.tool = null;
+    return refresh();
+  }
+  if (d.full) {
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen().catch(() => {});
+    return;
+  }
+  if (d.panel) {
+    ui.panel = ui.panel ? null : 'keys';
+    ui.asking = null;
+    return panels();
+  }
   if (d.scope) return setScope(d.scope as Scope);
   if (d.item) return choose(d.item === 'x' ? 'x' : +d.item);
   if (d.mode) return flip(d.mode as Scope);
@@ -205,7 +238,18 @@ document.addEventListener('click', (ev) => {
     }
     return;
   }
-  if (d.do && (!locked() || ANYTIME.includes(d.do))) DO[d.do as KeyName]();
+  if (d.do && (!locked() || ANYTIME.includes(d.do))) {
+    // On a phone the panel would cover the answer
+    if (d.do === 'save' && ui.panel) {
+      ui.panel = null;
+      panels();
+    }
+    DO[d.do as KeyName]();
+  }
+});
+// Turning a phone, or making a window of a tablet smaller, changes which layout there is
+phone.addEventListener('change', () => {
+  if (!$('game').hidden) refresh();
 });
 for (const [id, a] of [
   ['saveB', 'save'],
@@ -216,10 +260,11 @@ for (const [id, a] of [
 ] as const)
   $(id).addEventListener('click', () => DO[a]());
 $('go').addEventListener('click', go);
-$('menuB').addEventListener('click', () => {
+function leave() {
   if (ui.playing) finish();
   missionSelect();
-});
+}
+$('menuB').addEventListener('click', leave);
 $('scrub').addEventListener('input', () => {
   ui.scrub = +$('scrub').value;
   ui.menu = null;

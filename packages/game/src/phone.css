@@ -1,0 +1,770 @@
+/* Phones held sideways. Everything here stands inside one query, so that no computer ever sees it. The query's words are
+   also in dom.ts. */
+#side,
+#turned,
+.steps {
+  display: none;
+}
+#map {
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  body {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #map {
+    touch-action: none;
+  }
+}
+/* The orders around a finger, on any touch screen. They cover the whole of it, and a tap beside them puts them away */
+#menu.fan {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: block;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  background: radial-gradient(circle at var(--x) var(--y), #0a0b0d33 30px, #0a0b0dcc 150px);
+}
+#menu.fan > div {
+  display: contents;
+}
+#menu.fan::before {
+  content: '';
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 52px;
+  height: 52px;
+  margin: -26px;
+  border-radius: 50%;
+  border: 2px solid var(--sel);
+  opacity: 0.8;
+}
+#menu.fan .cap {
+  display: block;
+  inset: auto;
+  transform: translateX(-50%);
+}
+#menu.fan .item {
+  position: absolute;
+  margin: 0 !important;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  animation-delay: 0s !important;
+}
+#menu.fan .item::after {
+  /* a taller target than it looks */
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+#menu.fan .item.esc,
+#menu.fan .item kbd {
+  display: none;
+}
+/* Why an order can't be given stands under it, to keep the fan narrow */
+#menu.fan .item:has(small) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  font-size: 13px;
+  line-height: 16px;
+}
+#menu.fan .item small {
+  font-size: 12px;
+  line-height: 14px;
+}
+#menu.fan .item.hot:not(:disabled) {
+  background: var(--white);
+  color: #101215;
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+#menu.fan .item.hot:disabled {
+  outline: 2px solid #8b9098;
+}
+
+/* Upright there is no room for the map */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  #turned {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    background: var(--page);
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --l: max(6px, env(safe-area-inset-left));
+    --r: max(6px, env(safe-area-inset-right));
+    --rail: 124px;
+  }
+  body {
+    font-size: 14px;
+    overscroll-behavior: none;
+  }
+  kbd {
+    display: none;
+  }
+
+  /* The mission: who you order on the left, the map, and Go under the right thumb */
+  .ui {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+    grid-template: 'c s g' minmax(0, 1fr) 'c t o' 26px 'c a o' 44px / var(--rail) minmax(0, 1fr) 84px;
+    gap: 5px 6px;
+    padding: 6px var(--r) max(6px, env(safe-area-inset-bottom)) var(--l);
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #bar,
+  .left,
+  .left > .row {
+    display: contents;
+  }
+  #bar::before,
+  .ui .tools,
+  #title,
+  .scopes,
+  #replay {
+    display: none;
+  }
+  .ui header {
+    grid-area: s;
+    place-self: start;
+    z-index: 1;
+    padding: 6px 10px;
+    pointer-events: none;
+    font-size: 13px;
+    text-shadow:
+      0 0 4px #000,
+      0 0 4px #000;
+  }
+  #stage {
+    aspect-ratio: auto;
+    border-radius: 10px;
+  }
+  #place {
+    padding-bottom: 34px;
+  }
+  #place b {
+    font-size: 20px;
+  }
+  #place span {
+    font-size: 13px;
+  }
+  #msg {
+    grid-area: s;
+    place-self: end start;
+    z-index: 1;
+    width: auto;
+    max-width: 100%;
+    max-height: none;
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 17px;
+    border-radius: 0 8px 0 10px;
+    background: #0f1012b3;
+    pointer-events: none;
+  }
+  #msg:empty {
+    display: none;
+  }
+  /* What was said last, over the top left of the map */
+  #feed {
+    position: absolute;
+    top: 32px;
+    left: calc(var(--l) + var(--rail) + 6px);
+    z-index: 1;
+    width: 210px;
+    padding: 0 10px;
+    gap: 4px;
+    font-size: 12.5px;
+    line-height: 16px;
+    pointer-events: none;
+    text-shadow:
+      0 0 4px #000,
+      0 0 4px #000;
+  }
+  .ui:not(.live, .hush) #feed li:nth-child(n + 2),
+  #feed li:nth-child(n + 3),
+  #feed time {
+    display: none;
+  }
+  #goals {
+    top: 6px;
+    right: 6px;
+    width: 250px;
+    max-height: calc(100% - 12px);
+    overflow: auto;
+    scrollbar-width: none;
+    font-size: 13px;
+  }
+  #goals .line {
+    height: 36px;
+    padding: 0 10px;
+  }
+  #goals .head {
+    min-height: 32px;
+  }
+  #goals .tip {
+    position: static;
+    display: none;
+    width: auto;
+    margin-top: 4px;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 17px;
+    box-shadow: none;
+  }
+  #goals li {
+    flex-wrap: wrap;
+  }
+  #goals li:is(:hover, :focus-visible) .tip {
+    display: block;
+    flex-basis: 100%;
+  }
+
+  #crew {
+    gap: 5px;
+    overflow: hidden;
+  }
+  #crew .crew {
+    position: relative;
+    flex: 1 1 0;
+    max-height: 64px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  #crew .crew .row {
+    margin: 0;
+    gap: 3px;
+  }
+  #crew .both {
+    flex-grow: 0.7;
+  }
+  .crew .num {
+    width: 23px;
+    height: 23px;
+    font-size: 11.5px;
+    order: 1;
+  }
+  .crew .num.hit {
+    box-shadow: 0 0 0 2.5px var(--sus);
+  }
+  #crew .name {
+    padding: 0;
+    font-size: 15px;
+    line-height: 23px;
+  }
+  /* The whole card can be tapped */
+  .crew .name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .crew .task {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--soft);
+  }
+  .crew :is(.roe, .togs, small) {
+    display: none !important;
+  }
+  /* Aggressive shows on the card all the same */
+  .crew:has(.roe.agg) {
+    background: linear-gradient(90deg, var(--sus) 5px, var(--card) 5px);
+    padding-left: 12px !important;
+  }
+  .floors {
+    flex: none;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 10px;
+  }
+  .floors button {
+    height: 36px;
+    padding: 0;
+    text-align: center;
+    font-size: 12.5px;
+    border-radius: 8px;
+  }
+  .floors b {
+    display: block;
+  }
+  .floors span {
+    display: none;
+  }
+  .floors .hot::after {
+    inset-block-start: -1px;
+    inset-inline-end: -1px;
+  }
+
+  .mine {
+    grid-area: t;
+    margin-inline-end: 44px;
+    align-items: center;
+  }
+  .mine > * {
+    grid-area: 1/1;
+  }
+  .track {
+    height: 24px;
+    background: var(--card);
+  }
+  .track i {
+    display: none;
+  }
+  /* The handle slides over the track itself, with a target taller than it looks */
+  #scrub {
+    position: relative;
+    height: 40px;
+    margin-block: -8px;
+    background: none;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: none;
+  }
+  #scrub::-webkit-slider-runnable-track {
+    height: 40px;
+    background: none;
+  }
+  #scrub::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 28px;
+    margin-top: 6px;
+    border-radius: 5px;
+    border: 2px solid var(--page);
+    background: var(--sus);
+  }
+  #scrub::-moz-range-track {
+    background: none;
+  }
+  #scrub::-moz-range-thumb {
+    width: 10px;
+    height: 24px;
+    border-radius: 5px;
+    border: 2px solid var(--page);
+    background: var(--sus);
+  }
+  #clock {
+    grid-area: t;
+    place-self: center end;
+    font-size: 13px;
+    text-align: end;
+  }
+  .acts {
+    grid-area: a;
+    gap: 6px;
+    touch-action: pan-x;
+    overscroll-behavior: contain;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), #0000);
+    padding-right: 20px;
+  }
+  .acts .act {
+    height: 44px;
+    padding: 0 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    background: var(--card);
+  }
+  .acts .act.on {
+    background: #ffffff33;
+  }
+  .acts .act:hover:not(:disabled, .on, .agg) {
+    background: var(--card);
+  }
+  .acts .act.agg {
+    background: var(--sus);
+    color: #1b0703;
+  }
+  .acts .tog {
+    --at: 12px;
+    padding-bottom: 8px;
+  }
+  .rest {
+    display: none;
+  }
+
+  #side {
+    grid-area: g;
+    display: grid;
+    gap: 5px;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  #side button {
+    border-radius: 10px;
+    background: var(--card);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  #side button:disabled {
+    color: #7d828a;
+  }
+  #go {
+    grid-area: o;
+    font-size: 26px;
+  }
+  .live .crew,
+  .hush .crew {
+    pointer-events: none;
+  }
+
+  .panel {
+    position: fixed;
+    top: 6px;
+    right: calc(var(--r) + 90px);
+    bottom: 6px;
+    width: min(400px, 60vw);
+    max-height: none;
+    padding: 14px 16px;
+    overscroll-behavior: contain;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .panel h2 {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .panel input {
+    height: 36px;
+  }
+  .panel .tg {
+    padding-block: 10px;
+  }
+  .panel .tg::before,
+  .panel .tg::after {
+    top: 16px;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .tiles button {
+    height: 46px;
+    border-radius: 10px;
+    background: #0000001a;
+    font-weight: 700;
+    text-align: center;
+  }
+  .tiles button:disabled {
+    opacity: 0.45;
+  }
+
+  /* The other screens. Lists scroll with the page */
+  .screen .in {
+    max-width: none;
+    padding: 12px calc(var(--r) + 8px) 16px calc(var(--l) + 8px);
+    gap: 12px 16px;
+  }
+  .screen h1 {
+    font-size: 26px;
+  }
+  .screen .sub {
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .screen h2 {
+    font-size: 15px;
+  }
+  .sheet {
+    padding: 14px;
+    gap: 14px;
+    border-radius: 14px;
+  }
+  .big {
+    min-height: 46px;
+    font-size: 17px;
+    padding: 0 16px;
+  }
+  .alt {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .screen .tg {
+    padding-block: 12px;
+  }
+  .screen .tg::before,
+  .screen .tg::after {
+    top: 18px;
+  }
+
+  #missions .in {
+    grid-template-columns: minmax(0, 1fr) 232px;
+  }
+  .jobs {
+    margin-top: 10px;
+  }
+  .job {
+    min-height: 54px;
+    padding: 6px 12px 6px 0;
+    grid-template-columns: 38px minmax(0, 1fr) 96px 66px;
+  }
+  .job .what b {
+    font-size: 15.5px;
+  }
+  .job small,
+  .job .gift {
+    font-size: 12px;
+  }
+  .job .best b {
+    font-size: 20px;
+  }
+  .faces {
+    gap: 5px;
+    margin: 8px 0;
+  }
+  .faces b,
+  .faces small {
+    font-size: 11.5px;
+  }
+
+  /* The briefing and the equipment take turns, under a bar that always has the way back and the way in */
+  #brief {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #brief .in {
+    height: 100%;
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
+    grid-template: 44px minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 8px;
+  }
+  #brief .in > .steps {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #brief .in > div:first-child::before,
+  #brief .job-sheet .back,
+  #brief .sheet > .btns {
+    display: none;
+  }
+  .steps > * {
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+  .steps span {
+    padding: 0;
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .steps span button {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-weight: 700;
+  }
+  .steps .on {
+    background: #ffffff33;
+  }
+  #brief .steps .big {
+    flex: none;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  #brief:not(.gearing) .sheet,
+  #brief.gearing .job-sheet {
+    display: none;
+  }
+  #brief .job-sheet {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 210px;
+    gap: 6px 16px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #0f1012cc;
+  }
+  #brief h1 {
+    font-size: 22px;
+  }
+  .read {
+    grid-row: 2;
+    padding-bottom: 20px;
+    mask-image: linear-gradient(#000 calc(100% - 22px), #0000);
+  }
+  #brief .story {
+    font-size: 14.5px;
+    gap: 8px;
+    max-width: none;
+  }
+  .aims {
+    margin-top: 12px;
+    padding: 12px;
+  }
+  .ways {
+    grid-area: 1 / 2 / 3;
+    overflow-y: auto;
+  }
+  .ways .pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #brief .sheet {
+    grid-template-rows: minmax(0, 1fr);
+    padding: 8px;
+  }
+  #gear {
+    grid-template: 54px 36px minmax(0, 1fr) / 168px minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  #gear .top {
+    grid-area: 3 / 1;
+    align-self: end;
+  }
+  #gear .top h2 {
+    display: none;
+  }
+  #gear .top .alt {
+    width: 100%;
+    min-height: 40px;
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .crewpick {
+    grid-area: 1 / 1 / 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 40px);
+    gap: 4px;
+    margin-bottom: 46px;
+  }
+  .crewpick button {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px;
+    border-radius: 9px;
+    align-items: center;
+  }
+  .crewpick .has {
+    display: none;
+  }
+  .crewpick .num {
+    width: 21px;
+    height: 21px;
+    font-size: 11px;
+  }
+  .carried {
+    gap: 5px;
+  }
+  .carried button {
+    height: 54px;
+    grid-template-rows: 24px 1fr;
+    padding: 3px 3px 4px;
+    gap: 2px;
+    font-size: 11.5px;
+    line-height: 1.1;
+  }
+  .carried button svg {
+    width: 24px;
+    height: 24px;
+  }
+  .carried i {
+    top: 0;
+    right: 5px;
+    font-size: 15px;
+  }
+  .carried span {
+    overflow: hidden;
+  }
+  .kinds button {
+    padding: 0 4px;
+    font-size: 13.5px;
+  }
+  .choices {
+    max-height: none;
+    gap: 5px;
+  }
+  .choices > :is(button, .shut) {
+    min-height: 50px;
+    padding: 5px 10px 5px 6px;
+    gap: 10px;
+  }
+  .choices small {
+    font-size: 12.5px;
+    line-height: 16px;
+  }
+
+  #team .in {
+    grid-template-columns: 176px 120px minmax(0, 1fr);
+    gap: 12px;
+  }
+  #team h1 {
+    font-size: 22px;
+  }
+  #team .sub {
+    margin-bottom: 8px;
+  }
+  #team .in > div:not(.sheet) {
+    position: sticky;
+    top: 12px;
+  }
+  #team .who {
+    gap: 4px;
+  }
+  #team .who button {
+    grid-template-columns: 34px minmax(0, 1fr) 22px;
+    gap: 8px;
+    padding: 3px 6px 3px 4px;
+    border-radius: 10px;
+  }
+  #team .who .face {
+    width: 34px;
+    height: 34px;
+  }
+  #team .who small {
+    display: none;
+  }
+  #team .num {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .looks .of-head {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .looks .of-face {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #end .in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  #end .say {
+    font-size: 15px;
+    margin-top: 6px;
+  }
+  #end .grade {
+    margin-top: 12px !important;
+    font-size: 110px;
+  }
+  #end dl {
+    gap: 5px 14px;
+  }
+  #end .btns {
+    margin-top: 12px;
+  }
+}
