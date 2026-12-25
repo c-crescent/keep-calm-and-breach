@@ -20,6 +20,7 @@ export type KeyName =
   | 'replay'
   | 'save'
   | 'log'
+  | 'status'
   | 'sound'
   | 'keys';
 export const USUAL: Record<KeyName, string> = {
@@ -41,6 +42,7 @@ export const USUAL: Record<KeyName, string> = {
   replay: 'r',
   save: 'k',
   log: 'l',
+  status: 'o',
   sound: 'n',
   keys: '?',
 };

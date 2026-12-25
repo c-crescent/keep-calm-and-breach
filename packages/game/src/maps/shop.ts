@@ -19,7 +19,6 @@ export const shopStory: Story = {
   clock: [4, 46],
   brief: ['The morning bread was still on the step when the driver found the shop door open. The till light was on and nobody answered.',
     'The family who run the shop live above it. Since then a neighbour has seen strangers at the upstairs window, and heard someone told to keep the children quiet.'],
-  task: 'Clear the shop and the flat, and bring everyone out alive. Shoot only if you must.',
   opening: 'All units, the shop is yours. A sniper team is watching the front.',
   intel: { suspects: '3 to 5', hostages: '3 to 5' },
   ways: ['Shop door, facing the aisles', 'Stock room, or up to the terrace', 'Narrow stairs to the flat'],

@@ -78,6 +78,8 @@ interface Ui {
   looked: boolean;
   bubbles: Bubble[];
   hot: number[];
+  /** How each objective and modifier stood when the last turn began. Nothing before the first. */
+  before: Record<string, string> | null;
   panel: 'log' | 'keys' | null;
   seenRooms: string[];
   asking: KeyName | null;
@@ -101,6 +103,7 @@ export const ui = {
   looked: false,
   bubbles: [],
   hot: [0, 0],
+  before: null,
   panel: null,
   seenRooms: [],
   asking: null,
@@ -125,6 +128,7 @@ export const music = () => {
 };
 export function clear() {
   ui.menu = ui.tool = ui.playing = ui.frames = null;
+  ui.before = null;
   ui.waiting = false;
   ui.scrub = 0;
   ui.bubbles = [];

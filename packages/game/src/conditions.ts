@@ -1,58 +1,89 @@
-/* What is special about a map, in words for the player: loud music, footsteps that carry, a clock, someone watching from
-   outside. All of it comes from the map's own data, so a new map has nothing to add here. It says only what the team knows. */
+/* What the team has to do, and what is special about the map, in words for the player. All of it comes from the map's own
+   data, so a new map has nothing to add here. It says only what the team knows. */
 import type { GameMap, TeamView } from '@kcb/rules';
 import { D } from './story.ts';
 
-export interface Condition {
-  id: 'music' | 'footsteps' | 'clock' | 'watcher';
+/** One line of the briefing and of the panel over the map. */
+export interface Item {
+  id: string;
   /** SVG paths for a box of 24 by 24, drawn as lines. */
   icon: string;
-  /** Two or three words. They change with the state. */
+  /** Two to four words. They may change with the state. */
   label: string;
-  /** What it means now, in about 24 characters. */
+  /** Where it stands now, in about 24 characters. */
   short: string;
-  /** One sentence on what it means. */
+  /** One or two sentences on what it means. */
   text: string;
-  /** low: the clock is running out. */
-  state: 'on' | 'off' | 'low';
+  /** off: a condition that no longer holds. */
+  state: 'on' | 'off' | 'done' | 'lost';
+  /** Seconds left, for something with a deadline. */
+  left?: number;
+  /** Somebody was lost, though it can still be done. */
+  hurt?: boolean;
 }
 /** Paths for each icon, in a box of 24 by 24. */
 export const ICON = {
+  open: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17z',
+  done: 'M4.5 12.5l5 5L19.5 7',
+  lost: 'M6 6l12 12M18 6L6 18',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3',
   muted: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3M3 3l18 18',
   footsteps:
     'M7 4c2 0 3 2 3 4s-1 4-2.5 4S5 10 5 8s.5-4 2-4M5.5 15h4M16 9c2 0 3 2 3 4s-1 4-2.5 4S14 15 14 13s.5-4 2-4M14.5 20h4',
-  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3.5 2',
-  watcher: 'M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+  camera: 'M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+  sniper: 'M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM12 2v5M12 17v5M2 12h5M17 12h5',
 };
 export const icon = (paths: string, size = 20) =>
-  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths}"/></svg>`;
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths}"/></svg>`;
 
-/** M: the map. view: the mission as it stands, or nothing before it starts. */
-export function conditions(M: GameMap, view?: TeamView): Condition[] {
-  const list: Condition[] = [];
+/** M: the map. view: the mission as it stands, or nothing before it starts. past: seconds of the turn already played. */
+export function objectives(M: GameMap, view?: TeamView, past = 0): Item[] {
+  const list: Item[] = [],
+    add = (q: Omit<Item, 'icon'>) =>
+      list.push({ ...q, icon: q.state === 'done' ? ICON.done : q.state === 'lost' ? ICON.lost : ICON.open }),
+    count = (kind: string, ...looks: string[]) =>
+      Object.entries(view?.known || {}).filter(([id, k]) => id.startsWith(kind) && !k.gone && looks.includes(k.look))
+        .length;
   if (M.WOUNDED) {
-    const c = view?.clock,
-      turns = c ? Math.max(0, c.last - (view?.turn || 1) + 1) : M.WOUNDED.turns,
-      // As in "the nurse"
-      them = D.wounded!;
-    list.push({
-      id: 'clock',
-      icon: ICON.clock,
-      label:
-        c?.end === 'safe'
-          ? `${cap(them)} is safe`
-          : c?.end === 'dead'
-            ? `${cap(them)} died`
-            : `${cap(them)} is wounded`,
-      short: c?.end ? 'Clock stopped' : 'Dies when time runs out',
-      text: c?.end
-        ? 'The clock has stopped.'
-        : `Reach ${them} and treat the wound within ${view ? 'the time left' : `${(turns * 5) / 60} minutes`}, or ${them} dies.`,
-      state: c?.end ? 'off' : turns <= 12 ? 'low' : 'on',
+    // As in "the nurse"
+    const them = D.wounded!,
+      end = view?.clock?.end,
+      minutes = (M.WOUNDED.turns * 5) / 60;
+    add({
+      id: 'wounded',
+      label: `Reach ${them}`,
+      short:
+        end === 'safe' ? 'Treated in time' : end === 'dead' ? 'Died before you got there' : 'Shot and losing blood',
+      text: `Find ${them} and treat the wound within ${minutes} minutes, or ${them} dies.`,
+      state: end === 'safe' ? 'done' : end === 'dead' ? 'lost' : 'on',
+      left: view?.clock && !end ? Math.max(0, (view.clock.last - view.turn + 1) * 5 - past) : undefined,
     });
   }
+  const won = view?.over === 'won',
+    dead = count('c', 'down'),
+    standing = view?.officers.some((o) => o.hp > 0);
+  add({
+    id: 'suspects',
+    label: 'Secure every suspect',
+    short: `${count('s', 'cuffed', 'checked')} of ${D.intel.suspects} secured`,
+    text:
+      `Arrest them, or make sure they can no longer fight. Reports say ${D.intel.suspects}, all armed.` +
+      (view ? '' : ' We have the floor plan, not their positions.'),
+    state: won ? 'done' : 'on',
+  });
+  add({
+    id: 'hostages',
+    label: 'Keep the hostages alive',
+    short: `${count('c', 'secured')} of ${D.intel.hostages} safe${dead ? `, ${dead} dead` : ''}`,
+    text: `Reports say ${D.intel.hostages} people. Losing one costs score, losing all of them ends the mission.`,
+    state: won ? 'done' : view?.over === 'lost' && standing ? 'lost' : 'on',
+    hurt: dead > 0,
+  });
+  return list;
+}
+
+export function conditions(M: GameMap, view?: TeamView): Item[] {
+  const list: Item[] = [];
   if (M.MUSIC) {
     const cut = view?.music === 'cut';
     list.push({
@@ -70,15 +101,15 @@ export function conditions(M: GameMap, view?: TeamView): Condition[] {
     list.push({
       id: 'footsteps',
       icon: ICON.footsteps,
-      label: 'Footsteps carry',
-      short: 'Walking is heard far away',
+      label: 'Creaking floors',
+      short: 'Footsteps carry further',
       text: 'It is so quiet that walking is heard from much further away, yours and theirs. Crouching stays silent.',
       state: 'on',
     });
   for (const w of M.WATCHERS)
     list.push({
-      id: 'watcher',
-      icon: ICON.watcher,
+      id: w.name,
+      icon: ICON[w.kind],
       label: w.name,
       short: 'Reports who it sees',
       text: 'Reports who it sees through the windows and open doors. It never shoots.',

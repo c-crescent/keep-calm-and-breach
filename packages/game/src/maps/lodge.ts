@@ -27,7 +27,6 @@ export const lodgeStory: Story = {
   ground: 'n',
   brief: ['The pass closed at four. An hour later a stolen van was found in a drift half a mile below the lodge, empty, with footprints leading up.',
     'The owners and their guests are cut off with whoever was in it. The road is gone, so nobody else is coming tonight.'],
-  task: 'Go quietly. Find everyone in the lodge and the cabin, and secure every suspect.',
   opening: 'All units, the lodge is yours. There are no cameras up here, and no backup until the plough gets through.',
   intel: { suspects: '3 to 5', hostages: '3 to 5' },
   ways: ['Great room, facing the fire', 'Games room, stairs beside you', 'Snowcat shed, near the cabin'],

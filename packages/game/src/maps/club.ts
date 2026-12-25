@@ -20,7 +20,6 @@ export const clubStory: Story = {
   clock: [2, 24],
   brief: ['They came for the takings, upstairs, while the floor was full. Most of the crowd got out through the front when the first shot was fired. The rest are still inside.',
     'The music never stopped. It runs from the decks at the back of the dance floor, in plain view of the gallery above.'],
-  task: 'Find everyone who was left behind, and secure every suspect.',
   opening: 'All units, the club is yours. The music is still on, so trust your eyes.',
   intel: { suspects: '5 to 7', hostages: '6 to 8' },
   ways: ['Foyer, onto the dance floor', 'Bottle store, behind the bar', 'Kitchens, or up the back stairs'],

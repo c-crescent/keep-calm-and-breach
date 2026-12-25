@@ -45,7 +45,7 @@ A new map needs only map files:
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
 
-A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) and `VOID` (an opening upstairs that people see and shoot down through). `packages/game/src/conditions.ts` puts them into words for the briefing.
+A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) and `VOID` (an opening upstairs that people see and shoot down through). `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
 
 ### Light
 

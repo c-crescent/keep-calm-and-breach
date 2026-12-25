@@ -38,8 +38,6 @@ export interface Story {
   /** What the ground outside is made of, when it is not wet tarmac. */
   ground?: Surface;
   brief: string[];
-  /** The last line of the briefing: what the team has to do. */
-  task: string;
   /** Control's first words over the radio. */
   opening: string;
   intel: { suspects: string; hostages: string };

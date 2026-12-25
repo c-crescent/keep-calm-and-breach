@@ -101,25 +101,8 @@ header {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.count {
-  margin-inline-start: auto;
-  display: flex;
-  gap: 22px;
-}
-.count .timer {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.count .timer b {
-  display: inline-block;
-  min-width: 2.4em;
-}
-.count .low b {
-  color: var(--sus);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .tools {
+  margin-inline-start: auto;
   display: flex;
 }
 #crew {
@@ -413,6 +396,156 @@ header,
     0 0 5px #000,
     0 1px 3px #000;
   white-space: nowrap;
+}
+/* Objectives and modifiers, over the top right of the map */
+#goals {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  width: 290px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #0f1012b3;
+  backdrop-filter: blur(2px);
+  transition: opacity 0.15s;
+}
+#goals.folded {
+  width: auto;
+  padding: 0;
+}
+/* While you aim, clicks go to the map below */
+#goals.through {
+  opacity: 0.3;
+  pointer-events: none;
+}
+#goals .head,
+#goals .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px 6px;
+  border-radius: 8px;
+  text-align: start;
+}
+#goals .line {
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+#goals .line kbd {
+  margin-inline-end: 4px;
+}
+#goals .line > span:not(.time) {
+  display: grid;
+  padding: 3px;
+  border-radius: 6px;
+}
+#goals .line i {
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: #ffffff3d;
+}
+#goals .fold {
+  margin-inline-start: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#goals .line .fold {
+  margin-inline-start: 4px;
+  transform: rotate(180deg);
+}
+#goals .head,
+#goals h2 {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--soft);
+}
+#goals h2 {
+  margin: 8px 8px 0;
+  padding: 6px 0 4px;
+  border-top: 1px solid #ffffff24;
+}
+#goals li {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: default;
+}
+#goals li > svg {
+  flex: none;
+  margin-top: 1px;
+}
+#goals .what {
+  flex: 1;
+}
+#goals .top {
+  display: flex;
+  gap: 8px;
+  line-height: 20px;
+}
+#goals .top b {
+  flex: 1;
+}
+#goals .time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#goals .short {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--soft);
+}
+#goals .fresh {
+  background: #ffffff24;
+}
+#goals .done,
+#goals .off {
+  color: var(--dim);
+}
+#goals :is(.done, .off, .lost) b {
+  color: var(--soft);
+}
+#goals .lost,
+#goals :is(.lost, .hurt) .short,
+#goals .line .hurt,
+#goals .low {
+  color: #ff7a66;
+}
+#goals .low {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The whole sentence, beside the row */
+#goals .tip {
+  position: absolute;
+  right: calc(100% + 18px);
+  top: 0;
+  width: 250px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--white);
+  color: #101215;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  box-shadow: 0 6px 24px #000a;
+  visibility: hidden;
+}
+#goals li:is(:hover, :focus-visible) .tip {
+  visibility: visible;
 }
 .item {
   height: 44px;
@@ -781,24 +914,36 @@ output {
   font-size: 17px;
   align-content: start;
 }
-.conditions {
-  list-style: none;
-  margin: 26px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
+/* What to do and what is special about the place */
+.aims {
+  margin-top: 26px;
   max-width: 56ch;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: #0f1012b3;
 }
-.conditions li {
+.aims ul {
   display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 14px;
+  gap: 12px;
+  margin-top: 12px;
 }
-.conditions b {
-  display: block;
+.aims ul + h2 {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff24;
 }
-#brief .story .fact {
+.aims li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
   color: var(--soft);
+}
+.aims svg,
+.aims b {
+  color: var(--ink);
+}
+.aims b {
+  display: block;
 }
 .sheet {
   background: #15171bf0;
@@ -980,10 +1125,6 @@ output {
     column-gap: 12px;
     padding-inline: 12px;
   }
-  .count {
-    gap: 12px;
-    font-size: 14px;
-  }
   #msg {
     width: 200px;
   }
@@ -1036,11 +1177,6 @@ output {
   header {
     flex-wrap: wrap;
     gap: 4px 14px;
-  }
-  .count {
-    margin: 0;
-    flex-wrap: wrap;
-    gap: 2px 14px;
   }
   .tools {
     flex-wrap: wrap;
