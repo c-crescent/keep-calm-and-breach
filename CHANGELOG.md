@@ -9,6 +9,7 @@ Missions now open one after another, and each one you complete gives your team s
 - **An apartment block.** Doors inside give at the first kick, but let every sound through. The corridor upstairs is barricaded, and the way round leads through the flats, by the holes between them.
 - **A bank.** Steel doors can't be kicked, rammed, listened at or looked under. Pick them, blow them, or release them all from the security room. This is the first map that goes down, and you can start in the robbers' tunnel.
 - **More people in bigger places.** Later missions hold more suspects and hostages, from 4 or 5 suspects and 3 hostages in the house to 11 to 13 suspects and 9 hostages in the bank. The apartment block and the bank have more places where suspects can start.
+- **Fairer scores on bigger maps.** Justified shootings now cost by the share of suspects you shot, not by the number.
 - **Mission select.** The game opens on a list of missions with your best grade and score on each. Completing one opens the next, at any grade.
 
 ### Equipment
