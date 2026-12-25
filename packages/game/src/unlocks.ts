@@ -22,8 +22,8 @@ export const unlockedBy = (id: Unlock): string | null =>
 export const plannedFor = (id: LaterGear) => {
   const c = COMING.find((q) => q.gives.includes(id));
   return c
-    ? `Planned for version ${c.version}, from a mission that is not in the game yet: ${c.mission.toLowerCase()}.`
-    : 'Comes in a later version.';
+    ? `Planned for version ${c.version}, from a new mission: ${c.mission.toLowerCase()}`
+    : 'Comes in a later version';
 };
 export const givenBy = (map: string): Unlock[] => CAMPAIGN.find((c) => c.map === map)?.gives || [];
 

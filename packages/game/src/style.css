@@ -905,9 +905,22 @@ output {
   z-index: -1;
   background: linear-gradient(90deg, #07090da6 80%, #07090d00);
 }
+#brief {
+  /* clip, so that moving the focus can never scroll it */
+  overflow: clip;
+  display: grid;
+  align-items: center;
+}
 #brief .in {
   z-index: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  width: 100%;
+  max-width: 1320px;
+  grid-template-columns: minmax(320px, 1fr) minmax(0, 620px);
+}
+.job-sheet {
+  display: grid;
+  gap: 18px;
+  align-content: start;
 }
 #brief .story {
   display: grid;
@@ -915,6 +928,70 @@ output {
   max-width: 46ch;
   font-size: 17px;
   align-content: start;
+}
+.ways .pick {
+  margin-top: 8px;
+}
+#brief .btns {
+  align-items: center;
+  gap: 10px 20px;
+}
+#brief .big {
+  flex: 1;
+}
+/* On a computer the briefing always fits the window. Only its text and the open list of equipment scroll */
+@media (min-width: 861px) {
+  #brief {
+    height: 100dvh;
+    min-height: 520px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #brief .in {
+    height: min(100%, 980px);
+    padding-block: clamp(14px, 4vh, 48px);
+    column-gap: clamp(28px, 4vw, 60px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #brief h1 {
+    font-size: min(5vw, 8vh, 62px);
+  }
+  .job-sheet {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .read {
+    padding-bottom: 22px;
+    mask-image: linear-gradient(#000 calc(100% - 26px), #0000);
+  }
+  #brief .sheet {
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    gap: 14px;
+    padding: clamp(12px, 2.4vh, 22px);
+  }
+}
+@media (min-width: 861px) and (max-height: 720px) {
+  #gear {
+    gap: 8px;
+  }
+  .carried button {
+    height: 76px;
+    grid-template-rows: 30px 1fr;
+    padding-top: 6px;
+  }
+  #brief .big {
+    min-height: 48px;
+    font-size: 19px;
+  }
+}
+@media (max-width: 1000px) {
+  .crewpick .has svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .choices {
+    max-height: 60dvh;
+  }
 }
 /* What to do and what is special about the place */
 .aims {
@@ -980,22 +1057,53 @@ output {
 .pick button.on small {
   color: #4b5057;
 }
-.crewpick {
+#gear {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  gap: 10px;
+}
+#gear .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#gear .top .alt {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+#gear em {
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.crewpick,
+.carried {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  margin-top: 8px;
 }
 .crewpick button {
   background: var(--pill);
   border-radius: 12px;
-  padding: 9px 4px 8px;
+  padding: 8px 6px;
   display: grid;
-  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
   justify-items: center;
+}
+.crewpick .name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
 }
 .crewpick .num {
   font-style: normal;
+  font-size: 12px;
+  width: 24px;
+  height: 24px;
 }
 .crewpick .blue .num {
   background: var(--blue);
@@ -1004,19 +1112,24 @@ output {
   background: var(--green);
 }
 .crewpick b {
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
 }
-.crewpick span {
+.crewpick .has {
   display: flex;
-  gap: 5px;
-  height: 17px;
+  align-items: center;
+  gap: 7px;
+  height: 18px;
   color: var(--soft);
 }
+.crewpick .has svg {
+  flex: none;
+}
 .crewpick u {
-  width: 17px;
+  width: 16px;
+  height: 16px;
   border-radius: 4px;
   border: 1.5px dashed #5b616a;
 }
@@ -1024,101 +1137,171 @@ output {
   background: var(--white);
   color: #101215;
 }
-.crewpick .on span {
+.crewpick .on .num:not(.blue *, .green *) {
+  box-shadow: inset 0 0 0 1.5px #101215;
+}
+.crewpick .on .has {
   color: #4b5057;
 }
-.load h3 {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--soft);
-  margin: 14px 0 6px;
-}
-.pick.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.pick.four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.load .pick button {
-  font-size: 14.5px;
-  padding: 6px 11px;
-}
-.pick button.shut {
-  color: #8b9098;
-  background: repeating-linear-gradient(135deg, #1f2226 0 7px, #1a1c20 7px 14px);
-}
-.pick.items {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.pick.items button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.pick.items button.on:not(.shut) {
-  background: #3b4048;
-  color: var(--ink);
-}
-.pick.items .spent:not(.on) {
-  color: var(--dim);
-}
-.pick em,
-.slots em {
-  font-style: normal;
-  font-weight: 600;
-  opacity: 0.7;
-}
-.slots {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.slots > * {
+/* What the chosen officer carries */
+.carried button {
   position: relative;
-  min-height: 78px;
+  height: 84px;
+  padding: 8px 4px 7px;
   border-radius: 12px;
+  border: 1.5px solid #4a5058;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 5px;
-  padding: 8px;
+  grid-template-rows: 32px 1fr;
+  gap: 4px;
+  place-items: center;
   text-align: center;
-  font-size: 14.5px;
-}
-.slots div {
-  border: 2px dashed #4a5058;
-  color: var(--dim);
-}
-.slots button {
-  background: var(--white);
-  color: #101215;
+  font-size: 13px;
+  line-height: 1.2;
   font-weight: 700;
 }
-.slots i {
+.carried button:hover {
+  border-color: var(--soft);
+}
+.carried .empty {
+  grid-template-rows: 1fr;
+  border-style: dashed;
+  color: var(--dim);
+  font-weight: 500;
+}
+.carried i {
   position: absolute;
-  top: 4px;
-  right: 9px;
+  top: 2px;
+  right: 8px;
   font-style: normal;
   font-size: 17px;
-  opacity: 0.55;
+  color: var(--dim);
 }
-.slots button:hover i {
-  opacity: 1;
+.carried button:hover i {
+  color: var(--ink);
 }
-.about {
-  position: sticky;
-  bottom: 0;
-  margin-top: 6px;
-  padding: 8px 0;
-  min-height: 82px;
-  background: #15171b;
-  font-size: 15px;
-  line-height: 1.45;
+.kinds {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #ffffff24;
+}
+.kinds button {
+  flex: 1;
+  padding: 8px 4px 9px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--dim);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.kinds button:hover {
+  color: var(--ink);
+}
+.kinds .on {
+  color: var(--ink);
+  border-color: var(--white);
+}
+/* The parts of the briefing that scroll by themselves */
+.choices,
+.read {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5b616a transparent;
+}
+.choices:focus-visible,
+.read:focus-visible {
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.choices {
+  display: grid;
+  gap: 6px;
+  grid-auto-rows: max-content;
+  align-content: start;
+  scrollbar-gutter: stable;
+  padding-right: 6px;
+}
+.choices h3 {
+  font-size: 14px;
+  color: var(--soft);
+  margin: 10px 0 0;
+}
+.choices > :is(button, .shut) {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 10px;
+  background: var(--pill);
+}
+.choices button:not(.shut, .spent):hover {
+  background: #363a41;
+}
+.choices button:focus-visible {
+  outline-offset: -2px;
+}
+.choices .pic {
+  display: grid;
+  place-items: center;
+}
+.choices b {
+  display: block;
+}
+.choices small {
+  display: block;
+  font-size: 13.5px;
   color: var(--soft);
 }
-.about b {
+.choices .mark i {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+}
+.choices .add {
+  color: var(--dim);
+}
+.choices button:not(.spent):hover .add {
   color: var(--ink);
+}
+.choices button.on,
+.choices button.on:not(.spent):hover {
+  background: var(--white);
+  color: #101215;
+}
+.choices button.on small {
+  color: #4b5057;
+}
+.choices .on .add {
+  color: inherit;
+}
+.choices .spent {
+  cursor: default;
+}
+.choices .spent:not(.on) :is(.pic, .what) {
+  opacity: 0.6;
+}
+.choices .shut {
+  cursor: default;
+  color: var(--dim);
+  background: repeating-linear-gradient(135deg, #1f2226 0 7px, #1a1c20 7px 14px);
+}
+.choices .shut small {
+  color: var(--dim);
+}
+.choices .shut .when {
+  color: var(--soft);
+  font-weight: 600;
+}
+.choices .full {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 2px 0 8px;
+  background: #15171b;
+  color: var(--soft);
+  font-size: 14px;
 }
 .kitnote {
   font-size: 14px;
@@ -1126,8 +1309,8 @@ output {
   display: grid;
   gap: 3px;
 }
-.load .kitnote {
-  margin-top: 10px;
+.choices .kitnote {
+  margin: 4px 0;
 }
 .big {
   background: var(--white);
@@ -1287,6 +1470,14 @@ output {
   display: grid;
   gap: 6px;
   margin-top: 10px;
+}
+.credit {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.credit a {
+  color: inherit;
 }
 .saved .alt {
   text-align: start;
