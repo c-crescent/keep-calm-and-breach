@@ -815,20 +815,16 @@ output {
   overflow: auto;
   padding: 20px;
   border-radius: 14px;
-  background: var(--white);
-  color: #101215;
-  box-shadow: 0 12px 50px #000a;
+  background: var(--card);
+  border: 1px solid #ffffff1f;
+  box-shadow: 0 12px 50px #000c;
 }
 .panel h2 {
   margin-bottom: 10px;
   font-size: 20px;
 }
-.panel kbd,
 .panel .key {
-  background: #0000001a;
-  color: #101215;
-}
-.panel .key {
+  background: #ffffff1f;
   min-height: 32px;
   min-width: 64px;
   border-radius: 6px;
@@ -837,7 +833,8 @@ output {
   font-weight: 700;
 }
 .panel .key.ask {
-  background: #4c8dff;
+  background: var(--blue);
+  color: #06122b;
 }
 .panel .row {
   gap: 12px;
@@ -848,42 +845,21 @@ output {
 }
 .panel li {
   padding: 6px 0;
-  border-bottom: 1px solid #0000001a;
-}
-.panel time {
-  color: #5b6067 !important;
-}
-.panel .v-blue b {
-  color: #1f55c4;
-}
-.panel .v-green b {
-  color: #0a6b4d;
-}
-.panel .v-sus b {
-  color: #b8301d;
-}
-.panel .v-hos b {
-  color: #7b3fa8;
+  border-bottom: 1px solid #ffffff1a;
 }
 .panel .hid {
-  color: #b8301d;
+  color: #ff8d7c;
 }
 .panel button.wide {
   min-height: 44px;
   font-weight: 700;
-  background: #0000001a;
+  background: #ffffff14;
   border-radius: 10px;
   padding: 0 14px;
   margin-top: 10px;
 }
-.panel input {
-  accent-color: #101215;
-}
 .panel:focus {
   outline: 0;
-}
-.panel :focus-visible {
-  outline-color: #101215;
 }
 .panel .top {
   display: flex;
@@ -900,12 +876,12 @@ output {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
-  background: #0000001a;
+  background: #ffffff14;
   font-weight: 700;
 }
 .panel .top button:hover,
 .tiles button:hover:not(:disabled) {
-  background: #0000002b;
+  background: #ffffff24;
 }
 .tiles {
   display: grid;
@@ -939,7 +915,7 @@ output {
 .panel .note {
   margin: 0;
   font-size: 13px;
-  color: #5b6067;
+  color: var(--dim);
 }
 .screen .alt.wide {
   width: 100%;
@@ -2197,7 +2173,7 @@ output {
   animation: none;
   opacity: 0.5;
 }
-/* The same switch on the light panel, large enough to be a setting */
+/* The same switch in the settings, large enough to be a setting */
 .panel .tg {
   display: flex;
   align-items: center;
@@ -2226,20 +2202,6 @@ output {
 .panel .tg.yes::after {
   left: 20px;
 }
-.panel .tg,
-.panel .tg.yes,
-.panel .tg:hover {
-  color: #101215;
-}
-.panel .tg::before {
-  background: #0000002e;
-}
-.panel .tg::after {
-  background: #5b6067;
-}
-.panel .tg.yes::before {
-  background: #101215;
-}
-.panel .tg.yes::after {
-  background: #f5f5f2;
+.panel .tg {
+  color: var(--ink);
 }
