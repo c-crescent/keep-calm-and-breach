@@ -2,11 +2,10 @@
    dropped, and the progress of a step already under way (how far a lock is picked, say) comes from the host. */
 import { COMMANDS, ENTRY } from './commands.ts';
 import type { Rules } from './rules.ts';
-import { DEFAULT_KITS, KITS } from './numbers.ts';
+import { gearOf, NEW_GEAR } from './gear.ts';
 import type {
   Command,
   CommandKind,
-  KitId,
   MapData,
   Officer,
   OfficerOrders,
@@ -29,15 +28,13 @@ const same = (a: unknown, b: unknown): boolean => {
   return [...keys].every((k) => same(x[k], y[k]));
 };
 
-/** A way in that the map has, and equipment that exists. Anything else falls back to the usual choice. */
-export function checkSetup(map: MapData, raw: unknown): Setup {
-  const { start, kits } = loose(raw),
-    wanted = Array.isArray(kits) ? kits : [];
+/** A way in that the map has, and equipment that exists and is allowed. Anything else falls back to the usual choice.
+    allowed: which of the gear that missions unlock may be used. Everything, unless the host says otherwise. */
+export function checkSetup(map: MapData, raw: unknown, allowed: readonly string[] = NEW_GEAR): Setup {
+  const { start } = loose(raw);
   return {
     start: typeof start === 'number' && map.SPAWNS.squad[start] ? start : 0,
-    kits: DEFAULT_KITS.map((usual, i) =>
-      typeof wanted[i] === 'string' && Object.hasOwn(KITS, wanted[i]) ? (wanted[i] as KitId) : usual,
-    ),
+    gear: gearOf(raw, allowed),
   };
 }
 
@@ -71,9 +68,10 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
         const to = tile(s.to);
         return to && { k: 'face', to };
       }
-      case 'flash': {
+      case 'flash':
+      case 'gas': {
         const to = standable(s.to);
-        return to && { k: 'flash', to };
+        return to && { k: s.k, to };
       }
       case 'wait':
         return { k: 'wait', n: 10 };
@@ -84,6 +82,8 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'release':
         return M.RELEASE ? { k: 'release' } : null;
       case 'arrest':
+      case 'pepper':
+      case 'taser':
       case 'check': {
         const id = person(s.id, 's');
         return id ? { k: s.k, id } : null;
@@ -98,9 +98,11 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'open':
       case 'disarm':
       case 'kick':
+      case 'ram':
       case 'charge':
       case 'blow':
-      case 'wedge': {
+      case 'wedge':
+      case 'sensor': {
         const d = door(s.d);
         return d === null ? null : { k: s.k, d };
       }
@@ -142,11 +144,11 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
     if (k === 'follow' || k === 'hold') return base;
     if (k === 'cut') return M.MUSIC ? base : null;
     if (k === 'release') return M.RELEASE ? base : null;
-    if (k === 'move' || k === 'flash' || k === 'look') {
+    if (k === 'move' || k === 'flash' || k === 'gas' || k === 'look') {
       const to = k === 'look' ? tile(c.to) : standable(c.to);
       return to && { ...base, to };
     }
-    if (k === 'arrest' || k === 'check' || k === 'secure') {
+    if (k === 'arrest' || k === 'check' || k === 'secure' || k === 'pepper' || k === 'taser') {
       const id = person(c.id, k === 'secure' ? 'c' : 's');
       return id ? { ...base, id } : null;
     }

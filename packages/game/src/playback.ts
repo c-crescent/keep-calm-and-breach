@@ -88,15 +88,15 @@ export function step(now: number) {
 }
 export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> = {
   door: (e) =>
-    /kicked|holds/.test(e.text!)
-      ? 'kick'
-      : /charge blows/.test(e.text!)
-        ? 'blast'
-        : /unlocked/.test(e.text!)
-          ? 'latch'
-          : /Locked/.test(e.text!)
+    /rammed/.test(e.text!)
+      ? 'ram'
+      : /kicked|holds/.test(e.text!)
+        ? 'kick'
+        : /charge blows/.test(e.text!)
+          ? 'blast'
+          : /unlocked|Locked/.test(e.text!)
             ? 'latch'
-            : /wedged|set|disarmed/.test(e.text!)
+            : /wedged|set|disarmed|Sensor/.test(e.text!)
               ? 'latch'
               : 'door',
   release: () => 'bolts',
@@ -120,6 +120,13 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   hit: (e) => (/down|killed/.test(e.text!) ? 'body' : null),
   shot: (e) => e.gun,
   up: () => 'murmur',
+  sensor: () => 'beep',
+  gas: () => 'hiss',
+  cough: () => 'cough',
+  pepper: () => 'spray',
+  taser: () => 'taser',
+  bean: () => 'body',
+  block: () => 'clang',
 };
 /** Who speaks over the radio. The player is not on their own. */
 const RADIO = /^(Control|Lead|Blue|Green)/;
@@ -148,7 +155,11 @@ export function tick(F: Frame) {
           ? 'Locked'
           : e.type === 'scout' || e.type === 'call'
             ? e.text
-            : CAP[e.type];
+            : /^(The .* misses|Armour stops)/.test(e.text || '')
+              ? /misses/.test(e.text!)
+                ? 'Missed'
+                : 'Armour stops it'
+              : CAP[e.type];
     ui.bubbles.push({
       ...e,
       at: P.i,
@@ -238,7 +249,9 @@ export async function go() {
   ui.waiting = true;
   let r: TurnReport;
   try {
-    r = (await ask({ type: 'orders', turn: ui.view.turn, orders: given(), desk: desk(null) })).report;
+    const answer = await ask({ type: 'orders', turn: ui.view.turn, orders: given(), desk: desk(null) });
+    r = answer.report;
+    ui.won = answer.won || null;
   } catch (e) {
     return say((e as Error).message + '.');
   } finally {

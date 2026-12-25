@@ -1,5 +1,6 @@
 /* Maps other than the house: made up here, to test what a map file can ask for. */
 import { expect, test } from 'vitest';
+import { usualGear } from '../src/gear.ts';
 import { createHost } from '../src/host.ts';
 import { house } from '../src/maps/house.ts';
 import { createRules } from '../src/rules.ts';
@@ -71,7 +72,7 @@ test('one host plays any of its maps, and a save opens on the map it was made on
       storage: { read: (slot) => saved[slot] ?? null, write: (slot, text) => ((saved[slot] = text), true) },
       newSeed: () => 1,
     }),
-    setup = { start: 0, kits: [] };
+    setup = { start: 0, gear: usualGear() };
   expect(host.handle({ type: 'new', map: 'terrace', setup })).toMatchObject({ view: { map: 'terrace' } });
   expect(host.handle({ type: 'orders', turn: 1, orders: { cmd: {}, officers: {} }, desk: null }).type).toBe('turn');
   host.handle({ type: 'save', slot: 'slot', desk: null });

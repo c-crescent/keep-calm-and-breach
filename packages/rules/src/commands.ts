@@ -22,19 +22,25 @@ export const COMMANDS: Record<CommandKind, string> = {
   disarm: 'Disarm',
   bang: 'Open, bang and clear',
   kick: 'Kick and clear',
+  ram: 'Ram and clear',
   blow: 'Blow the door and clear',
   camera: 'Check under the door',
   listen: 'Listen at the door',
   draw: 'Knock and wait in ambush',
   wedge: 'Wedge shut',
+  sensor: 'Put a sensor on it',
   clear: 'Move in and clear',
   bangin: 'Bang and clear',
+  gasin: 'Open, gas and hold',
   sweep: 'Clear this room',
   move: 'Move here',
   look: 'Cover this spot',
   flash: 'Flashbang here',
+  gas: 'Tear gas here',
   cut: 'Cut the music',
   release: 'Release the steel doors',
+  pepper: 'Pepper spray and arrest',
+  taser: 'Taser and arrest',
   arrest: 'Challenge and arrest',
   check: 'Check the body',
   secure: 'Secure',
@@ -42,7 +48,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   hold: 'Hold here',
 };
 /** Commands that end with the pair inside the room. */
-export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'blow', 'clear', 'bangin'];
+export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'blow', 'clear', 'bangin'];
 export type Commands = ReturnType<typeof createCommands>;
 export function createCommands(w: World) {
   const { CHOKE, DOORS, I, M, SIDES, TILES, ZT, at, dist, far, field, lineIf, near, same, sideOf, zone } = w;
@@ -58,9 +64,14 @@ export function createCommands(w: World) {
         draw: 'Waiting in ambush',
         disarm: 'Disarming the trap',
         wedge: 'Wedging the door',
+        sensor: 'Putting a sensor on the door',
+        gasin: 'Opening the door for tear gas',
         move: 'Moving',
         look: 'Covering',
         flash: 'Throwing a flashbang',
+        gas: 'Throwing tear gas',
+        pepper: 'Closing in with pepper spray',
+        taser: 'Closing in with the taser',
         cut: 'Cutting the music',
         release: 'Releasing the steel doors',
         arrest: 'Making an arrest',
@@ -80,6 +91,13 @@ export function createCommands(w: World) {
     if (steel) return steel;
     if (k === 'listen' && S.music === 'on') return 'The music is too loud';
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
+    if ((k === 'gas' || k === 'gasin') && !men.some((o) => o.gas)) return 'No tear gas left';
+    if (k === 'ram' && !men.some((o) => o.ram)) return 'No ram';
+    if (k === 'pepper' && !men.some((o) => o.pepper)) return 'No pepper spray left';
+    if (k === 'taser' && !men.some((o) => o.taser)) return 'No taser cartridges left';
+    if (k === 'sensor' && D && (D.sensor || D.arch || D.seen))
+      return D.sensor ? 'Already has a sensor' : 'It only works on a shut door';
+    if (k === 'sensor' && !men.some((o) => o.sensor)) return 'No sensors left';
     if (k === 'wedge' && !men.some((o) => o.wedge)) return 'No wedges left';
     if (k === 'wedge' && D && (D.wedged || D.arch)) return D.arch ? 'There is no door to wedge' : 'Already wedged';
     if (k === 'disarm' && D && !believed(D).trapped) return 'No trap found';
@@ -89,7 +107,7 @@ export function createCommands(w: World) {
   const refusal = (d: Tile & { id: number }, k: string): string | null =>
     DOORS[d.id].kind !== 'steel'
       ? null
-      : k === 'kick'
+      : k === 'kick' || k === 'ram'
         ? "Steel won't give"
         : k === 'listen'
           ? 'Steel lets no sound out'
@@ -227,9 +245,10 @@ export function createCommands(w: World) {
         by(to).forEach((o) => set(o, [{ k: 'move', to: take(spots) || to, quiet: q }, { k: 'guard' }]));
         continue;
       }
-      if (c.k === 'flash') {
-        const o = by(to).find((o) => o.flash)!;
-        set(o, [{ k: 'flash', to: to, g }, ...o.plan.filter((s) => s.k !== 'flash')]);
+      if (c.k === 'flash' || c.k === 'gas') {
+        const k = c.k,
+          o = by(to).find((o) => o[k])!;
+        set(o, [{ k, to: to, g }, ...o.plan.filter((s) => s.k !== k)]);
         continue;
       }
       if (c.k === 'cut' || c.k === 'release') {
@@ -239,6 +258,16 @@ export function createCommands(w: World) {
         set(o, [{ k: 'move', to: take(posts)!, quiet: q, must: 1 }, { k: c.k }, { k: 'guard' }]);
         for (const p of men)
           if (p !== o) set(p, [{ k: 'move', to: take(posts) || posts[0], quiet: q }, { k: 'guard' }]);
+        continue;
+      }
+      if (c.k === 'pepper' || c.k === 'taser') {
+        const id = c.id!,
+          k = c.k,
+          l = by(S.known[id] || me),
+          o = l.find((o) => o[k])!;
+        for (const p of l)
+          if (p === o) set(p, [{ k, id, quiet: q }, { k: 'arrest', id, quiet: q }, { k: 'guard' }]);
+          else if (p === l.find((p) => p !== o)) set(p, [{ k: 'cover', id, quiet: q }, { k: 'guard' }]);
         continue;
       }
       if (c.k === 'arrest' || c.k === 'check' || c.k === 'secure') {
@@ -266,9 +295,15 @@ export function createCommands(w: World) {
       const L: Record<string, Tile[]> = { blue: posts(S, d, side, -1), green: posts(S, d, side, 1) };
       const go = (o: Officer): Step => ({ k: 'move', to: post[o.id], quiet: q, must: o === w ? 1 : 0 }),
         beside = (o: Officer) => near(post[o.id], D);
-      const need = c.k === 'camera' || c.k === 'wedge' ? c.k : c.k === 'blow' && !D.charge ? 'charge' : null,
+      const need =
+          c.k === 'camera' || c.k === 'wedge' || c.k === 'sensor' || c.k === 'ram'
+            ? c.k
+            : c.k === 'blow' && !D.charge
+              ? 'charge'
+              : null,
         line = by(front),
-        w = line.find((o) => !need || o[need])!; // whoever works the door gets the first place beside it
+        fit = line.filter((o) => !need || o[need]),
+        w = fit.find((o) => !o.shield) || fit[0]; // whoever works the door gets the first place beside it
       for (const o of [w, ...line.filter((o) => o !== w)])
         post[o.id] =
           (o === w && take(L[o.el].concat(L[o.el === 'blue' ? 'green' : 'blue']).filter((p) => near(p, D)))) ||
@@ -277,7 +312,14 @@ export function createCommands(w: World) {
           front;
       const wGo: Step[] = beside(w) ? [go(w)] : [go(w), { k: 'move', to: front, quiet: q, must: 1 }],
         face: Step = { k: 'face', to: at(D) };
-      if (c.k === 'stack' || c.k === 'camera' || c.k === 'listen' || c.k === 'wedge' || c.k === 'disarm') {
+      if (
+        c.k === 'stack' ||
+        c.k === 'camera' ||
+        c.k === 'listen' ||
+        c.k === 'wedge' ||
+        c.k === 'sensor' ||
+        c.k === 'disarm'
+      ) {
         men.forEach((o) => set(o, [go(o), face]));
         if (c.k !== 'stack') set(w, [...wGo, { k: c.k, d }, ...(c.k === 'camera' ? [] : [face])]);
         continue;
@@ -288,19 +330,23 @@ export function createCommands(w: World) {
         men.forEach((o) => set(o, [go(o), code, ...(o === w ? [{ k: 'knock', d } as const] : []), face]));
         continue;
       }
-      name(target);
-      S.sweeps[g] = { zone: target, seen: {} };
-      const work: DoorWork = c.k === 'kick' ? 'kick' : c.k === 'blow' ? 'charge' : 'open',
+      if (c.k !== 'gasin') {
+        name(target);
+        S.sweeps[g] = { zone: target, seen: {} };
+      }
+      const throws =
+          c.k === 'gasin' ? ('gas' as const) : c.k === 'bang' || c.k === 'bangin' ? ('flash' as const) : null,
+        work: DoorWork = c.k === 'kick' || c.k === 'ram' ? c.k : c.k === 'blow' ? 'charge' : 'open',
         open: Step[] = D.open ? [] : [{ k: work, d }];
       let thrower: Officer | null | undefined = null,
         aim: [number, Tile] | null = null,
         step = false;
-      if (c.k === 'bang' || c.k === 'bangin') {
+      if (throws) {
         thrower =
           men
             .filter((o) => o !== w)
             .concat(w)
-            .find((o) => o.flash && near(post[o.id], D)) || men.find((o) => o.flash);
+            .find((o) => o[throws] && near(post[o.id], D)) || men.find((o) => o[throws]);
         const known = [...S.suspects]
             .map((s) => S.known[s.id])
             .filter((k) => k && !['down', 'cuffed'].includes(k.look) && zone(k) === target),
@@ -323,7 +369,29 @@ export function createCommands(w: World) {
         }
         if (!aim) thrower = null;
       }
-      const first = (o: Officer) => (o === w ? 1 : o === thrower ? 2 : 0),
+      if (c.k === 'gasin') {
+        // Nobody goes in: the gas is there to bring them out
+        for (const o of men)
+          set(o, [
+            ...(o === w ? wGo : [go(o)]),
+            code,
+            ...(o === w ? open : []),
+            ...(o === thrower
+              ? ([
+                  { k: 'until', d, n: 1 },
+                  ...(step ? [{ k: 'move', to: front } as const] : []),
+                  { k: 'gas', to: aim![1], g },
+                  go(o),
+                ] as Step[])
+              : o === w && step
+                ? [go(o)]
+                : []),
+            face,
+          ]);
+        continue;
+      }
+      // Whoever has the shield goes in first
+      const first = (o: Officer) => (o.shield ? -1 : o === w ? 1 : o === thrower ? 2 : 0),
         order = men.slice().sort((a, b) => first(a) - first(b) || b.n - a.n),
         B = beats(S, d, 1 - side, order.length);
       order.forEach((o, i) => {

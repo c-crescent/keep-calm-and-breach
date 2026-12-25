@@ -56,6 +56,8 @@ export function createTurns(w: World, commands: Commands) {
           s.k === 'arrest' ||
           s.k === 'check' ||
           s.k === 'secure' ||
+          s.k === 'pepper' ||
+          s.k === 'taser' ||
           s.k === 'cover' ||
           s.k === 'sweep'
         )
@@ -88,8 +90,12 @@ export function createTurns(w: World, commands: Commands) {
       for (const [a, b] of shots) ctx.shoot(a, b, hits);
       for (const [b, n, a] of hits) ctx.hurt(b, n, a); // all shots in a tick are fired before any land
       for (const f of S.flying)
-        if (++f.t >= R.fuse) ctx.flashAt(f, R.flashRadius, R.flashSuspect, R.flashOfficer, 'Flashbang', f.g);
+        if (++f.t >= R.fuse) {
+          if (f.gas) ctx.gasAt(f);
+          else ctx.flashAt(f, R.flashRadius, R.flashSuspect, R.flashOfficer, 'Flashbang', f.g);
+        }
       S.flying = S.flying.filter((f) => f.t < R.fuse);
+      if (S.gas) ctx.fumes();
       ctx.snap();
       if (!preview) outside.report();
       if (!preview && (S.suspects.every(secured) || S.officers.every((o) => o.hp <= 0))) break;

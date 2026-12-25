@@ -1,17 +1,18 @@
 import { hash } from './random.ts';
-import { ARMOUR, DEFAULT_KITS, KITS, RULES } from './numbers.ts';
+import { countItems, usualGear } from './gear.ts';
+import { ARMOUR, RULES } from './numbers.ts';
 import type { ArmourId, Civilian, DoorState, Officer, Setup, Spot, State, Suspect, Tile } from './types.ts';
 import type { World } from './world.ts';
 
 export function createMission(w: World) {
   const { DOORS, M, ZD, dist, same, zone } = w;
 
-  // ---- New mission. setup: { start: index into SPAWNS.squad, kits: five kit names }
+  // ---- New mission. setup: { start: index into SPAWNS.squad, gear: five loadouts }
   function newMission(seed: number, setup: Partial<Setup> = {}, rules: Partial<State['rules']> = {}): State {
     const r = (...n: (string | number)[]) => hash(seed, 'setup', ...n) % 100,
       take = (list: Spot[], n: string) => list.splice(((r(n) * list.length) / 100) | 0, 1)[0],
       T = ([f, x, y]: Spot): Tile => ({ f, x, y });
-    const kits = setup.kits || DEFAULT_KITS,
+    const gear = setup.gear || usualGear(),
       start = M.SPAWNS.squad[setup.start || 0];
     const S: State = {
       officers: [],
@@ -21,7 +22,7 @@ export function createMission(w: World) {
       v: 2,
       map: M.id,
       seed,
-      setup: { start: setup.start || 0, kits },
+      setup: { start: setup.start || 0, gear },
       turn: 1,
       rules: { ...RULES, ...rules },
       rolls: {},
@@ -40,7 +41,7 @@ export function createMission(w: World) {
       stats: { shots: 0, bad: 0, arrests: 0, killsOk: 0, killsBad: 0, civBySquad: 0 },
     };
     S.officers = start.at.map(([f, x, y], i): Officer => {
-      const k = KITS[kits[i]];
+      const k = gear[i];
       return {
         id: 'o' + (i + 1),
         n: i + 1,
@@ -50,15 +51,11 @@ export function createMission(w: World) {
         y,
         fx: start.face[0],
         fy: start.face[1],
-        kit: kits[i],
         weapon: k.weapon,
         armour: k.armour,
         hp: ARMOUR[k.armour].hits,
         max: ARMOUR[k.armour].hits,
-        flash: k.flash,
-        charge: k.charge,
-        wedge: k.wedge,
-        camera: k.camera,
+        ...countItems(k.items),
         mode: 'justified',
         stop: false,
         stun: 0,

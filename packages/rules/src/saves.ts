@@ -1,4 +1,5 @@
 /* Saved missions. A save holds the whole truth, so only the host reads and writes it. */
+import { countItems, gearOf } from './gear.ts';
 import { RULES } from './numbers.ts';
 import type { GameEvent, Orders, State } from './types.ts';
 import type { Desk } from './protocol.ts';
@@ -33,7 +34,13 @@ function fromOldOrders({ cmd, tog, ...officers }: OldOrders) {
   return { orders: { cmd: cmd || {}, officers } as Orders, tog };
 }
 // A mission saved by an older version goes on with its own numbers, and gets the ones that have been added since
-const upToDate = (S: State): State => ({ ...S, map: S.map || 'house', rules: { ...RULES, ...S.rules } });
+const upToDate = (S: State): State => ({
+  ...S,
+  map: S.map || 'house',
+  rules: { ...RULES, ...S.rules },
+  setup: { ...S.setup, start: S.setup?.start || 0, gear: gearOf(S.setup) },
+  officers: S.officers.map((o) => ({ ...countItems([]), ...o })),
+});
 function fromOldSave(old: OldSave): Save {
   const { orders, tog } = fromOldOrders(old.orders);
   return {

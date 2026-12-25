@@ -1,11 +1,12 @@
-import { callsign, type Frame, type PersonFrame, type Pose, type Tile } from '@kcb/rules';
+import { callsign, GEAR, shielding, type Frame, type PersonFrame, type Pose, type Tile } from '@kcb/rules';
 import * as Art from './art.ts';
+import { LOOKS, profile } from './squad.ts';
 import { E, M } from './rules.ts';
 import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { pushOf, settle } from './impact.ts';
-import { aimTorches, beat, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
+import { aimTorches, around, beat, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
 import { placeMenu } from './menu.ts';
 import { music, plan, steel, ui, type Scope } from './state.ts';
 
@@ -199,6 +200,7 @@ export function people(F: Frame, G: Frame, t: number) {
     if (!shown(o)) return;
     const s = ui.view.officers[i],
       [x, y, a] = mix(o, G.officers[i]),
+      shield = !s.shield ? '' : shielding(o, s.shield) ? 'up' : 'down',
       ring =
         !ui.playing &&
         (ui.scope === 'you'
@@ -208,8 +210,16 @@ export function people(F: Frame, G: Frame, t: number) {
     if (o.hp > 0 && !below(o)) eyes.push({ x, y, a });
     unit(
       o.id,
-      [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player].join(),
-      Art.officer(o, o.id === ui.view.player ? 'lead' : s.el, callsign(s), s.weapon, o.hp > 0 && ring),
+      [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player, shield].join(),
+      Art.officer(
+        o,
+        o.id === ui.view.player ? 'lead' : s.el,
+        callsign(s),
+        s.weapon,
+        o.hp > 0 && ring,
+        LOOKS.uniform.of[profile(o.id).look.uniform],
+        shield,
+      ),
       x,
       y,
       a,
@@ -326,6 +336,10 @@ export function paths() {
     if (rest)
       g += `<path d="${rest}" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity="${on ? 0.9 : 0.4}"/>`;
     for (const s of mine ? plan() : ui.aimed[o.id] || []) {
+      if (s.k === 'gas' && s.to.f === ui.floor) {
+        const [x, y] = mid(s.to);
+        g += `<circle cx="${x}" cy="${y}" r="${GEAR.gas.radius * C}" fill="#dcd9b4" fill-opacity=".14" stroke="#dcd9b4" stroke-opacity=".6" stroke-width="2" stroke-dasharray="3 8"/><circle cx="${x}" cy="${y}" r="7" fill="#dcd9b4" stroke="#0c0d0f" stroke-width="2"/>`;
+      }
       if (s.k === 'flash' && s.to.f === ui.floor) {
         const [x, y] = mid(s.to);
         g += `<circle cx="${x}" cy="${y}" r="${3.6 * C}" fill="#fff" opacity=".1"/><circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0c0d0f" stroke-width="2"/>`;
@@ -358,10 +372,20 @@ export const CAP: Record<string, string> = {
   force: 'Forcing the door',
   stray: 'Stray shot',
   watch: 'Seen from outside',
+  sensor: 'Door opened',
+  gas: 'Tear gas',
+  cough: 'Coughing',
+  block: 'Shield holds',
+  bean: 'Knocked over',
+  pepper: 'Sprayed',
+  taser: 'Tased',
   ajar: 'Was shut before',
 };
 export function fx(F: Frame) {
   let g = '';
+  (F.gas || []).forEach((q, i) => {
+    if (q.f === ui.floor) g += Art.cloud(q, around(q, GEAR.gas.radius), i, GEAR.gas.lasts);
+  });
   for (const h of [...F.heard, ...(ui.playing || ui.scrub ? [] : ui.view.heard)])
     if (h.f === ui.floor)
       g +=
@@ -389,7 +413,7 @@ export function fx(F: Frame) {
   for (const f of F.fly)
     if (f.f === ui.floor || f.of === ui.floor) {
       const t = f.t / 10;
-      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="#d6d8dc" stroke="#0c0d0f" stroke-width="2"/>`;
+      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="${f.gas ? '#dcd9b4' : '#d6d8dc'}" stroke="#0c0d0f" stroke-width="2"/>`;
     }
   L.fx.innerHTML = g;
 }

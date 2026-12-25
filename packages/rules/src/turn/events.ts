@@ -1,13 +1,13 @@
 import { hyp } from '../tables.ts';
-import { believed, civOut, danger, handsUp, out } from '../people.ts';
+import { believed, civOut, danger, handsUp, out, shielding } from '../people.ts';
 import { pick, roll } from '../random.ts';
-import { WEAPON } from '../numbers.ts';
+import { GEAR, WEAPON } from '../numbers.ts';
 import type { Civilian, DoorState, GameEvent, Hit, Officer, Person, Suspect, Tile } from '../types.ts';
 import type { World } from '../world.ts';
 import type { Events, Turn } from './turn.ts';
 
 export function createEvents(w: World, ctx: Turn): Events {
-  const { CHOKE, I, M, TILES, at, clearLine, dist, field, near, squadSees, tilesTo, zone } = w;
+  const { CHOKE, DOORS, I, M, TILES, at, clearLine, dist, field, near, squadSees, tilesTo, zone } = w;
   const { R, S, civ, face, log, name, off, people, say, sus, preview } = ctx;
 
   // ---- Sound travels along the floor plan: round corners freely, through closed doors with a loss
@@ -101,10 +101,16 @@ export function createEvents(w: World, ctx: Turn): Events {
       }
     }
   }
-  function openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'charge' | 'force') {
+  function openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'charge' | 'force') {
     if (D.open) return;
     const boom = D.trapped && how !== 'charge' && !(how === 'open' && D.knowTrap) && off(by);
-    if (!off(by) && !squadSees(S, D)) D.thought = believed(D);
+    if (D.sensor) {
+      if (!off(by)) {
+        say('sensor', D, 'Sensor: someone opened a door, ' + DOORS[D.id].name.toLowerCase());
+        D.seen = true;
+      } else if (how === 'open') by.sensor++; // taken off again on the way in
+    } else if (!off(by) && !squadSees(S, D)) D.thought = believed(D);
+    delete D.sensor;
     D.open = true;
     D.charge = D.wedged = false;
     if (off(by)) D.knowLock = D.knowTrap = true;
@@ -122,7 +128,13 @@ export function createEvents(w: World, ctx: Turn): Events {
     say(
       'door',
       D,
-      how === 'charge' ? 'The charge blows the door in' : how === 'kick' ? 'Door kicked in' : 'Door opens',
+      how === 'charge'
+        ? 'The charge blows the door in'
+        : how === 'kick'
+          ? 'Door kicked in'
+          : how === 'ram'
+            ? 'Door rammed in'
+            : 'Door opens',
       off(by) || squadSees(S, D),
       by,
     );
@@ -137,6 +149,59 @@ export function createEvents(w: World, ctx: Turn): Events {
         }
     if (went) say('mark', by, 'Go, go, go!');
   }
+  function daze(s: Suspect, ticks: number) {
+    s.stun = Math.max(s.stun, ticks);
+    s.aim = 0;
+    s.flashed = 1;
+    if (!handsUp(s) && s.mode !== 'cuffed') s.mode = 'wary';
+    s.timer = 0;
+    s.goal = null;
+  }
+  const inGas = (p: Tile) => !!S.gas?.some((g) => g.f === p.f && dist(g, p) <= GEAR.gas.radius && clearLine(S, g, p));
+  function gasAt(p: Tile) {
+    (S.gas ||= []).push({ ...at(p), left: GEAR.gas.lasts });
+    say('gas', p, 'Tear gas');
+    noise(p, GEAR.gas.noise, 'something hissing');
+  }
+  function fumes() {
+    for (const g of S.gas!) g.left--;
+    S.gas = S.gas!.filter((g) => g.left > 0);
+    if (!S.gas.length) delete S.gas;
+    if (preview) return;
+    for (const e of [...S.suspects, ...S.civs]) {
+      if (out(e) || !inGas(e)) {
+        delete e.fumes;
+        continue;
+      }
+      e.fumes = (e.fumes || 0) + 1;
+      if (sus(e)) {
+        e.gassed = S.turn;
+        if (e.fumes % 10 === 0) e.morale -= GEAR.gas.morale;
+      }
+      if (e.fumes % 30 === GEAR.gas.bite && !squadSees(S, e)) {
+        S.heard.push(at(e));
+        say('cough', at(e), 'Coughing');
+      }
+      if (e.fumes !== GEAR.gas.bite || e.stun) continue;
+      if (civ(e)) {
+        if (!civOut(e) && !e.goal && roll(S, e.id, 'gas') < GEAR.gas.panic) bolt(e);
+      } else if (['calm', 'wary'].includes(e.mode) && roll(S, e.id, 'gas') < GEAR.gas.leave) flee(e);
+    }
+  }
+  /** Out of the gas by the nearest way there is, where they wait for a while. */
+  function flee(s: Suspect) {
+    const F = field(S, s, 's'),
+      way = TILES.filter(
+        (t) => F.D[I(t)] < 150 && !CHOKE[I(t)] && zone(t) !== zone(s) && zone(t) !== 'Outside' && !inGas(t),
+      ).sort((a, b) => F.D[I(a)] - F.D[I(b)])[0];
+    if (!way) return;
+    s.mode = 'wary';
+    s.ambush = s.ajar = null;
+    s.mute = 0;
+    s.goal = way;
+    s.drawn = S.turn + 1;
+    say('move', s, name(s) + ' is driven out by the gas', squadSees(S, s));
+  }
   function flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string) {
     if (g) S.bangs[g] = 1;
     say('flash', p, label);
@@ -149,17 +214,23 @@ export function createEvents(w: World, ctx: Turn): Events {
       e.stun = Math.max(e.stun, n);
       e.aim = 0;
       e.track = 0;
-      if (sus(e)) {
-        e.flashed = 1;
-        if (!handsUp(e) && e.mode !== 'cuffed') e.mode = 'wary';
-        e.timer = 0;
-        e.goal = null;
-      } else if (off(e)) say('stun', e, name(e) + ' is caught by the flash');
+      if (sus(e)) daze(e, n);
+      else if (off(e)) say('stun', e, name(e) + ' is caught by the flash');
       else e.goal = null;
     }
   }
   function hurt(e: Person, n: number, by?: Person) {
     if (e.hp <= 0) return;
+    if (by && off(by) && WEAPON[by.weapon].soft) {
+      const time = e.armour === 'none' ? GEAR.beanbag.stun : GEAR.beanbag.armoured;
+      say('bean', e, name(e) + ' is knocked over by a beanbag', off(e) || squadSees(S, e));
+      if (sus(e)) {
+        e.morale -= GEAR.beanbag.morale;
+        e.held = null;
+        daze(e, time);
+      } else e.stun = Math.max(e.stun, time);
+      return;
+    }
     e.hp = Math.max(0, e.hp - n);
     const down = !e.hp;
     if (off(e)) say('hit', e, name(e) + (down ? ' is down' : ' is hit but still up'));
@@ -192,11 +263,29 @@ export function createEvents(w: World, ctx: Turn): Events {
     for (const s of S.suspects) if (s !== who && !out(s) && s.f === who.f && dist(s, who) < 12) s.morale -= 15;
   };
 
+  /** The officer whose shield stops a shot from a at b. It covers its holder and whoever stands behind, not the sides. */
+  function behindShield(a: Officer | Suspect, b: Person): Officer | undefined {
+    if (off(a) || a.weapon === 'rifle') return undefined;
+    const line = tilesTo(a, b);
+    return S.officers.find((o) => {
+      if (
+        !shielding(o, o.shield) ||
+        o.f !== a.f ||
+        (o !== b && !line.some((p) => p.x === o.x && p.y === o.y && p.f === o.f))
+      )
+        return false;
+      const dx = a.x - o.x,
+        dy = a.y - o.y;
+      // Up to 45 degrees to either side of where they face
+      return o.fx * dx + o.fy * dy >= Math.SQRT1_2 * hyp(o.fx, o.fy) * hyp(dx, dy) - 1e-9;
+    });
+  }
   function shoot(a: Officer | Suspect, b: Person, hits: Hit[]) {
     if (!clearLine(S, a, b)) return;
     const w = WEAPON[a.weapon],
       d = dist(a, b);
     let p = w.acc - w.fall * d - (off(a) ? 0 : 6);
+    if (inGas(a)) p -= GEAR.gas.aim;
     if (a.mv) p -= 18;
     if (b.mv) p -= 10;
     let cover = 0;
@@ -207,8 +296,10 @@ export function createEvents(w: World, ctx: Turn): Events {
         if (k === 'c') cover = Math.max(cover, R.hardCover);
       }
     p = Math.max(8, Math.min(95, p - cover));
-    const hit = roll(S, a.id, 'shot') < p,
-      mine = off(a),
+    const mine = off(a),
+      lucky = roll(S, a.id, 'shot') < p,
+      wall = lucky ? behindShield(a, b) : undefined,
+      hit = lucky && !wall,
       shot: GameEvent = {
         type: 'shot',
         t: ctx.tick,
@@ -237,11 +328,12 @@ export function createEvents(w: World, ctx: Turn): Events {
       ' fires at ' +
       name(b) +
       (bad ? ', who was not a threat' : '') +
-      (hit ? '' : ' and misses') +
+      (hit ? '' : wall ? ' and hits the shield' : ' and misses') +
       (cover ? ' (cover)' : '');
     ctx.ev.push(shot);
     log.push(shot);
     if (hit) hits.push([b, w.dmg(d), a]);
+    else if (wall) say('block', wall, 'The shield stops a shot');
     else if (!mine || a.mode === 'aggressive') {
       // officers' misses are only dangerous when aggressive; suspects' always are
       const dx = b.x - a.x,
@@ -263,7 +355,11 @@ export function createEvents(w: World, ctx: Turn): Events {
             clearLine(S, a, e),
         )
         .sort((e, q) => wideOf(e) - wideOf(q))[0];
-      if (risk && roll(S, a.id, 'stray') < (loose(risk) ? R.stray.chanceHostage : R.stray.chance)) {
+      if (
+        risk &&
+        roll(S, a.id, 'stray') < (loose(risk) ? R.stray.chanceHostage : R.stray.chance) &&
+        !behindShield(a, risk)
+      ) {
         say('stray', risk, 'Stray shot from ' + name(a) + ' hits ' + name(risk));
         if (sus(risk)) risk.lastBad = !danger(risk);
         hits.push([risk, w.dmg(dist(a, risk)), a]);
@@ -272,5 +368,5 @@ export function createEvents(w: World, ctx: Turn): Events {
     if (!mine && off(b) && b.hp > 0 && !b.stun && !b.track) face(b, a);
     noise(a, R.noise.shot, 'gunfire');
   }
-  return { noise, silence, release, bolt, draw, openDoor, flashAt, hurt, shaken, shoot };
+  return { noise, silence, release, bolt, draw, openDoor, flashAt, gasAt, fumes, daze, hurt, shaken, shoot };
 }

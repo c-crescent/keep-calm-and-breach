@@ -1,13 +1,13 @@
 import * as Sound from './sound.ts';
 import { E, M } from './rules.ts';
 import { C } from './art.ts';
-import { briefing } from './briefing.ts';
+import { missionSelect } from './select.ts';
 import { ask } from './connection.ts';
 import { $, button, effects, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
 import { paintLight } from './light.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
-import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, target } from './menu.ts';
+import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, PICKS, target } from './menu.ts';
 import { desk } from './missions.ts';
 import {
   add,
@@ -71,7 +71,7 @@ $('map').addEventListener('click', (ev) => {
   }
   if (ui.tool === 'face') return add({ k: 'face', to });
   const d = M.doorAt(ui.floor, x, y);
-  if (ui.tool === 'flash' && !M.solid(ui.floor, x, y)) return add({ k: 'flash', to });
+  if ((ui.tool === 'flash' || ui.tool === 'gas') && !M.solid(ui.floor, x, y)) return add({ k: ui.tool, to });
   if (d) return doorMenu(d.id);
   const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));
   if (p) return openMenu(menuFor(p));
@@ -149,7 +149,7 @@ export const DO: Record<KeyName, () => void> = {
     if (ui.playing) return;
     say(
       (await ask({ type: 'save', slot: 'slot', desk: desk() })).ok
-        ? 'Saved. Load it from the briefing screen.'
+        ? 'Saved. Load it from the mission select.'
         : 'This browser will not let the game save.',
     );
   },
@@ -216,7 +216,7 @@ for (const [id, a] of [
 $('go').addEventListener('click', go);
 $('menuB').addEventListener('click', () => {
   if (ui.playing) finish();
-  briefing();
+  missionSelect();
 });
 $('scrub').addEventListener('input', () => {
   ui.scrub = +$('scrub').value;
@@ -277,8 +277,8 @@ document.addEventListener('keydown', (ev) => {
     ui.tool = ui.menu = null;
     return refresh();
   }
+  if (ui.menu && PICKS.includes(q)) return choose(PICKS.indexOf(q));
   if (/^[1-9]$/.test(q)) {
-    if (ui.menu) return choose(n - 1);
     const c = SCOPES[n - 1];
     if (floors()[n - 5]) {
       if (ui.floor !== n - 5) DO.floor();

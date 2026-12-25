@@ -1,29 +1,70 @@
 /* Holds a mission and referees it: takes orders in, plays the turn, and answers only with what the team can see.
    Runs wherever the truth should live: in the page for one player, in the host's browser, or on a server.
    The screen must never import this file. Only the code that starts a host may. */
+import { CAMPAIGN, inOrder, merge, noProgress, openMaps, readProgress, unlocked } from './campaign.ts';
 import { checkOrders, checkSetup } from './orders.ts';
-import type { Desk, SaveInfo, Slot, ToHost, ToPlayer } from './protocol.ts';
+import type { Desk, SaveInfo, Slot, Standing, ToHost, ToPlayer } from './protocol.ts';
 import { createRules, type Rules } from './rules.ts';
 import { readSave, writeSave, type Mission } from './saves.ts';
-import type { MapData, State, TurnResult } from './types.ts';
+import { score } from './score.ts';
+import type { MapData, Completed, State, TurnResult } from './types.ts';
 import { teamFrames, teamLog, teamView, type TurnReport } from './view.ts';
 
 export interface Storage {
-  read(slot: Slot): string | null;
+  read(slot: Slot | 'progress'): string | null;
   /** Returns false when nothing could be written. */
-  write(slot: Slot, text: string): boolean;
+  write(slot: Slot | 'progress', text: string): boolean;
 }
 export interface HostOptions {
   maps: MapData[];
   storage: Storage;
   /** Where the people start is drawn from this number, so it stays with the host. */
   newSeed?: () => number;
+  /** Opens every mission and all equipment, and records nothing. For trying things out. */
+  everything?: boolean;
 }
 const SLOTS: Slot[] = ['auto', 'slot'];
 
-export function createHost({ maps, storage, newSeed = () => Math.floor(Math.random() * 1e9) }: HostOptions) {
+export function createHost({
+  maps,
+  storage,
+  newSeed = () => Math.floor(Math.random() * 1e9),
+  everything = false,
+}: HostOptions) {
   const built = new Map<string, Rules>();
   let mission: Mission | null = null;
+  // Kept here too, for a browser that refuses to store anything
+  let remembered = noProgress();
+
+  const wonIn = (S: State): Completed =>
+    S.over === 'won' ? { v: 1, done: { [S.map]: { score: score(S).total, turns: S.turn - 1 } } } : noProgress();
+  function progress(): Completed {
+    let stored: Completed | null = null;
+    try {
+      stored = readProgress(JSON.parse(storage.read('progress') || 'null'));
+    } catch {
+      // Not a record. Start from what the saves show
+    }
+    // Before 0.4 only the saves could tell that a mission had been completed
+    stored ??= SLOTS.map((slot) => readSave(storage.read(slot)))
+      .map((save) => (save ? wonIn(save.state) : noProgress()))
+      .reduce(merge);
+    return merge(stored, remembered);
+  }
+  function record(more: Completed): Completed {
+    if (everything) return progress();
+    remembered = merge(progress(), more);
+    storage.write('progress', JSON.stringify(remembered));
+    return remembered;
+  }
+  function standing(p: Completed): Standing {
+    const all = maps.map((m) => m.id);
+    return {
+      progress: p,
+      open: everything ? inOrder(all) : openMaps(p, all),
+      unlocked: everything ? CAMPAIGN.flatMap((c) => c.gives) : unlocked(p),
+    };
+  }
 
   function rulesFor(map: string): Rules {
     let rules = built.get(map);
@@ -67,7 +108,13 @@ export function createHost({ maps, storage, newSeed = () => Math.floor(Math.rand
   function answer(msg: ToHost): ToPlayer {
     switch (msg.type) {
       case 'new':
-        return begin(rulesFor(msg.map).newMission(newSeed(), checkSetup(dataFor(msg.map), msg.setup)));
+        if (!standing(progress()).open.includes(dataFor(msg.map).id)) throw new Error('That mission is not open yet');
+        return begin(
+          rulesFor(msg.map).newMission(
+            newSeed(),
+            checkSetup(dataFor(msg.map), msg.setup, standing(progress()).unlocked),
+          ),
+        );
       case 'again': {
         const { state } = open();
         return begin(rulesFor(state.map).newMission(state.seed, state.setup));
@@ -82,9 +129,15 @@ export function createHost({ maps, storage, newSeed = () => Math.floor(Math.rand
         const orders = checkOrders(rules, state, msg.orders),
           r = rules.resolveTurn(state, orders);
         mission = { state: r.state, log: m.log.concat(r.log), last: { state, orders } };
+        const before = standing(progress());
         // Saved at once, so closing the page cannot change the result
         storage.write('auto', writeSave(mission, msg.desk));
-        return { type: 'turn', report: report(state.turn, r) };
+        if (r.state.over !== 'won') return { type: 'turn', report: report(state.turn, r) };
+        return {
+          type: 'turn',
+          report: report(state.turn, r),
+          won: { before, after: standing(record(wonIn(r.state))) },
+        };
       }
       case 'replay': {
         const { last } = open();
@@ -102,6 +155,13 @@ export function createHost({ maps, storage, newSeed = () => Math.floor(Math.rand
         rulesFor(save.state.map);
         mission = { state: save.state, log: save.log, last: save.last };
         return show(save.desk);
+      }
+      case 'progress':
+        return { type: 'progress', ...standing(record(noProgress())) };
+      case 'import': {
+        const more = readProgress(msg.progress);
+        if (!more) throw new Error('That file holds no progress');
+        return { type: 'progress', ...standing(record(more)) };
       }
       case 'saves':
         return {

@@ -93,9 +93,18 @@ export interface MapData {
 }
 
 // ---- Equipment
-export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun';
+export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag';
 export type ArmourId = 'none' | 'light' | 'heavy';
 export type KitId = 'assault' | 'breacher' | 'scout';
+export type ItemId = 'flash' | 'charge' | 'wedge' | 'camera' | 'ram' | 'pepper' | 'taser' | 'sensor' | 'shield' | 'gas';
+/** What missions can unlock. */
+export type NewGear = 'ram' | 'pepper' | 'taser' | 'beanbag' | 'sensor' | 'shield' | 'gas';
+/** What one officer takes along. */
+export interface Loadout {
+  weapon: WeaponId;
+  armour: ArmourId;
+  items: ItemId[];
+}
 
 // ---- People
 export interface Moving extends Tile {
@@ -122,18 +131,17 @@ interface Body extends Pose {
   aim?: number;
   step?: number;
   stepT?: number;
+  /** For how long they have been breathing tear gas. */
+  fumes?: number;
 }
 export type Mode = 'justified' | 'aggressive';
 export type Element = 'lead' | 'blue' | 'green';
 export type Pair = 'blue' | 'green';
-export interface Officer extends Body {
+/** How many of each item an officer has left. */
+type Carried = Record<ItemId, number>;
+export interface Officer extends Body, Carried {
   el: Element;
-  kit: KitId;
   weapon: WeaponId;
-  flash: number;
-  charge: number;
-  wedge: number;
-  camera: number;
   mode: Mode;
   stop: boolean;
   /** Door and side the camera looks into, while it is under a door. */
@@ -189,6 +197,8 @@ export interface Suspect extends Body {
   away?: number;
   lost?: number;
   lastBad?: boolean;
+  /** The last turn in which they breathed tear gas. */
+  gassed?: number;
 }
 export interface Civilian extends Body {
   mode: 'scared' | 'secured';
@@ -238,6 +248,8 @@ export interface DoorState extends Tile {
   wedged: boolean;
   /** How long someone has worked on the lock of a steel door, in tenths of a second. */
   picked?: number;
+  /** Reports when someone opens it. */
+  sensor?: boolean;
   knowLock: boolean;
   knowTrap: boolean;
   /** What the team last saw: open or shut. */
@@ -258,7 +270,8 @@ interface Progress {
   on?: number;
   n0?: number;
 }
-export type DoorWork = 'camera' | 'listen' | 'knock' | 'open' | 'disarm' | 'kick' | 'charge' | 'blow' | 'wedge';
+export type DoorWork =
+  'camera' | 'listen' | 'knock' | 'open' | 'disarm' | 'kick' | 'ram' | 'charge' | 'blow' | 'wedge' | 'sensor';
 /** Something done to a person. auto = the officer decided it, nobody ordered it. */
 interface Handling {
   id: string;
@@ -269,6 +282,7 @@ export type StepOf =
   | { k: 'move'; to: Tile; quiet?: boolean; must?: number; careful?: number; key?: number }
   | { k: 'face'; to: Tile }
   | { k: 'flash'; to: Tile; g?: string }
+  | { k: 'gas'; to: Tile; g?: string }
   | { k: 'wait'; n: number }
   | { k: 'mark' }
   | { k: 'ahead' }
@@ -276,6 +290,8 @@ export type StepOf =
   | ({ k: 'arrest' } & Handling)
   | ({ k: 'check' } & Handling)
   | ({ k: 'secure' } & Handling)
+  | ({ k: 'pepper' } & Handling)
+  | ({ k: 'taser' } & Handling)
   | { k: 'cover'; id: string; quiet?: boolean }
   | { k: 'cut' }
   | { k: 'release' }
@@ -294,19 +310,25 @@ export type CommandKind =
   | 'disarm'
   | 'bang'
   | 'kick'
+  | 'ram'
   | 'blow'
   | 'camera'
   | 'listen'
   | 'draw'
   | 'wedge'
+  | 'sensor'
   | 'clear'
   | 'bangin'
+  | 'gasin'
   | 'sweep'
   | 'move'
   | 'look'
   | 'flash'
+  | 'gas'
   | 'cut'
   | 'release'
+  | 'pepper'
+  | 'taser'
   | 'arrest'
   | 'check'
   | 'secure'
@@ -337,10 +359,24 @@ export interface Orders {
   officers: Record<string, OfficerOrders>;
 }
 
+// ---- Progress between missions
+/** The best result on a map: the score, and how many turns that attempt took. */
+export interface Best {
+  score: number;
+  turns: number;
+}
+/** What the player has completed. It outlives every mission and every version of the game. */
+export interface Completed {
+  v: 1;
+  /** By the map's id. A map that is in here has been completed. */
+  done: Record<string, Best>;
+}
+
 // ---- The mission, as the host holds it. Never send this to a player: see view.ts.
 export interface Setup {
   start: number;
-  kits: KitId[];
+  /** One for each officer, your own first. */
+  gear: Loadout[];
 }
 export interface Flying extends Tile {
   of: number;
@@ -348,6 +384,12 @@ export interface Flying extends Tile {
   oy: number;
   t: number;
   g?: string;
+  /** Tear gas, not a flashbang. */
+  gas?: number;
+}
+/** Tear gas in the air, and for how many tenths of a second more. */
+export interface Cloud extends Tile {
+  left: number;
 }
 export interface Heard extends Tile {
   told?: number;
@@ -386,6 +428,7 @@ export interface State {
   over: Outcome;
   why?: string;
   flying: Flying[];
+  gas?: Cloud[];
   heard: Heard[];
   known: Record<string, Sighting>;
   player: string;
@@ -451,14 +494,16 @@ export interface PersonFrame extends Pose {
   /** Suspects only. Filled in for the team's view. */
   weapon?: WeaponId;
 }
-/** 0 shut, 1 open, 2 charge set, 3 wedged */
-export type DoorLook = 0 | 1 | 2 | 3;
+/** 0 shut, 1 open, 2 charge set, 3 wedged, 4 sensor on it */
+export type DoorLook = 0 | 1 | 2 | 3 | 4;
 export interface Frame {
   ev: GameEvent[];
   /** One entry per tile: 1 where the team can see. */
   vis: Uint8Array;
   doors: DoorLook[];
   fly: Flying[];
+  /** Missing when there is none. */
+  gas?: Cloud[];
   heard: Heard[];
   officers: OfficerFrame[];
   suspects: PersonFrame[];

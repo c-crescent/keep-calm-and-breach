@@ -1,6 +1,8 @@
 import type { State } from './types.ts';
 
 export type Score = ReturnType<typeof score>;
+/** The grade for the score of a completed mission. */
+export const gradeOf = (score: number) => (score >= 95 ? 'A' : score >= 80 ? 'B' : score >= 60 ? 'C' : 'D');
 /** Rows of [what, how many, points each]. */
 export function score(S: State) {
   const st = S.stats,
@@ -27,6 +29,6 @@ export function score(S: State) {
   return {
     rows,
     total,
-    grade: S.over === 'lost' ? 'F' : total >= 95 ? 'A' : total >= 80 ? 'B' : total >= 60 ? 'C' : 'D',
+    grade: S.over === 'lost' ? 'F' : gradeOf(total),
   };
 }

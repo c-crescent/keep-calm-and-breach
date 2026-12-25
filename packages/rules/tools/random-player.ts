@@ -1,7 +1,8 @@
 /* A player who gives random but possible orders, chosen only from what the team knows. The same number always gives
    the same orders. Used to record how the rules play: see record.ts. */
 import { ENTRY } from '../src/commands.ts';
-import { KITS } from '../src/numbers.ts';
+import { fitLoadout, ITEM_IDS, KITS, loadoutOf } from '../src/gear.ts';
+import { WEAPON } from '../src/numbers.ts';
 import { believed } from '../src/people.ts';
 import type { CommandKind, Command, DoorWork, KitId, Orders, Pair, Setup, State, Step, Tile } from '../src/types.ts';
 import { E } from './play.ts';
@@ -31,7 +32,12 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
     },
     setup: Setup = {
       start: (r() * 3) | 0,
-      kits: Array.from({ length: 5 }, () => (Object.keys(KITS) as KitId[])[(r() * 3) | 0]),
+      gear: Array.from({ length: 5 }, () => {
+        const kit = loadoutOf(pick(Object.keys(KITS) as KitId[]));
+        return r() < 0.3
+          ? kit
+          : fitLoadout({ ...kit, weapon: pick(Object.keys(WEAPON)), items: [0, 0, 0].map(() => pick(ITEM_IDS)) }, kit);
+      }),
     };
 
   function orders(S: State): Orders {
@@ -80,11 +86,15 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
           if (r() < 0.3 && beside.length) plan.push({ k: 'move', to: copy(pick(beside)), quiet, key: 1 });
           else plan.push({ k: 'move', to: tile(), quiet });
         } else if (z < 0.52) plan.push({ k: 'face', to: tile() });
-        else if (z < 0.6 && me.flash) plan.push({ k: 'flash', to: tile() });
+        else if (z < 0.6 && (me.flash || me.gas))
+          plan.push({ k: me.gas && (!me.flash || r() < 0.5) ? 'gas' : 'flash', to: tile() });
         else if (z < 0.65) plan.push({ k: 'wait', n: 10 });
         else if (z < 0.75 && known.length) {
           const [id, k] = pick(known);
-          plan.push({ k: handle(id, k.look), id });
+          const does = handle(id, k.look),
+            soft = me.taser ? 'taser' : 'pepper';
+          if (does === 'arrest' && me[soft] && r() < 0.6) plan.push({ k: soft, id });
+          plan.push({ k: does, id });
         } else if (z < 0.95) {
           const d = pick(doors(e)),
             side = E.sideOf(S, e, d);
@@ -95,9 +105,9 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
                 'listen',
                 'knock',
                 'open',
-                'kick',
+                me.ram ? 'ram' : 'kick',
                 S.doors[d].charge ? 'blow' : 'charge',
-                'wedge',
+                me.sensor ? 'sensor' : 'wedge',
               ] as const);
           if (k === 'open' && rigged(d) && r() < 0.5) k = 'disarm';
           if (S.doors[d].arch || E.cannot(S, [me], k === 'charge' ? 'blow' : k, d)) continue;
@@ -122,7 +132,21 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
           door = S.doors[d];
         let k: CommandKind = door.seen
           ? pick(['stack', 'clear', 'clear', 'bangin', 'listen', 'wedge'] as const)
-          : pick(['stack', 'open', 'open', 'bang', 'kick', 'blow', 'camera', 'listen', 'draw', 'wedge'] as const);
+          : pick([
+              'stack',
+              'open',
+              'open',
+              'bang',
+              'kick',
+              'ram',
+              'gasin',
+              'sensor',
+              'blow',
+              'camera',
+              'listen',
+              'draw',
+              'wedge',
+            ] as const);
         if (door.arch && ['listen', 'wedge'].includes(k)) k = 'clear';
         if (k === 'open' && rigged(d) && r() < 0.5) k = 'disarm';
         c = { k, d };
@@ -131,14 +155,16 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
       else if (z < 0.74) c = { k: 'hold' };
       else if (z < 0.8) c = { k: 'move', to: tile() };
       else if (z < 0.84) c = { k: 'look', to: tile() };
-      else if (z < 0.88) c = { k: 'flash', to: tile() };
+      else if (z < 0.88) c = { k: men.some((o) => o.gas) ? 'gas' : 'flash', to: tile() };
       else if (z < 0.94 || !known.length) {
         const zone = E.zone(men[0]);
         if (!zone || zone === 'Outside') continue;
         c = { k: 'sweep', zone };
       } else {
         const [id, k] = pick(known);
-        c = { k: handle(id, k.look), id };
+        const does = handle(id, k.look),
+          soft = men.some((o) => o.taser) ? 'taser' : 'pepper';
+        c = { k: does === 'arrest' && men.some((o) => o[soft]) ? soft : does, id };
       }
       if (E.cannot(S, men, c.k, c.d) && r() < 0.9) continue;
       g++;

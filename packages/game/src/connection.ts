@@ -14,6 +14,8 @@ interface Answers {
   replay: 'turn';
   save: 'saved';
   saves: 'saves';
+  progress: 'progress';
+  import: 'progress';
 }
 type Answer<K extends ToHost['type']> = Extract<ToPlayer, { type: Answers[K] }>;
 

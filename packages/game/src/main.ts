@@ -1,9 +1,9 @@
-/* Starts the game: the briefing first, and everything that listens for clicks and keys. */
+/* Starts the game: the mission select first, and everything that listens for clicks and keys. */
 import './style.css';
-import { briefing } from './briefing.ts';
 import { TITLE } from './dom.ts';
 import './input.ts';
 import './rain.ts';
+import { missionSelect } from './select.ts';
 
 document.title = TITLE;
-void briefing();
+void missionSelect();

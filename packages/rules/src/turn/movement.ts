@@ -1,6 +1,6 @@
 import { able, handsUp, look } from '../people.ts';
 import { roll } from '../random.ts';
-import { ARMOUR } from '../numbers.ts';
+import { ARMOUR, GEAR } from '../numbers.ts';
 import type { Civilian, Look, Person, PersonFrame, Suspect, Want } from '../types.ts';
 import type { World } from '../world.ts';
 import type { Movement, Turn } from './turn.ts';
@@ -53,7 +53,7 @@ export function createMovement(w: World, ctx: Turn): Movement {
       for (const v of swap ? [w, swap] : [w]) {
         const m = v.e,
           diag = v.to.x !== m.x && v.to.y !== m.y,
-          slow = ARMOUR[m.armour].slow ? R.heavy : 0;
+          slow = (ARMOUR[m.armour].slow ? R.heavy : 0) + (off(m) && m.shield ? GEAR.shield.slow : 0);
         m.mv = {
           ...at(v.to),
           of: m.f,
@@ -144,9 +144,10 @@ export function createMovement(w: World, ctx: Turn): Movement {
       vis: eyes,
       doors: S.doors.map((d) => {
         const on = d.thought || d;
-        return d.seen ? 1 : on.charge ? 2 : on.wedged ? 3 : 0;
+        return d.seen ? 1 : on.charge ? 2 : on.wedged ? 3 : d.sensor ? 4 : 0;
       }),
       fly: S.flying.map((f) => ({ ...f })),
+      ...(S.gas?.length ? { gas: S.gas.map((g) => ({ ...g })) } : {}),
       heard: S.heard.slice(),
       officers: S.officers.map((o) => ({
         id: o.id,

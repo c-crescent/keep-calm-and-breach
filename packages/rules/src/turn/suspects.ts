@@ -1,6 +1,6 @@
 import { able, civOut, handsUp, out } from '../people.ts';
 import { pick, roll } from '../random.ts';
-import { MUSIC, WEAPON } from '../numbers.ts';
+import { GEAR, MUSIC, WEAPON } from '../numbers.ts';
 import type { Civilian, Officer, Person, Shot, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
 import { CALLS, type Call } from './calls.ts';
@@ -55,6 +55,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         Math.min(4, seen.length) * 8 +
         ((s.drawn || 0) >= S.turn ? 15 : 0) +
         (s.challenged ? 10 : 0) +
+        (S.turn - (s.gassed ?? -9) < 2 ? GEAR.gas.pressure : 0) +
         (s.flashed ? 28 : 0) +
         (s.hp < s.max ? 15 : 0) +
         mates(s) * 12,

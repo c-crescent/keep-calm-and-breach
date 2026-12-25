@@ -1,5 +1,5 @@
 /* Every map the game can load: its layout from the rules, and its story from this folder. */
-import { MAPS, type MapData } from '@kcb/rules';
+import { inOrder, MAPS, type MapData } from '@kcb/rules';
 import { useRules } from '../rules.ts';
 import { useStory, type Story } from '../story.ts';
 import { bankStory } from './bank.ts';
@@ -21,7 +21,11 @@ const STORIES: Record<string, Story> = {
   bank: bankStory,
 };
 
-export const maps: { data: MapData; story: Story }[] = MAPS.map((data) => ({ data, story: STORIES[data.id] }));
+/** In the order in which they open. */
+export const maps: { data: MapData; story: Story }[] = inOrder(MAPS.map((m) => m.id)).map((id) => ({
+  data: MAPS.find((m) => m.id === id)!,
+  story: STORIES[id],
+}));
 /** Makes this the map that the whole screen works on. */
 export function openMap(id: string) {
   const map = maps.find((m) => m.data.id === id) || maps[0];

@@ -1,6 +1,14 @@
 import * as Sound from './sound.ts';
 import { E, M } from './rules.ts';
-import { COMMANDS, type CommandKind, type Command, type DoorWork, type Officer, type Tile } from '@kcb/rules';
+import {
+  COMMANDS,
+  type CommandKind,
+  type Command,
+  type DoorWork,
+  type ItemId,
+  type Officer,
+  type Tile,
+} from '@kcb/rules';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { DO } from './input.ts';
@@ -17,6 +25,8 @@ export const otherEnd = (p: Tile): Tile | undefined =>
     x: p.x,
     y: p.f ? s.low[0] : s.high.at(-1)!,
   }))[0];
+/** The keys that pick from a menu, in order. */
+export const PICKS = '1234567890-';
 /** One line of a menu: its name, what it does, and why it can't be done (or nothing). */
 type Item = [label: string, act: () => void, no?: string | null];
 export function items(): Item[] {
@@ -24,6 +34,8 @@ export function items(): Item[] {
     { kind, to } = menu,
     you = ui.scope === 'you',
     T = you ? [me()] : team(),
+    // New items only take up a line for those who brought them, also once they are used up
+    has = (id: ItemId) => T.some((o) => ui.view.setup.gear[o.n - 1]?.items.includes(id)),
     can = (k: CommandKind | DoorWork, label: string, f: () => void, dd?: number): Item => [
       label,
       f,
@@ -50,6 +62,15 @@ export function items(): Item[] {
           }),
           ['Wait 1 second', () => DO.wait()],
           m,
+          ...(has('gas')
+            ? [
+                can('gas', 'Throw tear gas', () => {
+                  ui.menu = null;
+                  ui.tool = 'gas';
+                  refresh();
+                }),
+              ]
+            : []),
         ]
       : [c('follow'), c('hold'), m];
   }
@@ -57,6 +78,7 @@ export function items(): Item[] {
     const { id } = menu,
       l = known(id)?.look ?? '',
       body = ['down', 'checked'].includes(l),
+      soft = (['pepper', 'taser'] as const).filter((q) => has(q) && ['armed', 'aim', 'threat'].includes(l)),
       k = body ? ('check' as const) : ('arrest' as const),
       w = body ? 'Check and secure' : ['up', 'fake', 'stunned'].includes(l) ? 'Arrest' : 'Challenge and arrest';
     return you
@@ -64,8 +86,18 @@ export function items(): Item[] {
           [w, () => add({ k, id })],
           ['Look at', () => add({ k: 'face', to })],
           ...(body ? [] : [can('flash', 'Flashbang here', () => add({ k: 'flash', to }))]),
+          ...soft.map((q) =>
+            can(q, COMMANDS[q], () => change(() => plan().push({ k: q, id, quiet: low() }, { k: 'arrest', id }))),
+          ),
+          ...(body || !has('gas') ? [] : [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))]),
         ]
-      : [c(k, { id }, w), c('look', { to }), ...(body ? [] : [c('flash', { to })])];
+      : [
+          c(k, { id }, w),
+          c('look', { to }),
+          ...(body ? [] : [c('flash', { to })]),
+          ...soft.map((q) => c(q, { id })),
+          ...(body || !has('gas') ? [] : [c('gas', { to })]),
+        ];
   }
   if (kind === 'hostage') {
     const { id } = menu,
@@ -102,6 +134,7 @@ export function items(): Item[] {
             ['Walk here', () => add({ k: 'move', to, quiet: low() })],
             ['Look at', () => add({ k: 'face', to })],
             can('flash', 'Flashbang here', () => add({ k: 'flash', to })),
+            ...(has('gas') ? [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))] : []),
           ]
         : [c('move', { to })];
     if (!you) {
@@ -114,7 +147,7 @@ export function items(): Item[] {
             (!!up.f !== M.BASEMENT ? 'Go up, clear ' : 'Go down, clear ') + the(E.zone(up)!),
           ),
         );
-      l.push(c('look', { to }), c('flash', { to }));
+      l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
     }
     return l;
   }
@@ -145,11 +178,12 @@ export function items(): Item[] {
           rigged && !plan().some((s) => s.k === 'disarm' && s.d === d)
             ? mine('disarm', 'Disarm', d)
             : mine('open', 'Open quietly', d),
-          mine('kick', 'Kick', d),
+          has('ram') ? mine('ram', 'Ram', d) : mine('kick', 'Kick', d),
           door.charge || plan().some((s) => s.k === 'charge' && s.d === d)
             ? mine('blow', 'Detonate', d)
             : can('blow', 'Set charge', () => doorStep('charge', d), d),
           mine('wedge', 'Wedge shut', d),
+          ...(has('sensor') ? [mine('sensor', 'Put a sensor on it', d)] : []),
         ];
   }
   const x = { d };
@@ -159,10 +193,23 @@ export function items(): Item[] {
         c('clear', x),
         c('bangin', x),
         ...(arch ? [] : [c('listen', x), c('wedge', x, 'Close and wedge')]),
+        ...(has('gas') ? [c('gasin', x, 'Tear gas and hold')] : []),
       ]
-    : (['stack', rigged ? 'disarm' : 'open', 'bang', 'kick', 'blow', 'camera', 'listen', 'draw', 'wedge'] as const).map(
-        (k) => c(k, x),
-      );
+    : (
+        [
+          'stack',
+          rigged ? 'disarm' : 'open',
+          'bang',
+          has('ram') ? 'ram' : 'kick',
+          'blow',
+          'camera',
+          'listen',
+          'draw',
+          'wedge',
+          ...(has('sensor') ? (['sensor'] as const) : []),
+          ...(has('gas') ? (['gasin'] as const) : []),
+        ] as const
+      ).map((k) => c(k, x));
 }
 export function openMenu(m: Menu) {
   if (locked()) return;
@@ -189,7 +236,7 @@ export function drawMenu() {
   const isCur = (q: Line) =>
       cur && menu.kind === 'door' && cur.d === menu.d && [cur.k, cur.also].some((k) => k && COMMANDS[k] === q.l),
     b = (q: Line, i: number) =>
-      `<button role="menuitem" class="item ${q.i === 'x' ? 'esc' : ''} ${isCur(q) ? 'cur' : ''}" data-item="${q.i}" ${q.no ? 'disabled' : ''} style="SIDE:${arc(i)}px;animation-delay:${i * 18}ms"><kbd>${q.i === 'x' ? 'Esc' : q.i + 1}</kbd><span>${esc(q.l)}</span>${q.no ? `<small>${esc(q.no)}</small>` : ''}</button>`,
+      `<button role="menuitem" class="item ${q.i === 'x' ? 'esc' : ''} ${isCur(q) ? 'cur' : ''}" data-item="${q.i}" ${q.no ? 'disabled' : ''} style="SIDE:${arc(i)}px;animation-delay:${i * 18}ms"><kbd>${q.i === 'x' ? 'Esc' : PICKS[q.i]}</kbd><span>${esc(q.l)}</span>${q.no ? `<small>${esc(q.no)}</small>` : ''}</button>`,
     all: Line[] = [...l, { l: 'Cancel', i: 'x' }];
   const name = {
     door: menu.kind === 'door' && E.DOORS[menu.d].name,

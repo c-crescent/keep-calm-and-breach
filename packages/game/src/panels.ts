@@ -1,7 +1,7 @@
 import * as Sound from './sound.ts';
 import * as Art from './art.ts';
 import { E } from './rules.ts';
-import { COMMANDS, WEAPON, callsign, type Officer, type Pair, type Step } from '@kcb/rules';
+import { COMMANDS, WEAPON, callsign, type ItemId, type Officer, type Pair, type Step } from '@kcb/rules';
 import { $, effectsSwitch, esc } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
@@ -9,6 +9,7 @@ import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
+import { profile } from './squad.ts';
 import { drawStatus } from './status.ts';
 import { floors, SCOPES, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
 
@@ -26,6 +27,11 @@ export const ACT: Record<string, string> = {
   pick: 'Pick lock',
   disarm: 'Disarm',
   kick: 'Kick',
+  ram: 'Ram',
+  sensor: 'Sensor',
+  gas: 'Tear gas',
+  pepper: 'Spray',
+  taser: 'Taser',
   charge: 'Set charge',
   blow: 'Blow',
   flash: 'Flashbang',
@@ -54,26 +60,32 @@ export const KIND = (a: string) =>
       : ['queue', 'queue2', 'code', 'wait', 'cover'].includes(a)
         ? ''
         : 'a';
-/** What someone carries. */
-type Carried = Pick<Officer, 'weapon' | 'flash' | 'charge' | 'wedge' | 'camera'>;
-export const kitText = (l: Carried[]) => {
-  const n = (k: 'flash' | 'charge' | 'wedge' | 'camera') => l.reduce((a, o) => a + o[k], 0),
-    many = (c: number, w: string) => (c ? [c + ' ' + w + (c > 1 ? 's' : '')] : []);
-  return (
-    [...new Set(l.map((o) => WEAPON[o.weapon].name))]
-      .join(' and ')
-      .toLowerCase()
-      .replace(/^./, (c) => c.toUpperCase()) +
-    [
-      ...many(n('flash'), 'flashbang'),
-      ...many(n('charge'), 'charge'),
-      ...many(n('wedge'), 'wedge'),
-      ...(n('camera') ? ['camera'] : []),
-    ]
-      .map((x) => ', ' + x)
-      .join('')
-  );
+/** One of each, and how the plural ends. Things that never run out have no number. */
+const LEFT: Record<ItemId, [one: string, more?: string]> = {
+  flash: ['flashbang', 's'],
+  charge: ['charge', 's'],
+  wedge: ['wedge', 's'],
+  camera: ['camera'],
+  ram: ['ram'],
+  shield: ['shield'],
+  gas: ['tear gas', ''],
+  pepper: ['pepper spray', ''],
+  taser: ['taser shot', 's'],
+  sensor: ['sensor', 's'],
 };
+/** What these officers carry between them at this moment. */
+export const kitText = (l: Officer[]) =>
+  [...new Set(l.map((o) => WEAPON[o.weapon].name))]
+    .join(' and ')
+    .toLowerCase()
+    .replace(/^./, (c) => c.toUpperCase()) +
+  (Object.keys(LEFT) as ItemId[])
+    .map((k) => {
+      const n = l.reduce((a, o) => a + o[k], 0),
+        [one, more] = LEFT[k];
+      return !n ? '' : ', ' + (more === undefined ? one : n + ' ' + one + (n > 1 ? more : ''));
+    })
+    .join('');
 const STEP: Partial<Record<Step['k'], string>> = {
   mark: 'Give the mark',
   wait: 'Wait',
@@ -88,6 +100,11 @@ const STEP: Partial<Record<Step['k'], string>> = {
   open: 'Open quietly',
   disarm: 'Disarm',
   kick: 'Kick door',
+  ram: 'Ram door',
+  sensor: 'Set sensor',
+  gas: 'Tear gas',
+  pepper: 'Pepper spray',
+  taser: 'Taser',
   charge: 'Set charge',
   blow: 'Detonate',
   knock: 'Knock',
@@ -100,6 +117,7 @@ export const k = (a: KeyName) => `<kbd>${label(KEYS[a])}</kbd>`;
 export function hint() {
   if (ui.tool === 'face') return 'Pick a spot to look at.';
   if (ui.tool === 'flash') return 'Pick where the flashbang lands. It needs a clear line.';
+  if (ui.tool === 'gas') return 'Pick where the tear gas lands. It needs a clear line.';
   if (ui.menu) return 'Pick an order, or press its number.';
   const act = ui.pv.frames.at(-1)!.officers.find((o) => o.id === ui.view.player)!.act;
   const keep = ui.pv.log.find((e) => e.type === 'cant' && e.who === ui.view.player);
@@ -146,13 +164,16 @@ export function panels() {
     hurt = (l: Officer[]) =>
       l
         .filter((o) => o.hp > 0 && o.hp < o.max)
-        .map((o) => `${o.id === ui.view.player ? 'You are' : callsign(o) + ' is'} wounded, ${o.hp} of ${o.max} left`)
+        .map(
+          (o) =>
+            `${o.id === ui.view.player ? 'You are' : `${profile(o.id).name} (${callsign(o)}) is`} wounded, ${o.hp} of ${o.max} left`,
+        )
         .join('. ');
   const card = (w: Group, name: string, l: Officer[], task: string) => {
     const up = l.filter((o) => o.hp > 0),
       h = hurt(l);
     return l.length
-      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
+      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" title="${esc(profile(o.id).name)}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
           up.length
             ? `<div class="togs">${(w === 'you'
                 ? [
@@ -286,7 +307,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {

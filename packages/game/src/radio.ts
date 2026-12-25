@@ -2,6 +2,7 @@ import type { GameEvent, Tile } from '@kcb/rules';
 import { E } from './rules.ts';
 import { D } from './story.ts';
 import { esc } from './dom.ts';
+import { profile } from './squad.ts';
 import { off, ui, type Note } from './state.ts';
 
 // ---- Radio. Reports are worded the way the team would say them.
@@ -90,7 +91,13 @@ export function report(e: GameEvent): Said | null {
           ? {
               from: 'Control',
               v: 'v-sus',
-              text: 'Officer down! ' + who(o) + (o === ui.view.player ? ' are' : ' is') + ' down, ' + r + '.',
+              text:
+                'Officer down! ' +
+                who(o) +
+                (o === ui.view.player ? ' are' : ' (' + profile(o).name + ') is') +
+                ' down, ' +
+                r +
+                '.',
             }
           : say("I'm hit. Still up.", o)
         : e.who && e.who[0] === 'c'
@@ -137,6 +144,28 @@ export function report(e: GameEvent): Said | null {
       return say(e.text!.replace(/^\w+ can't do that: /, "Can't do that: ") + '.', o);
     case 'alert':
       return them(cap(e.text!.replace(/^(The leader|Suspect \w) /, '')) + '.');
+    case 'sensor':
+      return { from: 'Sensor', v: 'v-sus', text: cap(e.text!.replace('Sensor: ', '')) + '.' };
+    case 'gas':
+      return say('Tear gas out!');
+    case 'cough':
+      return { from: 'Sound', v: 'v-sus', text: 'Someone is coughing, ' + r + '.' };
+    case 'pepper':
+    case 'taser': {
+      const what = e.type === 'pepper' ? 'Spray' : 'Taser';
+      return say(
+        /misses/.test(e.text!)
+          ? what + ' missed!'
+          : /Armour/.test(e.text!)
+            ? 'Taser is no good. They wear armour.'
+            : what + ' worked. Suspect is dazed.',
+        o,
+      );
+    }
+    case 'bean':
+      return e.who?.[0] === 's' ? them('Knocked over, ' + r + '.') : say(e.text! + '.');
+    case 'block':
+      return say('Shield took one!', o);
     case 'flash':
       return say(/Breach/.test(e.text!) ? 'Breaching!' : 'Flashbang out!');
     case 'shot':

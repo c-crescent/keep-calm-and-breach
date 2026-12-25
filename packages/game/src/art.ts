@@ -835,10 +835,12 @@ const GUN: Record<WeaponId, [x: number, length: number, thickness: number]> = {
   smg: [6, 18, 6],
   shotgun: [6, 25, 7],
   pistol: [9, 11, 5],
+  beanbag: [6, 25, 7],
 };
 const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];
-  return rect(x, 7, l, t, '#08090a', 1);
+  // Beanbag shotguns are marked in orange, so that nobody mistakes them
+  return rect(x, 7, l, t, '#08090a', 1) + (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : '');
 };
 /** A five-pointed star, r across: your own officer. */
 const STAR = (r: number, fill: string) =>
@@ -849,17 +851,26 @@ const STAR = (r: number, fill: string) =>
   }).join('')}z"/>`;
 export const starBadge = () =>
   `<svg viewBox="-12 -12 24 24" width="20" height="20" aria-label="You">${STAR(11, '#0c0d0f')}</svg>`;
-export function officer(o: OfficerFrame, el: Unit, mark: string, weapon: WeaponId, ring: string | false) {
+export function officer(
+  o: Pick<OfficerFrame, 'hp' | 'max' | 'stun'>,
+  el: Unit,
+  mark: string,
+  weapon: WeaponId,
+  ring: string | false,
+  uniform = '#24272c',
+  /** A shield, held up in front or down at the side. */
+  shield: 'up' | 'down' | '' = '',
+) {
   if (o.hp <= 0)
     return (
-      `<g opacity=".8"><ellipse rx="21" ry="11" fill="#24272c"/>${circ(-6, 0, 12, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${path('M-10 -4l8 8M-2 -4l-8 8', el === 'lead' ? '#101215' : '#fff', 2.5)}</g>` +
+      `<g opacity=".8"><ellipse rx="21" ry="11" fill="${uniform}"/>${circ(-6, 0, 12, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${path('M-10 -4l8 8M-2 -4l-8 8', el === 'lead' ? '#101215' : '#fff', 2.5)}</g>` +
       text(28, 'down')
     );
   return (
     (ring
       ? `<circle r="25" fill="none" stroke="#0c0d0f" stroke-width="7" opacity=".6"/><circle r="25" fill="none" stroke="${ring}" stroke-width="3.5"/>`
       : '') +
-    `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="#24272c"/>${rect(-13, -9, 8, 18, '#15171a', 3)}</g>` +
+    `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="${uniform}"/>${rect(-13, -9, 8, 18, '#15171a', 3)}${shield === 'up' ? rect(19, -19, 7, 38, '#dfe5ea', 3, 'stroke="#0c0d0f" stroke-width="2"') + rect(20.5, -8, 4, 16, '#5d6a76', 1) : shield ? rect(-15, -25, 30, 6, '#aab2ba', 3, 'stroke="#0c0d0f" stroke-width="2"') : ''}</g>` +
     circ(0, 0, 14, COL[el], 'stroke="#0c0d0f" stroke-width="2"') +
     (el === 'lead'
       ? STAR(11, '#101215')
@@ -921,7 +932,7 @@ export function person(l: Look, old: boolean, weapon: WeaponId) {
     text(32, old ? 'last seen' : WORD[l], 13)
   );
 }
-// state: 0 shut, 1 open, 2 charge set, 3 wedged. swung: it opened during this turn
+// state: 0 shut, 1 open, 2 charge set, 3 wedged, 4 with a sensor. swung: it opened during this turn
 export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swung = false) {
   const v = M.sides(d)[0].x === d.x,
     x = d.x * C,
@@ -934,7 +945,11 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swun
       ? rect(12, 11, 16, 18, '#ff5b45', 2)
       : st === 3
         ? `<path d="M6 28h12l-12 9zM34 28h-12l12 9z" fill="#ffb52e"/>`
-        : '';
+        : st === 4
+          ? circ(13, 20, 4, '#0c0d0f') +
+            circ(13, 20, 2.2, '#7fe3ff') +
+            `<path d="M7 9q6-5 12 0M7 31q6 5 12 0" fill="none" stroke="#7fe3ff" stroke-width="2.5" stroke-linecap="round"/>`
+          : '';
   if (d.kind !== 'arch') {
     g =
       st === 1
@@ -973,6 +988,20 @@ export const target = (p: Tile, colour: string) =>
 /** Who a planned walk belongs to, where it ends. */
 export const tag = (x: number, y: number, el: Unit, mark: string) =>
   `<g transform="translate(${x},${y})">${circ(0, 0, 10, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${el === 'lead' ? STAR(8, '#101215') : `<text y="4" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="-.4" fill="#fff">${mark}</text>`}</g>`;
+/** Tear gas: a haze that turns slowly, inside what walls leave open, with an edge that shows who is in it. points in tiles. */
+export function cloud(g: Tile & { left: number }, points: [number, number][], id: number, lasts: number) {
+  const x = g.x * C + 20,
+    y = g.y * C + 20,
+    age = lasts - g.left,
+    thick = Math.min(1, 0.25 + age / 12, g.left / 18);
+  const puffs = Array.from({ length: 9 }, (_, i) => {
+    const a = i * 2.4 + age * 0.012 * (i % 2 ? 1 : -1),
+      far = (i ? 0.7 + (i % 4) * 0.7 : 0) * C * Math.min(1, 0.3 + age / 12);
+    return `<circle cx="${(x + Math.cos(a) * far).toFixed(1)}" cy="${(y + Math.sin(a) * far).toFixed(1)}" r="${(1.5 + (i % 3) * 0.3) * C}" fill="url(#fume)"/>`;
+  }).join('');
+  const edge = `M${points.map(([a, b]) => `${(a * C).toFixed(1)} ${(b * C).toFixed(1)}`).join('L')}z`;
+  return `<clipPath id="gas${id}"><path d="${edge}"/></clipPath><g opacity="${thick.toFixed(2)}"><g clip-path="url(#gas${id})">${puffs}</g><path d="${edge}" fill="none" stroke="#d8e08a" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity=".8"/></g>`;
+}
 export const ring = (h: Tile, o = 1) =>
   `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#fff" stroke-width="3" opacity="${o}"><circle r="6"/><circle r="15" opacity=".7"/><circle r="24" opacity=".4"/></g>`;
-export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient></defs>`;
+export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="fume"><stop offset="0" stop-color="#b9c46a" stop-opacity=".5"/><stop offset="1" stop-color="#b9c46a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient></defs>`;

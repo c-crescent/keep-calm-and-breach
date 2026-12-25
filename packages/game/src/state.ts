@@ -12,6 +12,7 @@ import {
   type State,
   type Step,
   type TeamView,
+  type Won,
   type Tile,
 } from '@kcb/rules';
 
@@ -52,7 +53,7 @@ export interface Playing {
   replay?: boolean;
 }
 export type Bubble = Omit<GameEvent, 'at'> & { at: number; cap?: string | null; lift: number };
-export type Aim = Extract<Step, { k: 'flash' }>;
+export type Aim = Extract<Step, { k: 'flash' } | { k: 'gas' }>;
 
 interface Ui {
   view: TeamView;
@@ -66,14 +67,14 @@ interface Ui {
   frames: Frame[] | null;
   lastTurn: number;
   pv: { state: State; frames: Frame[]; log: GameEvent[] };
-  /** Flashbangs that each officer is going to throw. */
+  /** Flashbangs and tear gas that each officer is going to throw. */
   aimed: Record<string, Aim[]>;
   log: GameEvent[];
   notes: Note[];
   scope: Scope;
   hist: string[];
   menu: Menu | null;
-  tool: 'face' | 'flash' | null;
+  tool: 'face' | 'flash' | 'gas' | null;
   scrub: number;
   playing: Playing | null;
   floor: number;
@@ -86,6 +87,8 @@ interface Ui {
   panel: 'log' | 'keys' | null;
   seenRooms: string[];
   asking: KeyName | null;
+  /** What the mission just won has changed: nothing for one that was loaded. */
+  won: Won | null;
 }
 // view, world, orders and pv are filled in when a mission opens. Nothing reads them before that.
 export const ui = {
@@ -110,6 +113,7 @@ export const ui = {
   panel: null,
   seenRooms: [],
   asking: null,
+  won: null,
 } as unknown as Ui;
 
 export const locked = () => !!ui.playing || ui.waiting || !!ui.view.over;

@@ -1,4 +1,4 @@
-import type { ArmourId, KitId, WeaponId } from './types.ts';
+import type { ArmourId, WeaponId } from './types.ts';
 
 // ---- Numbers to tune. 10 ticks = 1 second, 1 tile = 1 m.
 export const RULES = {
@@ -56,28 +56,16 @@ export interface Weapon {
   /** Tenths of a second between shots. */
   rate: number;
   dmg: (distance: number) => number;
+  /** Knocks people over and never wounds them. */
+  soft?: boolean;
 }
 export const WEAPON: Record<WeaponId, Weapon> = {
   pistol: { name: 'Pistol', acc: 84, fall: 5, rate: 7, dmg: () => 1 },
   smg: { name: 'Submachine gun', acc: 92, fall: 5, rate: 4, dmg: () => 1 },
   rifle: { name: 'Rifle', acc: 94, fall: 3, rate: 7, dmg: () => 2 },
   shotgun: { name: 'Shotgun', acc: 98, fall: 7, rate: 9, dmg: (d) => (d <= 4 ? 2 : 1) },
+  beanbag: { name: 'Beanbag shotgun', acc: 94, fall: 7, rate: 12, dmg: () => 1, soft: true },
 };
-export interface Kit {
-  name: string;
-  weapon: WeaponId;
-  armour: ArmourId;
-  flash: number;
-  charge: number;
-  wedge: number;
-  camera: number;
-}
-export const KITS: Record<KitId, Kit> = {
-  assault: { name: 'Assault', weapon: 'rifle', armour: 'light', flash: 2, charge: 0, wedge: 1, camera: 0 },
-  breacher: { name: 'Breacher', weapon: 'shotgun', armour: 'heavy', flash: 1, charge: 2, wedge: 1, camera: 0 },
-  scout: { name: 'Scout', weapon: 'smg', armour: 'light', flash: 1, charge: 0, wedge: 3, camera: 1 },
-};
-export const DEFAULT_KITS: KitId[] = ['scout', 'assault', 'breacher', 'assault', 'scout'];
 /** For the maps with music. Like WOUND, kept apart from RULES, which every save carries a copy of. */
 export const MUSIC = {
   /** Tenths of a second it takes to cut the music. */
@@ -98,4 +86,33 @@ export const WOUND = {
   treat: 40,
   /** How often, out of 100, they call out in a turn when an officer is near enough to hear. */
   callOut: 35,
+};
+/** The items that came with version 0.4. Kept apart from RULES for the same reason. Times are in tenths of a second. */
+export const GEAR = {
+  /** Time for a blow, and how long whoever stands right behind the door reels. */
+  ram: { time: 14, stun: 15 },
+  sensor: { time: 12 },
+  /** range: how near you must be, in metres. */
+  pepper: { time: 5, range: 2.3, chance: 100, stun: 40, noise: 3 },
+  taser: { time: 4, range: 5.2, chance: 85, stun: 50, noise: 6 },
+  /** How long a hit keeps someone down, with and without armour, and what it does to their will to fight. */
+  beanbag: { stun: 25, armoured: 12, morale: 20 },
+  /** Extra time for each step. */
+  shield: { slow: 1 },
+  gas: {
+    /** Metres it spreads, and how long it hangs. */
+    radius: 3.6,
+    lasts: 100,
+    noise: 8,
+    /** After this long in it people react. */
+    bite: 10,
+    /** Morale lost each second, and how much likelier giving up gets. */
+    morale: 3,
+    pressure: 20,
+    /** What it takes off everyone's aim. */
+    aim: 30,
+    /** How often, out of 100, suspects leave and hostages run. */
+    leave: 75,
+    panic: 50,
+  },
 };
