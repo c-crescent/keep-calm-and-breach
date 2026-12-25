@@ -4,7 +4,7 @@ import { E, M } from './rules.ts';
 import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
-import { drawMenu } from './menu.ts';
+import { placeMenu } from './menu.ts';
 import { plan, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
@@ -29,19 +29,52 @@ interface Unit {
 }
 export const units: Record<string, Unit> = {};
 export const screen = (x: number, y: number) => ({ x: view.x + x * C * view.k, y: view.y + y * C * view.k });
+/** Smaller than this, a map is hard to read. It is then shown at ROOMY instead, and the player drags it. */
+const TIGHT = 0.65,
+  ROOMY = 0.8;
+let stage = { w: 0, h: 0 };
+/** The spot of the map that the player is looking at, in tiles. */
+let centre = { x: 0, y: 0 };
+/** Whether some of the map is off the screen. */
+export let wide = false;
 export function fit() {
   const b = $('stage').getBoundingClientRect(),
-    W = M.W * C,
-    H = M.H * C,
-    pad = 0;
+    whole = Math.min(b.width / (M.W * C), b.height / (M.H * C));
   if (!b.width) return;
-  view.k = Math.min(b.width / (W - pad * 2), b.height / (H - pad * 2));
-  view.x = (b.width - W * view.k) / 2;
-  view.y = (b.height - H * view.k) / 2;
-  $('scene').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  stage = { w: b.width, h: b.height };
+  view.k = whole < TIGHT ? ROOMY : whole;
+  wide = whole < TIGHT;
+  $('stage').classList.toggle('wide', wide);
   $('rain').width = b.width;
   $('rain').height = b.height;
-  if (ui.menu) drawMenu();
+  scroll(centre.x, centre.y);
+}
+/** Puts this spot in the middle of the screen, as near as the edges of the map allow. */
+function scroll(x: number, y: number) {
+  const t = C * view.k,
+    along = (size: number, tiles: number, at: number) =>
+      size >= tiles * t ? (size - tiles * t) / 2 : Math.max(size - tiles * t, Math.min(0, size / 2 - at * t));
+  view.x = along(stage.w, M.W, x);
+  view.y = along(stage.h, M.H, y);
+  // Kept from the corrected position, so that a drag past the edge has no slack to take up on the way back
+  centre = { x: (stage.w / 2 - view.x) / t, y: (stage.h / 2 - view.y) / t };
+  $('scene').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  if (ui.menu) placeMenu();
+}
+/** Moves the map by this many pixels. */
+export const drag = (dx: number, dy: number) => scroll(centre.x - dx / (C * view.k), centre.y - dy / (C * view.k));
+/** Moves the map just far enough to show this tile with some room around it. middle: puts it in the middle. */
+export function reveal(p: { x: number; y: number }, middle = false) {
+  if (!wide) return;
+  const t = C * view.k,
+    near = (at: number, size: number, c: number) => {
+      const reach = Math.max(0, size / 2 / t - 4);
+      return Math.max(at - reach, Math.min(at + reach, c));
+    };
+  scroll(
+    middle ? p.x + 0.5 : near(p.x + 0.5, stage.w, centre.x),
+    middle ? p.y + 0.5 : near(p.y + 0.5, stage.h, centre.y),
+  );
 }
 /** Draws the map that is open now. */
 export function resetMap() {
@@ -60,7 +93,7 @@ export function drawFloor() {
   if (drawn === ui.floor) return;
   drawn = ui.floor;
   L.floor.innerHTML = (ui.floor ? '' : Art.rect(-2000, -2000, 5000, 5000, '#15191c')) + base[ui.floor].floor;
-  L.wall.innerHTML = base[ui.floor].wall;
+  L.wall.innerHTML = base[ui.floor].wall + watchers();
   L.names.innerHTML = Art.labels()
     .filter(
       ([z]) => E.ZT[z][0].f === ui.floor || E.ZT[z].some((p) => p.f === ui.floor && M.cell(p.f, p.x, p.y) !== '/'),
@@ -75,6 +108,11 @@ export function drawFloor() {
     delete units[id];
   }
 }
+/** Those who look in from outside, marked at the edge of the map nearest to them. */
+const watchers = () =>
+  M.WATCHERS.filter((w) => w.floors.includes(ui.floor))
+    .map((w) => Art.watcher(w, Math.max(2, Math.min(M.W - 2, w.x + 0.5)), Math.max(0.6, Math.min(M.H - 0.6, w.y))))
+    .join('');
 export const mid = (p: Tile) => [p.x * C + 20, p.y * C + 20];
 /** Every tile that can be lit or dark. */
 let tilesOf: Tile[] = [];
@@ -272,6 +310,7 @@ export const CAP: Record<string, string> = {
   panic: 'Panics',
   force: 'Forcing the door',
   stray: 'Stray shot',
+  watch: 'Seen from outside',
 };
 export function fx(F: Frame) {
   let g = '';

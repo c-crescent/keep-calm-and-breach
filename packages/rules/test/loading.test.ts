@@ -11,7 +11,7 @@ const terrace: MapData = {
   id: 'terrace',
   W: ROW * 4 + 5,
   H: 9,
-  FOOT: { x: 2, y: 2, w: ROW * 4 + 1, h: 5 },
+  SHELL: [[0, 2, 2, ROW * 4 + 1, 5]],
   ROOMS: Array.from({ length: ROW }, (_, i): RoomRect => [0, 'Room ' + (i + 1), 3 + i * 4, 3, 3, 3]),
   DOORS: [
     [0, 2, 4, 'Front door', 'outside'],

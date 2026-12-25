@@ -5,7 +5,7 @@ import { openFrame, type Frame, type GameEvent, type Tile, type TurnReport } fro
 import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
 import { $, calmMotion, esc } from './dom.ts';
-import { CAP, draw, people } from './map.ts';
+import { CAP, draw, people, reveal } from './map.ts';
 import { desk } from './missions.ts';
 import { freshOrders, given } from './orders.ts';
 import { panels, say } from './panels.ts';
@@ -29,6 +29,7 @@ export function play(fr: Frame[], turn: number, done: (() => void) | null, opts:
     said: old,
     zones: fr[0].officers.map((o) => E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) })),
   };
+  ui.looked = false;
   follow(true);
   panels();
   draw();
@@ -67,7 +68,10 @@ export function step(now: number) {
   if (moved) draw();
   const F = P.frames[P.i],
     G = P.frames[Math.min(P.i + 1, P.frames.length - 1)];
-  people(F, G, calmMotion ? 0 : Math.min(1, (now - P.last) / 100));
+  const t = calmMotion ? 0 : Math.min(1, (now - P.last) / 100),
+    [a, b] = [F, G].map((q) => q.officers.find((o) => o.id === ui.view.player)!);
+  if (!ui.looked && a.f === ui.floor) reveal(a.f === b.f ? { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t } : a);
+  people(F, G, t);
   requestAnimationFrame(step);
 }
 export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> = {
@@ -87,6 +91,8 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   knock: () => 'knock',
   cuff: () => 'cuff',
   safe: () => 'radio',
+  watch: () => 'radio',
+  clock: () => 'radio',
   clear: () => 'radio',
   lure: () => 'cry',
   panic: () => 'cry',
@@ -207,6 +213,7 @@ export function finish() {
   Sound.play('stop', { dry: true });
   d && d();
   ui.floor = me().f;
+  if (!ui.looked) reveal(me());
   refresh();
   if (ui.view.over && !P.replay) setTimeout(debrief, calmMotion ? 0 : 900);
 }

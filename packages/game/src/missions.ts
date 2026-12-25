@@ -4,10 +4,10 @@ import { openMap } from './maps/index.ts';
 import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
 import { $ } from './dom.ts';
-import { fit, resetMap } from './map.ts';
+import { fit, resetMap, reveal } from './map.ts';
 import { OFF, freshOrders } from './orders.ts';
 import { refresh } from './refresh.ts';
-import { clear, show, ui, type Note, type Scope, type Toggles } from './state.ts';
+import { clear, me, show, ui, type Note, type Scope, type Toggles } from './state.ts';
 
 // What this screen adds to a save. orders are left out once a turn is under way
 interface Desk {
@@ -75,6 +75,7 @@ export function openGame() {
   resetMap();
   ui.hot = [0, 0];
   fit();
+  reveal(me(), true);
   refresh();
   if (ui.view.over) debrief();
 }

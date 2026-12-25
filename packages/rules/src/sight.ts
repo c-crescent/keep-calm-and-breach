@@ -10,19 +10,19 @@ export function createSight(w: Tables) {
   const LOS = new Int32Array(N * N).fill(-2),
     SETS: number[][] = [[]],
     setOf = new Map<string, number>([['', 0]]);
+  function doorsOn(line: (open: (d: { id: number }) => boolean) => Tile[] | null) {
+    const ids = new Set<number>();
+    if (!line((d) => !!ids.add(d.id))) return -1;
+    const list = [...ids].sort((x, y) => x - y),
+      name = list.join(),
+      set = setOf.get(name) ?? SETS.push(list) - 1;
+    setOf.set(name, set);
+    return set;
+  }
   function los(a: Tile, b: Tile) {
     const k = I(a) * N + I(b);
     if (LOS[k] !== -2) return LOS[k];
-    const ids = new Set<number>(),
-      t = M.sight(a, b, (d: { id: number }) => !!ids.add(d.id));
-    let set = -1;
-    if (t) {
-      const list = [...ids].sort((x, y) => x - y),
-        name = list.join();
-      set = setOf.get(name) ?? SETS.push(list) - 1;
-      setOf.set(name, set);
-    }
-    return (LOS[k] = LOS[I(b) * N + I(a)] = set);
+    return (LOS[k] = LOS[I(b) * N + I(a)] = doorsOn((open) => M.sight(a, b, open)));
   }
   const inSight = (S: State, from: Tile) => {
     const clear = passable(S);
@@ -54,7 +54,22 @@ export function createSight(w: Tables) {
     );
   };
   const eyesOn = (S: State, o: Officer, p: Tile) => able(o) && (sees(S, o, p) || (o.cam && camSees(S, o, p)));
-  const squadSees = (S: State, p: Tile) => S.officers.some((o) => eyesOn(S, o, p));
+  // What each watcher outside could see, by the number of the tile, and the doors that must be open for it
+  const WATCH = M.WATCHERS.map((q) => {
+    const tiles = new Map<number, number>();
+    for (const p of SHOWN) {
+      const set = doorsOn((open) => M.watched(q, p, open));
+      if (set >= 0) tiles.set(I(p), set);
+    }
+    return { ...q, tiles };
+  });
+  /** The watcher outside who sees this tile now, if there is one. */
+  const watcherOf = (S: State, p: Tile) =>
+    WATCH.find((q) => {
+      const set = q.tiles.get(I(p));
+      return set !== undefined && SETS[set].every((d) => S.doors[d].open);
+    });
+  const squadSees = (S: State, p: Tile) => S.officers.some((o) => eyesOn(S, o, p)) || !!watcherOf(S, p);
   function visible(S: State) {
     const out = new Uint8Array(N),
       clear = passable(S);
@@ -70,7 +85,8 @@ export function createSight(w: Tables) {
         else if (o.cam && camSees(S, o, p)) out[i] = 1;
       }
     }
+    for (const q of WATCH) for (const [i, set] of q.tiles) if (clear(set)) out[i] = 1;
     return out;
   }
-  return { los, clearLine, lineIf, tilesTo, sees, camSees, eyesOn, squadSees, visible, inSight };
+  return { los, WATCH, watcherOf, clearLine, lineIf, tilesTo, sees, camSees, eyesOn, squadSees, visible, inSight };
 }

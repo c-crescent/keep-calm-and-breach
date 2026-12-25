@@ -116,6 +116,7 @@ const FLOORC: Record<Surface | 's', [string, string]> = {
   c: ['#e8d9bd', '#e3d2b2'],
   g: ['#b9bfbd', '#b2b8b6'],
   t: ['#cfdedb', '#c3d4d1'],
+  r: ['#7f9296', '#788b8f'],
   x: ['#2f5a45', '#2c5541'],
   s: ['#cdb48a', '#cdb48a'],
 };

@@ -1,11 +1,15 @@
 /* How often a simple room-by-room plan wins, for each way of entering.
-   npm run balance [-- missions [open|bang|kick]] */
-import { play, type Way } from './play.ts';
+   npm run balance [-- missions [open|bang|kick] [house|clinic|shop]] */
+import { E, play, type Way } from './play.ts';
+import { MAPS } from '../src/maps/index.ts';
+import { createRules } from '../src/rules.ts';
 import { score } from '../src/score.ts';
 import type { Mode } from '../src/types.ts';
 
 const missions = +process.argv[2] || 40,
   only = process.argv[3],
+  map = MAPS.find((m) => m.id === process.argv[4]),
+  R = map && map.id !== 'house' ? createRules(map) : E,
   WAYS: [Way, Mode][] = [
     ['open', 'justified'],
     ['bang', 'justified'],
@@ -26,7 +30,7 @@ for (const [way, mode] of WAYS) {
     score: 0,
   };
   for (let seed = 0; seed < missions; seed++) {
-    const S = play(seed, way, mode);
+    const S = play(seed, way, mode, 160, undefined, R);
     sum[S.over || 'unfinished']++;
     sum.turns += S.turn;
     sum.arrested += S.stats.arrests;

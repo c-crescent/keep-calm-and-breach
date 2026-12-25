@@ -24,7 +24,17 @@ export const nameOf = (e: Person, player: string) =>
 /** How this person looks to someone who sees them. */
 export function look(s: Suspect | Civilian): Look {
   if (isCivilian(s))
-    return s.hp <= 0 ? 'down' : s.mode === 'secured' ? 'secured' : s.goal ? 'panic' : s.comply ? 'comply' : 'scared';
+    return s.hp <= 0
+      ? 'down'
+      : s.mode === 'secured'
+        ? 'secured'
+        : s.wounded
+          ? 'wounded'
+          : s.goal
+            ? 'panic'
+            : s.comply
+              ? 'comply'
+              : 'scared';
   if (s.hp <= 0) return s.checked ? 'checked' : 'down';
   if (s.mode === 'cuffed') return 'cuffed';
   if (s.stun) return 'stunned';

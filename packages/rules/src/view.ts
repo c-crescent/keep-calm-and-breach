@@ -6,6 +6,7 @@ import { RULES } from './numbers.ts';
 import type { Rules } from './rules.ts';
 import { score, type Score } from './score.ts';
 import type {
+  Clock,
   Civilian,
   DoorState,
   Flying,
@@ -58,6 +59,7 @@ export interface TeamView {
   sweeps: Record<string, Sweep>;
   cmdN: number;
   task: Record<Pair, string>;
+  clock: Clock | null;
   result: Result | null;
 }
 /** One tenth of a second as the team saw it. vis is packed into text: see packTiles(). */
@@ -148,6 +150,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     sweeps: S.sweeps,
     cmdN: S.cmdN,
     task: S.task,
+    clock: S.clock || null,
     result: S.over
       ? {
           ...score(S),
@@ -251,6 +254,7 @@ export function believedState(view: TeamView): State {
       hp: is(k, 'down') ? 0 : 2,
       mode: is(k, 'secured') ? 'secured' : 'scared',
       comply: 1,
+      ...(is(k, 'wounded') ? { wounded: 1 } : {}),
       calls: 0,
       nerve: 0,
     })),

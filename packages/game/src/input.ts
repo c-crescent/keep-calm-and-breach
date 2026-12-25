@@ -5,7 +5,7 @@ import { briefing } from './briefing.ts';
 import { ask } from './connection.ts';
 import { $, button, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
-import { draw, view } from './map.ts';
+import { draw, drag, reveal, view, wide } from './map.ts';
 import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, target } from './menu.ts';
 import { desk } from './missions.ts';
 import {
@@ -28,8 +28,37 @@ import { finish, go, replay } from './playback.ts';
 import { refresh } from './refresh.ts';
 import { FLOORS, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, type Toggle } from './state.ts';
 
+// ---- Dragging a map that is bigger than the screen. A press that moves is a drag, and never also a click.
+let held: { id: number; x: number; y: number } | null = null,
+  dragged = false;
+$('map').addEventListener('pointerdown', (ev) => {
+  if (!ev.isPrimary) return;
+  dragged = false;
+  if (wide && ev.button < 2) held = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+  if (ev.button === 1) ev.preventDefault();
+});
+$('map').addEventListener('pointermove', (ev) => {
+  if (!held || ev.pointerId !== held.id) return;
+  const dx = ev.clientX - held.x,
+    dy = ev.clientY - held.y;
+  if (!dragged && Math.hypot(dx, dy) < 6) return;
+  if (!dragged) {
+    dragged = ui.looked = true;
+    $('map').setPointerCapture(ev.pointerId);
+    $('stage').classList.add('drag');
+  }
+  held.x = ev.clientX;
+  held.y = ev.clientY;
+  drag(dx, dy);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+  $('map').addEventListener(type, () => {
+    held = null;
+    $('stage').classList.remove('drag');
+  });
 $('map').addEventListener('click', (ev) => {
   Sound.start();
+  if (dragged) return;
   if (locked()) return;
   const b = $('stage').getBoundingClientRect(),
     x = Math.floor((ev.clientX - b.left - view.x) / view.k / C),
@@ -261,6 +290,7 @@ document.addEventListener('keydown', (ev) => {
         l.quiet = low();
       } else plan().push({ k: 'move', to, quiet: low(), key: 1 });
       ui.floor = to.f;
+      reveal(to);
     });
   }
   if (!act || (act === 'next' && at !== document.body)) return;

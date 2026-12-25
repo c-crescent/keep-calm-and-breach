@@ -131,16 +131,24 @@ export function createMission(w: World) {
     });
     const mate = M.SPAWNS.civilians.map(T).filter((p) => zone(p) === zone(L) && !same(p, L))[0];
     if (mate) used.push(mate);
-    S.civs = [...(mate ? [mate] : []), ...spread(M.SPAWNS.civilians, 'civ', [mate ? 3 : 4, 2], () => false)].map(
+    const { WOUNDED } = M,
+      hurt = WOUNDED && T(take(WOUNDED.at.slice(), 'wounded'));
+    if (hurt) {
+      used.push(hurt);
+      S.clock = { last: WOUNDED.turns };
+    }
+    const first = [...(mate ? [mate] : []), ...(hurt ? [hurt] : [])];
+    S.civs = [...first, ...spread(M.SPAWNS.civilians, 'civ', [4 - first.length, 2], () => false)].map(
       (p, i): Civilian => ({
         id: 'c' + (i + 1),
         n: i + 1,
         ...p,
         fx: 0,
         fy: 1,
-        hp: 2,
+        hp: p === hurt ? 1 : 2,
         max: 2,
         armour: 'none',
+        ...(p === hurt ? { wounded: 1, comply: 1 } : {}),
         mode: 'scared',
         stun: 0,
         nerve: r('nerve' + i),

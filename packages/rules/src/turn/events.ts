@@ -31,6 +31,7 @@ export function createEvents(w: World, ctx: Turn): Events {
         }
   }
   function bolt(c: Civilian) {
+    if (c.wounded) return;
     const z = zone(c),
       F = field(S, c, 's'),
       opts = TILES.filter(

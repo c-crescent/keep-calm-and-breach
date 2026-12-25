@@ -74,6 +74,8 @@ interface Ui {
   scrub: number;
   playing: Playing | null;
   floor: number;
+  /** The player has dragged the map since the turn began, so it stays where they put it. */
+  looked: boolean;
   bubbles: Bubble[];
   hot: number[];
   panel: 'log' | 'keys' | null;
@@ -96,6 +98,7 @@ export const ui = {
   scrub: 0,
   playing: null,
   floor: 0,
+  looked: false,
   bubbles: [],
   hot: [0, 0],
   panel: null,

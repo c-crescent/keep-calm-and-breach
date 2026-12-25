@@ -2,8 +2,8 @@
 
 /** [floor, kind, x, y, width, height, turn in degrees] */
 export type Decor = [floor: number, kind: string, x: number, y: number, w: number, h: number, turn?: number];
-/** What a floor is made of: wood, tiles, bare concrete, carpet, or the ground outside. */
-export type Surface = 'w' | 't' | 'g' | 'c' | 'x';
+/** What a floor is made of: wood, tiles, bare concrete, carpet, a flat roof, or the ground outside. It rains on the last two. */
+export type Surface = 'w' | 't' | 'g' | 'c' | 'r' | 'x';
 export interface Story {
   title: string;
   place: string;
@@ -15,6 +15,8 @@ export interface Story {
   /** Control's first words over the radio. */
   opening: string;
   intel: { suspects: string; hostages: string };
+  /** Who the wounded hostage is, on a map that has one: "the nurse". */
+  wounded?: string;
   /** A few words about each way in, in the order of SPAWNS.squad. */
   ways: string[];
   /** Words for the debrief. people: who was held, such as "the family". */

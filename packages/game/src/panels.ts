@@ -4,7 +4,7 @@ import { D } from './story.ts';
 import { COMMANDS, WEAPON, type Look, type Officer, type Pair, type Step } from '@kcb/rules';
 import { $, esc } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
-import { SEL, clock } from './map.ts';
+import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markWaiting, myEnd, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
@@ -33,6 +33,7 @@ export const ACT: Record<string, string> = {
   arrest: 'Arrest',
   secure: 'Secure',
   check: 'Check',
+  treat: 'Treat',
   wedge: 'Wedge',
   nosight: 'No clear throw',
   knock: 'Knock',
@@ -116,8 +117,19 @@ export function hint() {
   return plan().length
     ? 'Drag the preview to check your timing, then Go.'
     : ui.view.turn === 1
-      ? 'Pick a spot to walk to, or choose Team and pick a door.'
+      ? wide
+        ? 'Drag the map to look around. Pick a spot to walk to it.'
+        : 'Pick a spot to walk to, or choose Team and pick a door.'
       : 'Plan your move, or press Go.';
+}
+/** How long the wounded hostage has left. It keeps its place in the bar after it stops. */
+function countdown() {
+  const c = ui.view.clock;
+  if (!c) return '';
+  const past = ui.playing && ui.playing.turn === ui.view.turn ? Math.floor(ui.playing.i / 10) : 0,
+    left = Math.max(0, (c.last - ui.view.turn + 1) * 5 - past),
+    text = c.end || `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  return `<span class="timer ${c.end === 'dead' || (!c.end && left <= 60) ? 'low' : ''}">${cap(D.wounded!.replace('the ', ''))} <b>${text}</b></span>`;
 }
 export function panels() {
   const src = ui.playing ? ui.playing.frames : ui.pv.frames,
@@ -136,6 +148,7 @@ export function panels() {
     safe = count2('c', 'secured'),
     dead = count2('c', 'down');
   $('counts').innerHTML =
+    countdown() +
     `<span><b>${sec}</b> of ${D.intel.suspects} suspects secured</span><span><b>${safe}</b> of ${D.intel.hostages} hostages safe${dead ? `, <b style="color:var(--sus)">${dead} dead</b>` : ''}</span>`;
   const mode = (l: Officer[], w: Group) => {
       const agg = l.length && l.every((o) => ui.orders.officers[o.id].mode === 'aggressive');
@@ -279,7 +292,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume">`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume">`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {

@@ -1,5 +1,5 @@
 import { able, civOut, danger, handsUp, out } from '../people.ts';
-import { WEAPON } from '../numbers.ts';
+import { WEAPON, WOUND } from '../numbers.ts';
 import { roll } from '../random.ts';
 import type { Civilian, DoorState, Officer, Person, Shot, Step, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
@@ -691,7 +691,8 @@ export function createOfficers(w: World, ctx: Turn): Officers {
           o.act = 'wait';
           return;
         }
-        if (run(R[st.k], st.k)) {
+        const wounded = civ(s) && s.wounded;
+        if (run(wounded ? WOUND.treat : R[st.k], wounded ? 'treat' : st.k)) {
           if (st.k === 'arrest' && sus(s)) {
             s.mode = 'cuffed';
             s.stun = 0;
@@ -709,7 +710,11 @@ export function createOfficers(w: World, ctx: Turn): Officers {
             s.stun = 0;
             s.goal = null;
             if (!preview) {
-              say('safe', s, name(s) + ' is secured');
+              say('safe', s, name(s) + (wounded ? ' is bandaged and safe' : ' is secured'));
+              if (wounded) {
+                delete s.wounded;
+                if (S.clock) S.clock.end = 'safe';
+              }
               const q = S.suspects.filter((q) => !out(q)).sort((a, b) => far(S, s, a, 'n') - far(S, s, b, 'n'))[0];
               if (q && roll(S, s.id, 'info') < 80) {
                 S.heard.push({ ...at(q), told: 1 });
