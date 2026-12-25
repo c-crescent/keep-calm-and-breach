@@ -1,5 +1,6 @@
 import { M } from './rules.ts';
 import { $, calmMotion } from './dom.ts';
+import { beat } from './light.ts';
 import { screen } from './map.ts';
 import { D } from './story.ts';
 import { ui } from './state.ts';
@@ -9,8 +10,8 @@ export const drops = Array.from({ length: 150 }, () => [Math.random(), Math.rand
 export let rainAt = 0;
 export function rainfall(now: number) {
   requestAnimationFrame(rainfall);
-  if ($('game').hidden || calmMotion || document.hidden || now - rainAt < 33) return;
-  rainAt = now;
+  if ($('game').hidden || calmMotion || document.hidden || beat(now) === rainAt) return;
+  rainAt = beat(now);
   const c = $('rain'),
     g = c.getContext('2d')!,
     // Roofs and rooms with a wall keep it out. A courtyard or a terrace does not

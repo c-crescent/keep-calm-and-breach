@@ -381,8 +381,10 @@ const TONE: Record<Surface, string> = {
   g: '#c6c5bf',
   c: '#d8d2ca',
   r: '#7d8387',
-  x: '#20262a',
+  x: '#6f7a80',
 };
+/** The colour of open ground, which runs on past the edge of the map. */
+export const ground = () => TONE.x;
 const surface = (p: Tile): Surface => (E.zone(p) === 'Outside' ? 'x' : D.surfaces[E.zone(p)!] || 'w');
 const onPath = (x: number, y: number) => D.paths.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
 export function floor(f: number) {
@@ -416,7 +418,7 @@ export function floor(f: number) {
         continue;
       }
       const k = 'DA'.includes(c) ? 'd' : surface({ f, x, y });
-      g += rect(X, Y, C + 0.5, C + 0.5, k === 'd' ? '#c9c1b0' : k === 'x' && onPath(x, y) ? '#30353a' : TONE[k]);
+      g += rect(X, Y, C + 0.5, C + 0.5, k === 'd' ? '#c9c1b0' : k === 'x' && onPath(x, y) ? '#99a0a3' : TONE[k]);
       lines += `M${X} ${Y}h${C}M${X} ${Y}v${C}`;
       if (k === 'w')
         lines += `M${X} ${Y + 13}h${C}M${X} ${Y + 26}h${C}M${X + ((y * 17 + x * 23) % 34)} ${Y + ((x + y) % 3) * 13}v13`;
@@ -447,7 +449,7 @@ export function floor(f: number) {
   g += `<path d="${shade}" fill="#00000030"/>`;
   for (const o of M.FURNITURE) if (o.f === f) g += FURN[o.kind](o);
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind !== 'rug') g += decor(kind, x, y, w, h, a, f);
-  return { floor: g, wall: `<path d="${wall}" fill="#3a3e45"/>` + panes(f) };
+  return { floor: g, wall: `<path d="${wall}" fill="${D.light.wall}"/>` + panes(f) };
 }
 /** The mark of someone who looks in from outside: an eye and their name. x and y in tiles. */
 export const watcher = (w: { name: string }, x: number, y: number) =>
@@ -512,7 +514,9 @@ export function officer(o: OfficerFrame, el: Unit, mark: string, weapon: WeaponI
     (el === 'lead'
       ? STAR(11, '#101215')
       : `<text y="5" text-anchor="middle" font-size="15" font-weight="800" letter-spacing="-.5" fill="#fff">${mark}</text>`) +
-    (o.hp < o.max ? circ(15, -15, 6, '#ff5b45', 'stroke="#0c0d0f" stroke-width="2"') : '') +
+    (o.hp < o.max
+      ? circ(15, -15, 7.5, '#ff5b45', 'stroke="#0c0d0f" stroke-width="2"') + path('M11.5 -15h7M15 -18.5v7', '#fff', 2.5)
+      : '') +
     (o.stun ? text(-24, 'stunned') : '')
   );
 }
@@ -533,6 +537,11 @@ const WORD: Record<Look, string> = {
   secured: 'safe',
 };
 const skin = '#d9a27c';
+/** Suspects are diamonds and hostages are circles, so that nobody has to tell red from purple. */
+const HEAD = (c: string) =>
+  `<rect x="-10.5" y="-10.5" width="21" height="21" rx="3.5" fill="${c}" stroke="#0c0d0f" stroke-width="2" transform="rotate(45)"/>`;
+/** Beside a gun that is pointed at someone. */
+const ALARM = `<g transform="translate(19,-19)"><path d="M0 -11L11 8H-11z" fill="#ff5b45" stroke="#0c0d0f" stroke-width="2.5" stroke-linejoin="round"/>${path('M0 -4.5v6', '#fff', 2.8)}${circ(0, 5, 1.6, '#fff')}</g>`;
 export function person(l: Look, old: boolean, weapon: WeaponId) {
   const civ = ['scared', 'comply', 'panic', 'secured', 'wounded'].includes(l),
     gone = ['cuffed', 'checked'].includes(l),
@@ -558,12 +567,12 @@ export function person(l: Look, old: boolean, weapon: WeaponId) {
     } satisfies Record<Look, string>
   )[l];
   return (
-    `<g ${old ? 'opacity=".5"' : ''}><g class="turn">${arms}<ellipse rx="10" ry="19" fill="#24272c"/></g>${circ(0, 0, 12, c, 'stroke="#0c0d0f" stroke-width="2"')}${l === 'secured' || l === 'cuffed' || l === 'checked' ? path('M-5 0l4 4l7 -8', '#0c0d0f', 3) : ''}</g>` +
+    `<g ${old ? 'opacity=".5"' : ''}><g class="turn">${arms}<ellipse rx="10" ry="19" fill="#24272c"/></g>${civ ? circ(0, 0, 12, c, 'stroke="#0c0d0f" stroke-width="2"') : HEAD(c)}${l === 'secured' || l === 'cuffed' || l === 'checked' ? path('M-5 0l4 4l7 -8', '#0c0d0f', 3) : ''}${l === 'aim' || l === 'threat' ? ALARM : ''}</g>` +
     text(32, old ? 'last seen' : WORD[l], 13)
   );
 }
-// state: 0 shut, 1 open, 2 charge set, 3 wedged
-export function door(d: DoorInfo, st: DoorLook, sel: string | false | null) {
+// state: 0 shut, 1 open, 2 charge set, 3 wedged. swung: it opened during this turn
+export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swung = false) {
   const v = M.sides(d)[0].x === d.x,
     x = d.x * C,
     y = d.y * C,
@@ -572,7 +581,7 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null) {
   if (d.kind !== 'arch') {
     g =
       st === 1
-        ? rect(0, -4, 6, 38, '#f2efe8', 1)
+        ? rect(0, -4, 6, 38, '#f2efe8', 1, swung ? 'class="swung"' : '')
         : rect(0, 14, C, 12, out ? '#e9d9a8' : '#f2efe8', 1) +
           circ(33, 20, 2.5, '#6d583f') +
           (st === 2
@@ -599,9 +608,9 @@ export const target = (p: Tile, colour: string) =>
         `<rect x="${p.x * C - 3}" y="${p.y * C - 3}" width="${C + 6}" height="${C + 6}" rx="8" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`,
     )
     .join('');
+/** Who a planned walk belongs to, where it ends. */
+export const tag = (x: number, y: number, el: Unit, mark: string) =>
+  `<g transform="translate(${x},${y})">${circ(0, 0, 10, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${el === 'lead' ? STAR(8, '#101215') : `<text y="4" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="-.4" fill="#fff">${mark}</text>`}</g>`;
 export const ring = (h: Tile, o = 1) =>
   `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#fff" stroke-width="3" opacity="${o}"><circle r="6"/><circle r="15" opacity=".7"/><circle r="24" opacity=".4"/></g>`;
-export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#111316"/><rect width="1.5" height="9" fill="#181b1f"/></pattern>
-    <radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient>
-    <radialGradient id="torch"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset=".55" stop-color="#fff6dc" stop-opacity=".16"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
-    <radialGradient id="redg"><stop offset="0" stop-color="#ff2d2d" stop-opacity=".5"/><stop offset="1" stop-color="#ff2d2d" stop-opacity="0"/></radialGradient><radialGradient id="blueg"><stop offset="0" stop-color="#2d6bff" stop-opacity=".55"/><stop offset="1" stop-color="#2d6bff" stop-opacity="0"/></radialGradient></defs>`;
+export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient></defs>`;

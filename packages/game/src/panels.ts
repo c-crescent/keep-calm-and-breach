@@ -3,7 +3,7 @@ import * as Art from './art.ts';
 import { E } from './rules.ts';
 import { D } from './story.ts';
 import { COMMANDS, WEAPON, callsign, type Look, type Officer, type Pair, type Step } from '@kcb/rules';
-import { $, esc } from './dom.ts';
+import { $, effectsSwitch, esc } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
@@ -292,7 +292,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume">`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {

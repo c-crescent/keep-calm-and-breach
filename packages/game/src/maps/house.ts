@@ -24,6 +24,14 @@ export const houseStory: Story = {
   surfaces: { Kitchen: 't', Bathroom: 't', Utility: 't', Garage: 'g', 'Teen bedroom': 'c', 'Small bedroom': 'c', 'Main bedroom': 'c', 'Spare bedroom': 'c' },
   labels: { Hall: [13.5, 14.6], Landing: [13.4, 6.6], Utility: [21.4, 4.9], Cupboard: [15, 8.65], Study: [19.6, 9.9], Bathroom: [12.7, 4.85], 'Living room': [6.5, 13.8], Garage: [19.4, 13.6], 'Small bedroom': [18.9, 6.6], 'Back passage': [19.4, 10.6], 'Spare bedroom': [20.4, 13.9], 'Main bedroom': [6.8, 7.6], 'Dining room': [6.4, 7.6], Kitchen: [14.4, 6.6], 'Teen bedroom': [6.6, 13.7], 'Box room': [12.7, 15.7] },
   paths: [[13, 17, 3, 2], [13, 0, 3, 2]],
+  // Two in the morning: warm lamps left on, the blue of the television, and the hall light on the stairs
+  light: {
+    ambient: ['#4c5870', '#65616e', '#5c5a68'], dark: '#101116', wall: '#3d3d47',
+    lamps: [
+      [0, 3.6, 11.5, 6.5, '#6fb2ff', 'tv'], [0, 6.5, 5, 5, '#ffb45e'], [0, 13, 3.6, 3.6, '#ffe3b0'], [0, 15.5, 5.4, 3.4, '#ffe3b0'], [0, 21.5, 3.6, 2.6, '#ffe3b0'], [0, 13.5, 14, 5.5, '#ffbe6e'],
+      [0, 21.4, 10.4, 3.6, '#8fc4ff'], [0, 14.6, 8.5, 1.6, '#ffd08a'],
+      [1, 3.5, 8.5, 5.5, '#ffb45e'], [1, 13.6, 7, 5, '#ffbe6e'], [1, 14, 4.2, 3, '#e8f0ff'], [1, 17.3, 5.5, 3.6, '#ffa03c'], [1, 8.5, 14.8, 3.8, '#8fc4ff'], [1, 20.5, 12.6, 3.6, '#ffc98a']],
+  },
   beacons: [[8.25, 20.25], [19.75, 20.25]],
   picture,
   decor: [
