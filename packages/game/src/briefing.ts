@@ -4,7 +4,7 @@ import { D } from './story.ts';
 import { gearOf, gradeOf, type Setup } from '@kcb/rules';
 import { conditions, icon, objectives } from './conditions.ts';
 import { $, button, effects, effectsSwitch, esc, store } from './dom.ts';
-import { equipment, equipmentClick, equipmentHover, fitSetup } from './equipment.ts';
+import { equipment, equipmentAgain, equipmentClick, equipmentKey, fitSetup } from './equipment.ts';
 import { openMap } from './maps/index.ts';
 import { start } from './missions.ts';
 import { showScreen } from './screens.ts';
@@ -45,10 +45,11 @@ export async function briefing() {
   Sound.weather(D.weather);
   el.innerHTML =
     D.picture(true) +
-    `<div class="in"><div><button class="back" data-back="1">All missions</button><h1>${esc(D.title)}</h1><p class="sub">${esc(D.place)}, ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy ${D.weather || 'rain'}.</p><div class="story" style="margin-top:26px">${D.brief.map((b) => `<p>${esc(b)}</p>`).join('')}</div>${here()}<p class="record">${best ? `Your best: ${gradeOf(best.score)}, ${best.score} points in ${best.turns} turns.` : gear ? `Completing this mission unlocks: ${gear}.` : ''}</p></div>
-    <div class="sheet"><section><h2>Way in</h2><div class="pick" style="margin-top:8px">${M.SPAWNS.squad.map((s, i) => `<button data-start="${i}" class="${setup.start === i ? 'on' : ''}" aria-pressed="${setup.start === i}">${s.name}<small>${D.ways[i]}</small></button>`).join('')}</div></section>
-    ${equipment(setup)}
-    <div class="btns"><button class="big" data-begin="1" style="flex:1">Start the mission</button></div>${effectsSwitch()}</div></div>`;
+    `<div class="in"><div class="job-sheet"><div><button class="back" data-back="1">All missions</button><h1>${esc(D.title)}</h1><p class="sub">${esc(D.place)}, ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy ${D.weather || 'rain'}.</p></div>
+    <div class="read" tabindex="0" role="region" aria-label="Briefing"><div class="story">${D.brief.map((b) => `<p>${esc(b)}</p>`).join('')}</div>${here()}<p class="record">${best ? `Your best: ${gradeOf(best.score)}, ${best.score} points in ${best.turns} turns.` : gear ? `Completing this mission unlocks: ${gear}.` : ''}</p></div>
+    <section class="ways"><h2>Way in</h2><div class="pick">${M.SPAWNS.squad.map((s, i) => `<button data-start="${i}" class="${setup.start === i ? 'on' : ''}" aria-pressed="${setup.start === i}">${s.name}<small>${D.ways[i]}</small></button>`).join('')}</div></section></div>
+    <div class="sheet">${equipment(setup)}
+    <div class="btns">${effectsSwitch()}<button class="big" data-begin="1">Start the mission</button></div></div></div>`;
 }
 $('brief').addEventListener('click', async (ev) => {
   const b = button(ev);
@@ -62,16 +63,17 @@ $('brief').addEventListener('click', async (ev) => {
     return;
   }
   if (d.back) return missionSelect();
-  if (d.start) setup.start = +d.start;
-  if (equipmentClick(d, setup)) {
-    store.set('setup', setup);
-    $('gear').outerHTML = equipment(setup);
-    return $('brief').querySelector<HTMLElement>(`[data-gear="${d.gear}"]`)?.focus({ preventScroll: true });
+  if (d.start) {
+    setup.start = +d.start;
+    for (const el of $('brief').querySelectorAll<HTMLElement>('[data-start]')) {
+      const on = el === b;
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-pressed', String(on));
+    }
   }
+  const gear = equipmentClick(d, setup);
   store.set('setup', setup);
+  if (gear) equipmentAgain(d, setup);
   if (d.begin) return start({ type: 'new', map: M.id, setup });
-  await briefing();
-  $('brief').querySelector<HTMLElement>(`[data-start="${d.start}"]`)?.focus({ preventScroll: true });
 });
-for (const type of ['pointerover', 'focusin'] as const)
-  $('brief').addEventListener(type, (ev) => equipmentHover(button(ev)?.dataset));
+$('brief').addEventListener('keydown', equipmentKey);

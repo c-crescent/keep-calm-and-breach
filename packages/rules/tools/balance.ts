@@ -30,7 +30,7 @@ for (const [way, mode] of WAYS) {
     score: 0,
   };
   for (let seed = 0; seed < missions; seed++) {
-    const S = play(seed, way, mode, 160, undefined, R);
+    const S = play(seed, way, mode, 300, undefined, R);
     sum[S.over || 'unfinished']++;
     sum.turns += S.turn;
     sum.arrested += S.stats.arrests;

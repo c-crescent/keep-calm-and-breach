@@ -21,7 +21,7 @@ export const flatsStory: Story = {
   brief: ['A gang has run its business from the top floor for months, knocking through from flat to flat. Tonight a neighbour rang us. They saw the first car, blocked the corridor and took whoever was at home.',
     'The barricade cannot be moved. The way past it is through people\'s homes, by the holes the gang made. The doors are thin, and so is everything else.'],
   opening: 'All units, the block is yours. Keep it down, everybody hears everything in there.',
-  intel: { suspects: '5 to 7', hostages: '5 to 7' },
+  intel: { suspects: '8 to 10', hostages: '7 to 9' },
   ways: ['Entrance hall, by the front stairs', 'Back hall, by the other stairs', 'Between the blocks, near both'],
   ending: { won: 'Tanner Court secured', lost: 'Tanner Court is lost.', quiet: 'The corridor is quiet.', people: 'the neighbours', verb: 'are' },
   surfaces: { 'Entrance hall': 't', "Caretaker's office": 'c', Laundry: 't', 'Bike store': 'g', 'Flat 1 kitchen': 't', 'Back hall': 't', 'Bin store': 'g', 'Flat 2 kitchen': 't', 'Flat 2 bathroom': 't', 'Empty shop': 'g', Corridor: 'c', 'Flat 3 kitchen': 't', 'Flat 3 bathroom': 't', 'Flat 4 bathroom': 't', 'Flat 5 bathroom': 't', 'Flat 7 kitchen': 't', 'Flat 1 bedroom': 'c', 'Flat 2 bedroom': 'c', 'Flat 3 bedroom': 'c', 'Flat 4 bedroom': 'c', 'Flat 5 bedroom': 'c', 'Flat 7 bedroom': 'c', Balcony: 'r' },
