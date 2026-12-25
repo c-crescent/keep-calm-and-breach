@@ -76,12 +76,6 @@ Missions now open one after another, and each one you complete gives your team s
 - Earlier versions did not record completed missions, so you start with the house. A won mission that is still in a save counts, and opens everything up to the one after it.
 - A mission already under way can be finished, even if it is locked now.
 
-### Not in it yet
-
-- An introduction for new players
-- Phones and tablets
-- Online co-op
-
 ## 0.3 (25 December 2026)
 
 The game gets its look and its sound: every place has its own light, big moments hit hard, and recordings and music replace the generated sounds. Two more missions make five. Saves from 0.1 and 0.2 still open.
@@ -109,12 +103,6 @@ The game gets its look and its sound: every place has its own light, big moments
 
 - **Objectives and modifiers over the map.** A panel at the top right shows what is left to do and what is special about the place. `O` folds it to one line.
 - **Disarm.** At a door you know is trapped, Disarm takes the place of Open quietly, and of Open and clear for Blue and Green. It takes three seconds and leaves the door shut.
-
-### Not in it yet
-
-- An introduction for new players
-- Phones and tablets
-- Unlocks, officer customisation and online co-op
 
 ## 0.2 (25 December 2026)
 
@@ -148,12 +136,6 @@ Three missions instead of one, and the rest of the core rules: a mission clock, 
 - The game loads any map from its map files, with any number of doors.
 - Running the game from its files now takes `npm install` and `npm run dev`.
 
-### Not in it yet
-
-- An introduction for new players
-- Phones and tablets
-- Unlocks, officer customisation and online co-op
-
 ## 0.1 (25 December 2026)
 
 The first playable version: one complete mission in a two-storey house, from briefing to score.
@@ -167,12 +149,5 @@ The first playable version: one complete mission in a two-storey house, from bri
 - **Restraint.** Rules of engagement for each group, suspects who can surrender or fake it, and a score that rewards arrests over shots.
 - **No two missions alike.** 5 or 6 suspects and 4 hostages start in new places each time, and there are three ways in.
 - **Saves, replay of the last turn, and keys you can change.**
-
-### Not in it yet
-
-- An introduction for new players
-- Phones and tablets
-- Snipers, outside cameras and a mission clock
-- Unlocks, officer customisation and online co-op
 
 The rain recording is credited in `packages/game/public/audio/CREDITS.md`.
