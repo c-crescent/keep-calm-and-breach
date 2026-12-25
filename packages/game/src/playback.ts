@@ -94,7 +94,7 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
         ? 'blast'
         : /Locked/.test(e.text!)
           ? 'latch'
-          : /wedged|set/.test(e.text!)
+          : /wedged|set|disarmed/.test(e.text!)
             ? 'latch'
             : 'door',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),

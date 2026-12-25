@@ -94,6 +94,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'listen':
       case 'knock':
       case 'open':
+      case 'disarm':
       case 'kick':
       case 'charge':
       case 'blow':

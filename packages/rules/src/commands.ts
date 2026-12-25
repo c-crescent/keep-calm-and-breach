@@ -1,3 +1,4 @@
+import { believed } from './people.ts';
 import { hyp } from './tables.ts';
 import type {
   Command,
@@ -18,6 +19,7 @@ import type { World } from './world.ts';
 export const COMMANDS: Record<CommandKind, string> = {
   stack: 'Stack up',
   open: 'Open and clear',
+  disarm: 'Disarm',
   bang: 'Open, bang and clear',
   kick: 'Kick and clear',
   blow: 'Blow the door and clear',
@@ -53,6 +55,7 @@ export function createCommands(w: World) {
         camera: 'Checking under the door',
         listen: 'Listening at the door',
         draw: 'Waiting in ambush',
+        disarm: 'Disarming the trap',
         wedge: 'Wedging the door',
         move: 'Moving',
         look: 'Covering',
@@ -74,6 +77,7 @@ export function createCommands(w: World) {
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
     if (k === 'wedge' && !men.some((o) => o.wedge)) return 'No wedges left';
     if (k === 'wedge' && D && (D.wedged || D.arch)) return D.arch ? 'There is no door to wedge' : 'Already wedged';
+    if (k === 'disarm' && D && !believed(D).trapped) return 'No trap found';
     return null;
   }
   /** Where to stand to cut the music, nearest first. */
@@ -257,7 +261,7 @@ export function createCommands(w: World) {
           front;
       const wGo: Step[] = beside(w) ? [go(w)] : [go(w), { k: 'move', to: front, quiet: q, must: 1 }],
         face: Step = { k: 'face', to: at(D) };
-      if (c.k === 'stack' || c.k === 'camera' || c.k === 'listen' || c.k === 'wedge') {
+      if (c.k === 'stack' || c.k === 'camera' || c.k === 'listen' || c.k === 'wedge' || c.k === 'disarm') {
         men.forEach((o) => set(o, [go(o), face]));
         if (c.k !== 'stack') set(w, [...wGo, { k: c.k, d }, ...(c.k === 'camera' ? [] : [face])]);
         continue;

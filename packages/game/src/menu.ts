@@ -113,7 +113,8 @@ export function items(): Item[] {
   const { d } = menu as Extract<Menu, { kind: 'door' }>,
     door = ui.view.doors[d],
     arch = door.arch,
-    open = door.seen;
+    open = door.seen,
+    rigged = door.knowTrap && door.trapped;
   if (you) {
     const i = E.sideOf(ui.world, myEnd(), d),
       thru: Item = ['Walk through', () => add({ k: 'move', to: E.SIDES[d][1 - i], quiet: low() })];
@@ -132,7 +133,10 @@ export function items(): Item[] {
           mine('camera', 'Camera under the door', d),
           mine('listen', 'Listen', d),
           mine('knock', 'Knock to draw them out', d),
-          mine('open', 'Open quietly', d),
+          // A trap they know of takes the place of opening, until your plan deals with it
+          rigged && !plan().some((s) => s.k === 'disarm' && s.d === d)
+            ? mine('disarm', 'Disarm', d)
+            : mine('open', 'Open quietly', d),
           mine('kick', 'Kick', d),
           door.charge || plan().some((s) => s.k === 'charge' && s.d === d)
             ? mine('blow', 'Detonate', d)
@@ -148,7 +152,9 @@ export function items(): Item[] {
         c('bangin', x),
         ...(arch ? [] : [c('listen', x), c('wedge', x, 'Close and wedge')]),
       ]
-    : (['stack', 'open', 'bang', 'kick', 'blow', 'camera', 'listen', 'draw', 'wedge'] as const).map((k) => c(k, x));
+    : (['stack', rigged ? 'disarm' : 'open', 'bang', 'kick', 'blow', 'camera', 'listen', 'draw', 'wedge'] as const).map(
+        (k) => c(k, x),
+      );
 }
 export function openMenu(m: Menu) {
   if (locked()) return;

@@ -249,7 +249,7 @@ interface Progress {
   on?: number;
   n0?: number;
 }
-export type DoorWork = 'camera' | 'listen' | 'knock' | 'open' | 'kick' | 'charge' | 'blow' | 'wedge';
+export type DoorWork = 'camera' | 'listen' | 'knock' | 'open' | 'disarm' | 'kick' | 'charge' | 'blow' | 'wedge';
 /** Something done to a person. auto = the officer decided it, nobody ordered it. */
 interface Handling {
   id: string;
@@ -281,6 +281,7 @@ export type StepKind = Step['k'];
 export type CommandKind =
   | 'stack'
   | 'open'
+  | 'disarm'
   | 'bang'
   | 'kick'
   | 'blow'
