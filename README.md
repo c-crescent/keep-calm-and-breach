@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.3 ([what's in it](CHANGELOG.md)). Seven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, and a bank with steel ones around the vault. Made for a desktop browser with a mouse and keyboard.
+Version 0.4 ([what's in it](CHANGELOG.md)). Seven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, and a bank with steel ones around the vault. Made for a desktop browser with a mouse and keyboard.
 
 ## Play
 

@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4 (25 December 2026)
+
+Missions now open one after another, and each one you complete gives your team something new to carry. Two more missions make seven. Saves from earlier versions still open.
+
+### Missions
+
+- **An apartment block.** Doors inside give at the first kick, but let every sound through. The corridor upstairs is barricaded, and the way round leads through the flats, by the holes between them.
+- **A bank.** Steel doors can't be kicked, rammed, listened at or looked under. Pick them, blow them, or release them all from the security room. This is the first map that goes down, and you can start in the robbers' tunnel.
+- **Mission select.** The game opens on a list of missions with your best grade and score on each. Completing one opens the next, at any grade.
+
+### Equipment
+
+- **Three item slots.** Each officer takes a weapon, light or heavy armour, and three items. Assault, Breacher and Scout are still there as ready-made picks.
+- **Seven new pieces,** one from each mission: door ram, pepper spray, taser, beanbag shotgun, door sensors, ballistic shield and tear gas.
+- **Light sticks.** Everyone has them from the start, without using a slot. Blue and Green mark each room they clear, and `T` drops one wherever you like. The Light stick button takes the place of Wait in the bar. Wait keeps its key, `W`.
+- **What is coming.** The equipment screen also shows 16 pieces planned for later versions, locked, with a line on what each will do.
+- **Door wedges** now come two to a slot for everyone.
+
+### Your team
+
+- **Names and looks.** Each officer has a name, uniform, headgear, hair, skin and face that you can change. The uniform colour shows on the map.
+- **Progress** is kept in your browser. Save it to a file to move it to another one.
+
+### Coming from an earlier version
+
+- Earlier versions did not record completed missions, so you start with the house. A won mission that is still in a save counts, and opens everything up to the one after it.
+- A mission already under way can be finished, even if it is locked now.
+
+### Not in it yet
+
+- An introduction for new players
+- Phones and tablets
+- Online co-op
+
 ## 0.3 (25 December 2026)
 
 The game gets its look and its sound: every place has its own light, big moments hit hard, and recordings and music replace the generated sounds. Two more missions make five. Saves from 0.1 and 0.2 still open.
