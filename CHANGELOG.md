@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.3 (25 December 2026)
+
+The game gets its look and its sound: every place has its own light, big moments hit hard, and recordings and music replace the generated sounds. Two more missions make five. Saves from 0.1 and 0.2 still open.
+
+### Missions
+
+- **A nightclub.** While the music plays, nobody hears footsteps, yours or theirs, and listening at doors is no use. Cut the music at the decks and everyone notices. From the gallery upstairs, people see and shoot down onto the dance floor, and can be seen and shot from below. There are seven hostages.
+- **A snowed-in mountain lodge.** Footsteps carry much further here, both ways, and upstairs is one long corridor. Crouching keeps you silent.
+
+### Light and impact
+
+- **Each place has its own light,** from the warm lamps of the house to the cold strip lights of the health centre. Walls and shut doors stop it, and officers carry torches.
+- **Big moments hit hard.** Breaches, kicks, flashbangs, traps and shots bring light, dust and shake, and doors swing open.
+- **Flashing and shaking can be turned off,** in the briefing and under `?`. They start off if your system asks for less motion.
+- **Less depends on colour.** Suspects are diamonds and hostages circles, a pointed gun gets a warning triangle, and planned walks end in the officer's label.
+
+### Sound and music
+
+- **Every sound is now a recording.** The sources are in `packages/game/public/audio/CREDITS.md`.
+- **Sound follows the building.** It comes through doorways, or muffled through walls, and fades with distance.
+- **Radio voices.** Officers and the control room click and murmur without words. The text carries what they say.
+- **Music.** A theme for the briefing and debrief, and a quiet layer during missions that rises only with danger your team can see. It has its own volume, under `?`.
+
+### Your team
+
+- **Objectives and modifiers over the map.** A panel at the top right shows what is left to do and what is special about the place. `O` folds it to one line.
+- **Disarm.** At a door you know is trapped, Disarm takes the place of Open quietly, and of Open and clear for Blue and Green. It takes three seconds and leaves the door shut.
+
+### Not in it yet
+
+- An introduction for new players
+- Phones and tablets
+- Unlocks, officer customisation and online co-op
+
 ## 0.2 (25 December 2026)
 
 Three missions instead of one, and the rest of the core rules: a mission clock, eyes outside, and suspects who set far more varied traps. Saves from 0.1 still open.
