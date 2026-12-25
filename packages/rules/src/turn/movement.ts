@@ -121,6 +121,8 @@ export function createMovement(w: World, ctx: Turn): Movement {
     }
     for (const d of S.doors)
       if ((d.seen !== d.open || d.thought) && (eyes[I(d)] || S.officers.some((o) => o.hp > 0 && near(o, d)))) {
+        // Someone the team did not see has been through here, or wants them to think so
+        if (d.thought && d.open && !preview) say('ajar', d, 'This door was shut before');
         d.seen = d.open;
         delete d.thought;
       }

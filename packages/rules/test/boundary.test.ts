@@ -66,7 +66,22 @@ test("nothing about unseen people or the host's own numbers is ever sent", () =>
         // The rules' numbers are the same for everyone, and the story is told once it is over
         text = JSON.stringify({ ...report, view: { ...report.view, rules: 0 } });
       if (after.over) break;
-      for (const word of ['seed', 'morale', 'nerve', 'rolls', 'ambush', 'lured', 'tgt', 'ms1', 'stats'])
+      for (const word of [
+        'seed',
+        'morale',
+        'nerve',
+        'rolls',
+        'ambush',
+        'lured',
+        'luredAt',
+        'lure',
+        'word',
+        'said',
+        'spotted',
+        'tgt',
+        'ms1',
+        'stats',
+      ])
         expect(text.includes(`"${word}"`), word).toBe(false);
       for (const p of [...after.suspects, ...after.civs])
         if (!after.known[p.id]) expect(text.includes(`"${p.id}"`), p.id + ' has not been seen').toBe(false);

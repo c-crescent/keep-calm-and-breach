@@ -1,12 +1,13 @@
 import * as Sound from './sound.ts';
+import * as Art from './art.ts';
 import { E } from './rules.ts';
 import { D } from './story.ts';
-import { COMMANDS, WEAPON, type Look, type Officer, type Pair, type Step } from '@kcb/rules';
+import { COMMANDS, WEAPON, callsign, type Look, type Officer, type Pair, type Step } from '@kcb/rules';
 import { $, esc } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
-import { flashesLeft, idle, isOn, markWaiting, myEnd, undoable } from './orders.ts';
+import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
 import { FLOORS, SCOPES, everyone, known, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
@@ -103,7 +104,7 @@ export function hint() {
       label(KEYS.undo) +
       ' to undo.'
     );
-  if (markWaiting() && !plan().some((s) => s.k === 'mark')) return 'Your team waits for your mark.';
+  if (markWaiting() && !markGiven()) return 'Your team waits for your mark, or for you to open their door.';
   const cmd = Object.values(ui.orders.cmd).find((c) => c.k === 'blow');
   if (cmd && E.SIDES[cmd.d!].some((p) => E.same(p, myEnd())))
     return 'Careful: you are standing in front of the charge.';
@@ -157,23 +158,22 @@ export function panels() {
     hurt = (l: Officer[]) =>
       l
         .filter((o) => o.hp > 0 && o.hp < o.max)
-        .map(
-          (o) => `${o.id === ui.view.player ? 'You are' : 'Officer ' + o.n + ' is'} wounded, ${o.hp} of ${o.max} left`,
-        )
+        .map((o) => `${o.id === ui.view.player ? 'You are' : callsign(o) + ' is'} wounded, ${o.hp} of ${o.max} left`)
         .join('. ');
   const card = (w: Group, name: string, l: Officer[], task: string) => {
     const up = l.filter((o) => o.hp > 0),
       h = hurt(l);
     return l.length
-      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" style="font-style:normal">${o.n}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
+      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
           up.length
             ? `<div class="togs">${(w === 'you'
                 ? [
                     ['quiet', 'Crouch', ui.orders.tog.you.quiet],
-                    ['stop', 'Stop on contact', ui.orders.officers[ui.view.player].stop],
+                    ['stop', 'Stop on contact', ui.orders.tog.you.stop],
                   ]
                 : [
                     ['quiet', 'Crouch', ui.orders.tog[w].quiet],
+                    ['stop', 'Stop on contact', ui.orders.tog[w].stop],
                     ['mark', 'On my mark', ui.orders.tog[w].mark],
                   ]
               )
@@ -193,7 +193,7 @@ export function panels() {
             (c.zone ? ': ' + c.zone.toLowerCase() : c.d !== undefined ? ': ' + E.DOORS[c.d].name.toLowerCase() : '')
         : men(el).some((o) => o.plan[0] && o.plan[0].k === 'hold' && o.plan[0].code === 'M')
           ? 'Ready, waiting for your mark'
-          : ui.view.task[el];
+          : (men(el).some((o) => o.halt) ? 'Stopped. Next: ' : '') + ui.view.task[el];
     },
     count = (f: number) => F.officers.filter((o) => o.f === f && o.hp > 0).length;
   $('crew').innerHTML =
@@ -241,7 +241,7 @@ export function panels() {
     same(Tg('quiet', 'Crouch', isOn('quiet'))) +
     same(B('undo', 'Undo', !undoable())) +
     slot(B('wait', 'Wait'), '') +
-    slot(Tg('stop', 'Stop on contact', ui.orders.officers[ui.view.player].stop ? 'yes' : ''), '');
+    same(Tg('stop', 'Stop on contact', isOn('stop')));
   const i = ui.view.officers.findIndex((o) => o.id === ui.view.player),
     segs: { a: string; s: number; e: number }[] = [];
   src.forEach((f, t) => {

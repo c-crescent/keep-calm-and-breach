@@ -18,7 +18,6 @@ import {
   markWaiting,
   myEnd,
   nextScope,
-  press,
   setScope,
   undo,
   whole,
@@ -125,10 +124,7 @@ export const DO: Record<KeyName, () => void> = {
     markWaiting() && !plan().some((s) => s.k === 'mark') ? add({ k: 'mark' }) : say('Nobody is waiting for your mark.'),
   quiet: () => flick('quiet'),
   onmark: () => (ui.scope === 'you' ? flick('mark', ['blue', 'green']) : flick('mark')),
-  stop: () =>
-    press(() => {
-      ui.orders.officers[ui.view.player].stop = !ui.orders.officers[ui.view.player].stop;
-    }),
+  stop: () => flick('stop'),
   follow: () => whole({ k: 'follow' }, 'The team falls in on you.'),
   hold: () => whole({ k: 'hold' }, 'The team holds here.'),
   undo,
@@ -175,7 +171,7 @@ document.addEventListener('click', (ev) => {
   if (d.mode) return flip(d.mode as Scope);
   if (d.tog) {
     const [w, a] = d.tog.split(':');
-    return a === 'stop' ? DO.stop() : flick(a as Toggle, [w as Group]);
+    return flick(a as Toggle, [w as Group]);
   }
   if (d.floor) {
     if (+d.floor !== ui.floor) DO.floor();

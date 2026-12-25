@@ -38,6 +38,8 @@ export const RULES = {
   shoutEvery: 13,
   holdPatience: 60,
   nerve: 62,
+  // Missed shots: how wide of the line they can still hit someone, in metres, and how often (percent)
+  stray: { wide: 1.1, chance: 30, wideHostage: 2.5, chanceHostage: 70 },
   noise: { walk: 4, shout: 10, kick: 18, flash: 22, shot: 24, blast: 30, pick: 1.5, force: 14 },
 };
 // hits: pistol hits to go down. dmg: how many pistol hits one shot counts as.

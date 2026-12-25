@@ -17,6 +17,7 @@ export function createOfficers(w: World, ctx: Turn): Officers {
     NEXT,
     P,
     SIDES,
+    TILES,
     ZD,
     ZT,
     at,
@@ -44,6 +45,20 @@ export function createOfficers(w: World, ctx: Turn): Officers {
   // ---- Officers
   const seenFlag = (s: Suspect): `ms${string}` => `m${s.id as `s${string}`}`;
   const wasChecked = (s: Suspect | Civilian) => sus(s) && !!s.checked;
+  // Stop on contact for a pair: one of them sees an armed suspect whom neither has seen since the turn before last
+  function pairContact(o: Officer, seen: Suspect[]) {
+    const spotted = (S.spotted ||= {});
+    let fresh = false;
+    for (const s of seen) {
+      if (handsUp(s)) continue;
+      const k = o.el + ':' + s.id;
+      if (S.turn - (spotted[k] ?? -9) > 1) fresh = true;
+      spotted[k] = S.turn;
+    }
+    if (!fresh || !o.stop || o.halt) return;
+    for (const q of S.officers) if (q.el === o.el && q.id !== S.player && q.hp > 0) q.halt = true;
+    say('stop', o, name(o) + ' stops: contact');
+  }
   const codeReady = (c: string, base = 0) =>
     c === 'M'
       ? S.marks > base
@@ -372,9 +387,10 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         live = seen
           .filter((s) => !handsUp(s))
           .sort((a, b) => +danger(b) - +danger(a) || dist(o, a) - dist(o, b) || a.n - b.n);
+      if (o.id !== S.player) pairContact(o, seen);
       if (seen.some((s) => !o[seenFlag(s)])) {
         for (const s of seen) o[seenFlag(s)] = 1;
-        if (o.stop && !o.halt) {
+        if (o.stop && !o.halt && o.id === S.player) {
           o.halt = true;
           say('stop', o, name(o) + ' stops: contact');
         }
@@ -424,6 +440,12 @@ export function createOfficers(w: World, ctx: Turn): Officers {
       }
     }
     if (o.halt && !o.mv) {
+      // A teammate who stops in a doorway would block it, so they step off, back towards their partner
+      if (o.id !== S.player && o.plan.length && CHOKE[I(o)] === 2) {
+        const mate =
+          S.officers.find((q) => q !== o && q.el === o.el && q.hp > 0) || S.officers.find((q) => q.id === S.player)!;
+        if (stepClear(o, zone(mate), wants)) return;
+      }
       o.act = 'stopped';
       return;
     }
@@ -477,6 +499,11 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         return;
       }
       if (st.k === 'hold') {
+        // Their door was opened, which releases them alone. The mark itself releases everyone.
+        if (st.go) {
+          next();
+          continue;
+        }
         st.w = (st.w || 0) + 1;
         if (codeReady(st.code, st.base) || (st.code !== 'M' && st.w > R.holdPatience)) {
           S.fire = S.fire || {};
@@ -624,6 +651,18 @@ export function createOfficers(w: World, ctx: Turn): Officers {
           if ((st.t2 = (st.t2 || 0) + 1) > 30) {
             say('cant', o, (far ? 'Too far to throw' : 'No clear line for') + ' the flashbang, keeping it');
             next();
+          } else if (!far && st.t2 > 2 && o.id !== S.player) {
+            // Someone may be standing where they meant to throw from. Take the nearest place that does have a line.
+            const F = field(S, o, 'o'),
+              spot = TILES.filter(
+                (t) =>
+                  F.D[I(t)] <= 20 &&
+                  zone(t) === zone(o) &&
+                  dist(t, st.to) <= R.throwMax &&
+                  clearLine(S, t, st.to) &&
+                  !whoAt(t, o),
+              ).sort((a, b) => F.D[I(a)] - F.D[I(b)])[0];
+            if (spot) walkTo(o, spot, false, wants);
           }
           return;
         }
@@ -810,10 +849,15 @@ export function createOfficers(w: World, ctx: Turn): Officers {
                   l = ZT[zone(s)!] ? ZT[zone(s)!].filter((t) => dist(t, s) < 1.6) : [at(s)];
                 S.heard.push({ ...l[((j * l.length) / 100) | 0], calm: s.mode === 'calm' });
                 if (sus(s) && s.ambush === st.d) {
+                  const inside = SIDES[st.d][1 - sideOf(S, o, st.d)],
+                    beside = los(SIDES[st.d][1 - SIDES[st.d].indexOf(inside)], s) < 0;
                   say(
                     'scout',
-                    SIDES[st.d][1 - sideOf(S, o, st.d)],
-                    (s.lured ? 'That shout came from' : 'Slow breathing') + ' right beside the door',
+                    inside,
+                    beside
+                      ? (s.luredAt && S.turn - s.luredAt < 4 ? 'That came from' : 'Slow breathing') +
+                          ' right beside the door'
+                      : 'A gun is cocked, facing the door',
                     true,
                     o,
                   );

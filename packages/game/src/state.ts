@@ -18,8 +18,8 @@ import {
 export type Scope = 'you' | 'team' | Pair;
 /** Someone who can have standing switches: you or one pair. */
 export type Group = 'you' | Pair;
-export type Toggle = 'quiet' | 'mark';
-export type Toggles = Record<Group, { quiet: boolean; mark?: boolean }>;
+export type Toggle = 'quiet' | 'mark' | 'stop';
+export type Toggles = Record<Group, { quiet: boolean; mark?: boolean; stop: boolean }>;
 /** The orders being drawn up this turn. */
 export interface Draft extends Orders {
   tog: Toggles;

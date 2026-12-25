@@ -2,8 +2,17 @@ import { expect, test } from 'vitest';
 import { E, orders, play } from '../tools/play.ts';
 import { calm, put } from './scene.ts';
 
-test('threats, lures, panic, help from hostages and the radio all happen', () => {
-  const count: Record<string, number> = { threat: 0, lure: 0, panic: 0, comply: 0, radio: 0, info: 0, move: 0 };
+test('threats, voices, doors left ajar, panic, help from hostages and the radio all happen', () => {
+  const count: Record<string, number> = {
+    threat: 0,
+    call: 0,
+    ajar: 0,
+    panic: 0,
+    comply: 0,
+    radio: 0,
+    info: 0,
+    move: 0,
+  };
   for (let seed = 0; seed < 30; seed++)
     play(seed, 'open', 'justified', 60, (r) => {
       for (const e of r.log) if (e.type in count) count[e.type]++;

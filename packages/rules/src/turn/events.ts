@@ -55,7 +55,8 @@ export function createEvents(w: World, ctx: Turn): Events {
     const list = S.suspects
       .filter((s) => !out(s) && !s.stun && !s.leader && ['calm', 'wary'].includes(s.mode) && F.D[I(s)] / 5 < 16)
       .sort((a, b) => F.D[I(a)] - F.D[I(b)] || a.n - b.n);
-    let taken = false;
+    let taken = false,
+      answered = false;
     for (const s of list) {
       s.think = 0;
       s.from = at(o);
@@ -68,6 +69,10 @@ export function createEvents(w: World, ctx: Turn): Events {
       } else if (s.mode === 'calm' && roll(S, s.id, 'ignore') >= k) {
         s.mode = 'wary';
         s.think = 6;
+        if (!answered && !squadSees(S, s) && roll(S, s.id, 'reply') < 50) {
+          answered = true;
+          ctx.call(s, s, 'reply');
+        }
         say('alert', s, name(s) + ' hears the knock and does not trust it', squadSees(S, s));
       }
     }
@@ -97,6 +102,16 @@ export function createEvents(w: World, ctx: Turn): Events {
       off(by) || squadSees(S, D),
       by,
     );
+    // Opening a door yourself is the mark for everyone waiting for it at that door
+    if (by.id !== S.player) return;
+    let went = false;
+    for (const o of S.officers)
+      for (const s of o.plan)
+        if (o.hp > 0 && s.k === 'hold' && s.code === 'M' && s.d === D.id && !s.go) {
+          s.go = 1;
+          went = true;
+        }
+    if (went) say('mark', by, 'Go, go, go!');
   }
   function flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string) {
     if (g) S.bangs[g] = 1;
@@ -208,18 +223,23 @@ export function createEvents(w: World, ctx: Turn): Events {
       const dx = b.x - a.x,
         dy = b.y - a.y,
         len = hyp(dx, dy) || 1;
-      const risk = people().find(
-        (e) =>
-          e !== a &&
-          e !== b &&
-          e.hp > 0 &&
-          e.f === b.f &&
-          (e.x - a.x) * dx + (e.y - a.y) * dy > len * 1.5 &&
-          Math.abs((e.x - a.x) * dy - (e.y - a.y) * dx) / len < 1.1 &&
-          dist(a, e) < d + 6 &&
-          clearLine(S, a, e),
-      );
-      if (risk && roll(S, a.id, 'stray') < 30) {
+      // How far someone is from the line of fire. An officer's miss strays further when hostages are about.
+      const wideOf = (e: Person) => Math.abs((e.x - a.x) * dy - (e.y - a.y) * dx) / len,
+        loose = (e: Person) => mine && civ(e);
+      const risk = people()
+        .filter(
+          (e) =>
+            e !== a &&
+            e !== b &&
+            e.hp > 0 &&
+            e.f === b.f &&
+            (e.x - a.x) * dx + (e.y - a.y) * dy > len * 1.5 &&
+            wideOf(e) < (loose(e) ? R.stray.wideHostage : R.stray.wide) &&
+            dist(a, e) < d + 6 &&
+            clearLine(S, a, e),
+        )
+        .sort((e, q) => wideOf(e) - wideOf(q))[0];
+      if (risk && roll(S, a.id, 'stray') < (loose(risk) ? R.stray.chanceHostage : R.stray.chance)) {
         say('stray', risk, 'Stray shot from ' + name(a) + ' hits ' + name(risk));
         if (sus(risk)) risk.lastBad = !danger(risk);
         hits.push([risk, w.dmg(dist(a, risk)), a]);

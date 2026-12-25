@@ -488,7 +488,16 @@ const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];
   return rect(x, 7, l, t, '#08090a', 1);
 };
-export function officer(o: OfficerFrame, el: Unit, n: number, weapon: WeaponId, ring: string | false) {
+/** A five-pointed star, r across: your own officer. */
+const STAR = (r: number, fill: string) =>
+  `<path fill="${fill}" d="${Array.from({ length: 10 }, (_, i) => {
+    const a = (i * Math.PI) / 5 - Math.PI / 2,
+      q = i % 2 ? r * 0.45 : r;
+    return (i ? 'L' : 'M') + (Math.cos(a) * q).toFixed(1) + ' ' + (Math.sin(a) * q).toFixed(1);
+  }).join('')}z"/>`;
+export const starBadge = () =>
+  `<svg viewBox="-12 -12 24 24" width="20" height="20" aria-label="You">${STAR(11, '#0c0d0f')}</svg>`;
+export function officer(o: OfficerFrame, el: Unit, mark: string, weapon: WeaponId, ring: string | false) {
   if (o.hp <= 0)
     return (
       `<g opacity=".8"><ellipse rx="21" ry="11" fill="#24272c"/>${circ(-6, 0, 12, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${path('M-10 -4l8 8M-2 -4l-8 8', el === 'lead' ? '#101215' : '#fff', 2.5)}</g>` +
@@ -500,7 +509,9 @@ export function officer(o: OfficerFrame, el: Unit, n: number, weapon: WeaponId, 
       : '') +
     `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="#24272c"/>${rect(-13, -9, 8, 18, '#15171a', 3)}</g>` +
     circ(0, 0, 14, COL[el], 'stroke="#0c0d0f" stroke-width="2"') +
-    `<text y="6" text-anchor="middle" font-size="18" font-weight="800" fill="${el === 'lead' ? '#101215' : '#fff'}">${n}</text>` +
+    (el === 'lead'
+      ? STAR(11, '#101215')
+      : `<text y="5" text-anchor="middle" font-size="15" font-weight="800" letter-spacing="-.5" fill="#fff">${mark}</text>`) +
     (o.hp < o.max ? circ(15, -15, 6, '#ff5b45', 'stroke="#0c0d0f" stroke-width="2"') : '') +
     (o.stun ? text(-24, 'stunned') : '')
   );

@@ -3,7 +3,7 @@ import type { State } from '../src/types.ts';
 import { E, play, type Way } from '../tools/play.ts';
 
 const WAYS: Way[] = ['open', 'bang', 'kick', 'blow'],
-  over: (State['over'] | 'cut short')[] = [];
+  over: (State['over'] | 'team lost' | 'cut short')[] = [];
 
 for (const [i, way] of WAYS.entries())
   test(`30 whole missions, those entered with ${way}: nobody stuck, overlapping or shot without cause`, () => {
@@ -21,7 +21,7 @@ for (const [i, way] of WAYS.entries())
         ).toEqual([]);
         expect(state.stats.bad, at).toBe(0);
         expect(
-          log.filter((e) => e.type === 'stray' && /from Officer/.test(e.text!)),
+          log.filter((e) => e.type === 'stray' && /from (Officer|The lead officer)/.test(e.text!)),
           at,
         ).toEqual([]);
         for (const f of frames)
@@ -30,10 +30,13 @@ for (const [i, way] of WAYS.entries())
             if (waiting[o.id] >= 60) throw Error(`${at}: ${o.id} waits at ${[o.f, o.x, o.y]}`);
           }
       });
-      over.push(S.over || 'cut short');
+      // The plain player's own officer never moves, so once the other four are down nothing more can happen
+      const alone = S.officers.every((o) => o.hp <= 0 || o.id === S.player);
+      over.push(S.over || (alone ? 'team lost' : 'cut short'));
     }
   });
 test('nearly all of those missions came to an end', () => {
   expect(over).toHaveLength(30);
-  expect(over.filter((o) => o === 'cut short').length).toBeLessThan(3);
+  expect(over.filter((o) => o === 'cut short').length).toBeLessThan(2);
+  expect(over.filter((o) => o === 'won').length).toBeGreaterThan(24);
 });

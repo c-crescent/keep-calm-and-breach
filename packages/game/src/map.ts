@@ -1,4 +1,4 @@
-import type { Frame, PersonFrame, Pose, Tile } from '@kcb/rules';
+import { callsign, type Frame, type PersonFrame, type Pose, type Tile } from '@kcb/rules';
 import * as Art from './art.ts';
 import { E, M } from './rules.ts';
 import { D } from './story.ts';
@@ -173,7 +173,7 @@ export function people(F: Frame, G: Frame, t: number) {
     unit(
       o.id,
       [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player].join(),
-      Art.officer(o, o.id === ui.view.player ? 'lead' : s.el, s.n, s.weapon, o.hp > 0 && ring),
+      Art.officer(o, o.id === ui.view.player ? 'lead' : s.el, callsign(s), s.weapon, o.hp > 0 && ring),
       x,
       y,
       a,
@@ -311,6 +311,7 @@ export const CAP: Record<string, string> = {
   force: 'Forcing the door',
   stray: 'Stray shot',
   watch: 'Seen from outside',
+  ajar: 'Was shut before',
 };
 export function fx(F: Frame) {
   let g = '';

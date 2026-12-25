@@ -5,7 +5,7 @@ import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
 import { $ } from './dom.ts';
 import { fit, resetMap, reveal } from './map.ts';
-import { OFF, freshOrders } from './orders.ts';
+import { freshOrders, oldSwitches } from './orders.ts';
 import { refresh } from './refresh.ts';
 import { clear, me, show, ui, type Note, type Scope, type Toggles } from './state.ts';
 
@@ -41,7 +41,7 @@ export async function load(slot: Slot) {
   ui.scope = d.scope || 'you';
   ui.seenRooms = d.seenRooms || [];
   ui.floor = d.floor || 0;
-  ui.orders = { cmd: {}, officers: {}, tog: d.tog || OFF() };
+  ui.orders = { cmd: {}, officers: {}, tog: oldSwitches(d.tog) };
   if (d.orders && (d.turn === undefined || d.turn === ui.view.turn)) Object.assign(ui.orders, d.orders);
   else freshOrders();
   openGame();

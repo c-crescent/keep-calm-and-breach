@@ -157,7 +157,13 @@ export interface Suspect extends Body {
   checked?: number;
   challenged?: number;
   ambush?: number | null;
+  /** How many baits this suspect has laid, and on which turn the last one was. */
   lured?: number;
+  luredAt?: number;
+  /** Called out that they give up, and whether they mean it. */
+  word?: 'true' | 'false';
+  /** The door they are about to leave ajar. */
+  ajar?: number | null;
   drawn?: number;
   held?: string | null;
   watch?: Tile;
@@ -176,6 +182,7 @@ export interface Civilian extends Body {
   goal: Tile | null;
   unseen: number;
   comply?: number;
+  cried?: number;
   jump?: number;
   work?: number;
 }
@@ -252,7 +259,8 @@ export type StepOf =
   | ({ k: 'secure' } & Handling)
   | { k: 'cover'; id: string; quiet?: boolean }
   | { k: DoorWork; d: number }
-  | { k: 'hold'; code: string; base?: number }
+  /** code M waits for the player's mark. d = the door it is for, go = that door was opened, which counts as the mark. */
+  | { k: 'hold'; code: string; base?: number; d?: number; go?: number }
   | { k: 'until'; n: number; d?: number; bang?: string; gone?: number }
   | { k: 'guard'; post?: number }
   | { k: 'sweep'; g: string; quiet?: boolean; to?: number; off?: number; alone?: number; jam?: number };
@@ -360,6 +368,10 @@ export interface State {
   marks: number;
   bangs: Record<string, number>;
   sweeps: Record<string, Sweep>;
+  /** When each pair last saw each armed suspect, for Stop on contact: 'blue:s1' and the turn. */
+  spotted?: Record<string, number>;
+  /** Lines already heard this mission, so that they don't repeat. */
+  said?: string[];
   quiet: number;
   knocks: number;
   cmdN: number;

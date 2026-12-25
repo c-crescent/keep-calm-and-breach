@@ -1,4 +1,4 @@
-import { out, secured } from '../people.ts';
+import { callsign, out, secured } from '../people.ts';
 import type { Hit, Orders, Shot, State, TurnResult, Want } from '../types.ts';
 import type { Commands } from '../commands.ts';
 import type { World } from '../world.ts';
@@ -57,7 +57,10 @@ export function createTurns(w: World, commands: Commands) {
     }
 
     if (!preview) {
-      for (const c of S.civs) c.jump = 0;
+      for (const c of S.civs) {
+        c.jump = 0;
+        ctx.cry(c);
+      }
       for (const s of S.suspects) if (!out(s) && !s.stun && (s.mode === 'calm' || s.mode === 'wary')) ctx.intend(s);
     }
     ctx.snap();
@@ -103,7 +106,7 @@ export function createTurns(w: World, commands: Commands) {
         nx.el = 'lead';
         nx.plan = [];
         nx.look = null;
-        say('takeover', nx, 'You are down. You now lead as officer ' + nx.n);
+        say('takeover', nx, 'You are down. You now lead as officer ' + callsign(nx));
       }
       S.quiet = log.some(
         (e) => e.seen && ['shot', 'up', 'aim', 'cuff', 'spot', 'alert', 'threat', 'dither'].includes(e.type),

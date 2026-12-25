@@ -1167,8 +1167,11 @@ output {
   text-overflow: ellipsis;
 }
 .togs {
-  display: flex;
-  gap: 16px;
+  display: grid;
+  /* the same columns on every card */
+  grid-template-columns: 95px max-content;
+  justify-items: start;
+  column-gap: 16px;
   margin: 1px 0 2px;
 }
 .tg {

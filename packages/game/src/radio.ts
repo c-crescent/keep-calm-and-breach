@@ -5,7 +5,13 @@ import { esc } from './dom.ts';
 import { off, ui, type Note } from './state.ts';
 
 // ---- Radio. Reports are worded the way the team would say them.
-export const CALL: Record<string, string> = { o1: 'You', o2: 'Blue 2', o3: 'Blue 3', o4: 'Green 4', o5: 'Green 5' };
+export const CALL: Record<string, string> = {
+  o1: 'You',
+  o2: 'Blue One',
+  o3: 'Blue Two',
+  o4: 'Green One',
+  o5: 'Green Two',
+};
 export const who = (id: string | undefined | null) =>
   !id ? null : id === ui.view.player ? 'You' : CALL[id] === 'You' ? 'Lead' : CALL[id];
 export const sus = (id: string | undefined) => (id === 's1' ? 'the leader' : 'a suspect');
@@ -98,14 +104,21 @@ export function report(e: GameEvent): Said | null {
       return say(e.text + '.', o || near);
     case 'force':
       return { from: 'Control', v: 'v-sus', text: 'Someone is forcing a wedged door.' };
-    case 'lure':
-      return { from: 'Voice', v: 'v-sus', text: e.text! };
     case 'watch': {
       const [name, seen] = e.text!.split(': ');
       return { from: name, v: /hostage/.test(seen) ? 'v-hos' : 'v-sus', text: cap(seen) + '.' };
     }
     case 'clock':
       return { from: 'Control', v: 'v-sus', text: e.text!.replace('the wounded hostage', D.wounded!) + '.' };
+    case 'call':
+    case 'lure': // in saves from 0.1
+      return {
+        from: e.text![0] === '"' ? 'Voice' : 'Sound',
+        v: 'v-sus',
+        text: e.text! + (e.text![0] === '"' ? '' : '.'),
+      };
+    case 'ajar':
+      return say('This door was shut before. Someone has been here.');
     case 'blast':
       return { from: 'Control', v: 'v-sus', text: 'Trap! That door was rigged.' };
     case 'takeover':
@@ -128,7 +141,7 @@ export function report(e: GameEvent): Said | null {
               (/not a threat/.test(e.text!) ? ' Suspect was not a threat.' : ''),
             e.who,
           )
-        : them('Shooting at ' + (who(e.at) || 'a hostage').toLowerCase() + '!');
+        : them('Shooting at ' + (who(e.at) || 'a hostage').replace('You', 'you') + '!');
     case 'move':
       return them('Moving, ' + r + '.');
     case 'aside':

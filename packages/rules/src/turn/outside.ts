@@ -10,7 +10,7 @@ const WARNINGS: Record<number, string> = { 24: 'Two minutes', 12: 'One minute', 
 
 export function createOutside(w: World, ctx: Turn) {
   const { CHOKE, I, WATCH, ZT, dist, eyesOn, field, watcherOf, zone } = w,
-    { S, place, say } = ctx,
+    { S, call, place, say } = ctx,
     wounded = S.civs.find((c) => c.wounded);
 
   /** A wounded hostage calls for help when officers are near. A suspect with bait in mind may use the same words. */
@@ -20,8 +20,7 @@ export function createOutside(w: World, ctx: Turn) {
     if (!S.officers.some((o) => able(o) && F.D[I(o)] / 5 < 10) || roll(S, wounded.id, 'call') >= WOUND.callOut) return;
     const spots = ZT[zone(wounded)!].filter((t) => !CHOKE[I(t)] && dist(t, wounded) < 2.5),
       p = spots[((roll(S, wounded.id, 'where') * spots.length) / 100) | 0] || wounded;
-    S.heard.push({ f: p.f, x: p.x, y: p.y, lure: 1 });
-    say('lure', { f: p.f, x: p.x, y: p.y }, '"Help! I\'m hurt!"');
+    call(wounded, p, 'cry');
   }
   /** Watchers name each person once for every room they see them in, unless an officer sees them too. */
   function report() {
