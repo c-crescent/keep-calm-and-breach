@@ -1,0 +1,143 @@
+/* What this screen is showing right now, and small questions about it.
+   ui.view is all the screen knows about the mission. The host decides what is in it. */
+import type { KeyName } from './keys.ts';
+import {
+  believedState,
+  type Frame,
+  type GameEvent,
+  type Officer,
+  type Orders,
+  type Pair,
+  type State,
+  type Step,
+  type TeamView,
+  type Tile,
+} from '@kcb/rules';
+
+/** Who the next order is for. */
+export type Scope = 'you' | 'team' | Pair;
+/** Someone who can have standing switches: you or one pair. */
+export type Group = 'you' | Pair;
+export type Toggle = 'quiet' | 'mark';
+export type Toggles = Record<Group, { quiet: boolean; mark?: boolean }>;
+/** The orders being drawn up this turn. */
+export interface Draft extends Orders {
+  tog: Toggles;
+}
+/** One line of the radio log. v is the colour of the speaker. */
+export interface Note {
+  turn: number;
+  t: number;
+  from: string;
+  text: string;
+  v: string;
+}
+export type Menu = { to: Tile } & (
+  { kind: 'door'; d: number } | { kind: 'tile' } | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
+);
+export interface Playing {
+  frames: Frame[];
+  i: number;
+  turn: number;
+  done: (() => void) | null;
+  /** The held breath before anything moves. */
+  hush: boolean;
+  last: number;
+  said: Note[];
+  zones: (string | null)[];
+  f?: number;
+  replay?: boolean;
+}
+export type Bubble = Omit<GameEvent, 'at'> & { at: number; cap?: string | null; lift: number };
+export type Aim = Extract<Step, { k: 'flash' }>;
+
+interface Ui {
+  view: TeamView;
+  /** The world as the team believes it to be, for the rules' planning functions. */
+  world: State;
+  orders: Draft;
+  /** Orders are with the host and the answer is not back yet. */
+  waiting: boolean;
+  canReplay: boolean;
+  /** Frames of the last turn, for a replay, and which turn that was. */
+  frames: Frame[] | null;
+  lastTurn: number;
+  pv: { state: State; frames: Frame[]; log: GameEvent[] };
+  /** Flashbangs that each officer is going to throw. */
+  aimed: Record<string, Aim[]>;
+  log: GameEvent[];
+  notes: Note[];
+  scope: Scope;
+  hist: string[];
+  menu: Menu | null;
+  tool: 'face' | 'flash' | null;
+  scrub: number;
+  playing: Playing | null;
+  floor: number;
+  bubbles: Bubble[];
+  hot: number[];
+  panel: 'log' | 'keys' | null;
+  seenRooms: string[];
+  asking: KeyName | null;
+}
+// view, world, orders and pv are filled in when a mission opens. Nothing reads them before that.
+export const ui = {
+  waiting: false,
+  canReplay: false,
+  frames: null,
+  lastTurn: 0,
+  aimed: {},
+  log: [],
+  notes: [],
+  scope: 'you',
+  hist: [],
+  menu: null,
+  tool: null,
+  scrub: 0,
+  playing: null,
+  floor: 0,
+  bubbles: [],
+  hot: [0, 0],
+  panel: null,
+  seenRooms: [],
+  asking: null,
+} as unknown as Ui;
+
+export const locked = () => !!ui.playing || ui.waiting || !!ui.view.over;
+export const off = (id: string): Officer | undefined => ui.view.officers.find((o) => o.id === id);
+export const me = (): Officer => off(ui.view.player)!;
+export const plan = (): Step[] => ui.orders.officers[ui.view.player].plan!;
+export const men = (el: Pair) => ui.view.officers.filter((o) => o.el === el && o.hp > 0);
+export const els = (): Pair[] => (ui.scope === 'team' ? ['blue', 'green'] : ui.scope === 'you' ? [] : [ui.scope]);
+export const team = () => els().flatMap(men);
+export function show(v: TeamView) {
+  ui.view = v;
+  ui.world = believedState(v);
+}
+export function clear() {
+  ui.menu = ui.tool = ui.playing = ui.frames = null;
+  ui.waiting = false;
+  ui.scrub = 0;
+  ui.bubbles = [];
+  ui.hist = [];
+}
+export const known = (id: string) => {
+  const k = ui.view.known[id];
+  return k && !k.gone ? k : null;
+};
+// Everyone the team knows of, suspects first
+export const everyone = (kind = '') =>
+  Object.keys(ui.view.known)
+    .filter((id) => id.startsWith(kind) && known(id))
+    .sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : +a.slice(1) - +b.slice(1)));
+export const SCOPES: [Scope, string][] = [
+  ['you', 'You'],
+  ['team', 'Team'],
+  ['blue', 'Blue'],
+  ['green', 'Green'],
+];
+export const FLOORS = ['Ground', 'Upstairs'];
+export const scopesUp = (): Scope[] =>
+  SCOPES.map(([q]) => q).filter(
+    (q) => q === 'you' || (q === 'team' ? (['blue', 'green'] as const) : [q]).flatMap(men).length,
+  );

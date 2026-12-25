@@ -1,0 +1,238 @@
+import * as Sound from './sound.ts';
+import { E, M } from './rules.ts';
+import { COMMANDS, type CommandKind, type Command, type DoorWork, type Officer, type Tile } from '@kcb/rules';
+import { C } from './art.ts';
+import { $, esc } from './dom.ts';
+import { DO } from './input.ts';
+import { screen, view } from './map.ts';
+import { add, command, doorStep, flip, low, myEnd, the } from './orders.ts';
+import { say } from './panels.ts';
+import { cap } from './radio.ts';
+import { refresh } from './refresh.ts';
+import { els, everyone, known, locked, me, plan, team, ui, type Menu } from './state.ts';
+
+export const otherEnd = (p: Tile): Tile | undefined =>
+  M.STAIRS.filter((s) => s.x.includes(p.x) && (p.f ? s.high : s.low).includes(p.y)).map((s) => ({
+    f: 1 - p.f,
+    x: p.x,
+    y: p.f ? s.low[0] : s.high.at(-1)!,
+  }))[0];
+/** One line of a menu: its name, what it does, and why it can't be done (or nothing). */
+type Item = [label: string, act: () => void, no?: string | null];
+export function items(): Item[] {
+  const menu = ui.menu!,
+    { kind, to } = menu,
+    you = ui.scope === 'you',
+    T = you ? [me()] : team(),
+    can = (k: CommandKind | DoorWork, label: string, f: () => void, dd?: number): Item => [
+      label,
+      f,
+      E.cannot(ui.world, T, k, dd),
+    ],
+    c = (k: CommandKind, x: Omit<Command, 'k'> = {}, label?: string) =>
+      can(k, label || COMMANDS[k], () => command({ k, ...x }), x.d),
+    mine = (k: DoorWork, label: string, d: number) => can(k, label, () => doorStep(k, d), d);
+  if (kind === 'officer') {
+    const agg = T.every((o) => ui.orders.officers[o.id].mode === 'aggressive'),
+      m: Item = [agg ? 'Switch to justified' : 'Switch to aggressive', () => flip(ui.scope)];
+    return you
+      ? [
+          [
+            'Look at a spot',
+            () => {
+              ui.menu = null;
+              DO.face();
+            },
+          ],
+          can('flash', 'Throw a flashbang', () => {
+            ui.menu = null;
+            DO.flash();
+          }),
+          ['Wait 1 second', () => DO.wait()],
+          m,
+        ]
+      : [c('follow'), c('hold'), m];
+  }
+  if (kind === 'suspect') {
+    const { id } = menu,
+      l = known(id)?.look ?? '',
+      body = ['down', 'checked'].includes(l),
+      k = body ? ('check' as const) : ('arrest' as const),
+      w = body ? 'Check and secure' : ['up', 'fake', 'stunned'].includes(l) ? 'Arrest' : 'Challenge and arrest';
+    return you
+      ? [
+          [w, () => add({ k, id })],
+          ['Look at', () => add({ k: 'face', to })],
+          ...(body ? [] : [can('flash', 'Flashbang here', () => add({ k: 'flash', to }))]),
+        ]
+      : [c(k, { id }, w), c('look', { to }), ...(body ? [] : [c('flash', { to })])];
+  }
+  if (kind === 'hostage') {
+    const { id } = menu;
+    return you
+      ? [
+          ['Secure hostage', () => add({ k: 'secure', id })],
+          ['Look at', () => add({ k: 'face', to })],
+        ]
+      : [c('secure', { id }, 'Secure hostage'), c('look', { to })];
+  }
+  if (kind === 'tile') {
+    const z = E.zone(to),
+      up = otherEnd(to),
+      l: Item[] = you
+        ? [
+            ['Walk here', () => add({ k: 'move', to, quiet: low() })],
+            ['Look at', () => add({ k: 'face', to })],
+            can('flash', 'Flashbang here', () => add({ k: 'flash', to })),
+          ]
+        : [c('move', { to })];
+    if (!you) {
+      if (z && z !== 'Outside') l.push(c('sweep', { zone: z }, 'Clear ' + the(z)));
+      if (up)
+        l.push(c('sweep', { zone: E.zone(up)! }, (up.f ? 'Go up, clear ' : 'Go down, clear ') + the(E.zone(up)!)));
+      l.push(c('look', { to }), c('flash', { to }));
+    }
+    return l;
+  }
+  const { d } = menu as Extract<Menu, { kind: 'door' }>,
+    door = ui.view.doors[d],
+    arch = door.arch,
+    open = door.seen;
+  if (you) {
+    const i = E.sideOf(ui.world, myEnd(), d),
+      thru: Item = ['Walk through', () => add({ k: 'move', to: E.SIDES[d][1 - i], quiet: low() })];
+    return open
+      ? [
+          thru,
+          ...(arch
+            ? []
+            : [
+                mine('listen', 'Listen', d),
+                mine('knock', 'Knock to draw them out', d),
+                mine('wedge', 'Close and wedge', d),
+              ]),
+        ]
+      : [
+          mine('camera', 'Camera under the door', d),
+          mine('listen', 'Listen', d),
+          mine('knock', 'Knock to draw them out', d),
+          mine('open', 'Open quietly', d),
+          mine('kick', 'Kick', d),
+          door.charge || plan().some((s) => s.k === 'charge' && s.d === d)
+            ? mine('blow', 'Detonate', d)
+            : can('blow', 'Set charge', () => doorStep('charge', d), d),
+          mine('wedge', 'Wedge shut', d),
+        ];
+  }
+  const x = { d };
+  return open
+    ? [
+        c('stack', x),
+        c('clear', x),
+        c('bangin', x),
+        ...(arch ? [] : [c('listen', x), c('wedge', x, 'Close and wedge')]),
+      ]
+    : (['stack', 'open', 'bang', 'kick', 'blow', 'camera', 'listen', 'draw', 'wedge'] as const).map((k) => c(k, x));
+}
+export function openMenu(m: Menu) {
+  if (locked()) return;
+  ui.menu = m;
+  ui.tool = null;
+  ui.scrub = 0;
+  ui.floor = m.to.f;
+  Sound.play('tick', { dry: true });
+  refresh();
+}
+export function drawMenu() {
+  const el = $('menu');
+  el.hidden = !ui.menu;
+  const menu = ui.menu;
+  if (!menu) return;
+  type Line = { l: string; no?: string | null; i: number | 'x' };
+  const l = items().map((q, i): Line => ({ l: q[0], no: q[2], i })),
+    cur = ui.scope !== 'you' && ui.orders.cmd[els()[0]],
+    n = l.length,
+    half = Math.ceil((n + 1) / 2),
+    wasFocus = el.contains(document.activeElement),
+    arc = (i: number) => Math.round(30 * (Math.abs(i - (half - 1) / 2) / Math.max(1, (half - 1) / 2)) ** 1.6);
+  const isCur = (q: Line) =>
+      cur && menu.kind === 'door' && cur.d === menu.d && [cur.k, cur.also].some((k) => k && COMMANDS[k] === q.l),
+    b = (q: Line, i: number) =>
+      `<button role="menuitem" class="item ${q.i === 'x' ? 'esc' : ''} ${isCur(q) ? 'cur' : ''}" data-item="${q.i}" ${q.no ? 'disabled' : ''} style="SIDE:${arc(i)}px;animation-delay:${i * 18}ms"><kbd>${q.i === 'x' ? 'Esc' : q.i + 1}</kbd><span>${esc(q.l)}</span>${q.no ? `<small>${esc(q.no)}</small>` : ''}</button>`,
+    all: Line[] = [...l, { l: 'Cancel', i: 'x' }];
+  const name = {
+    door: menu.kind === 'door' && E.DOORS[menu.d].name,
+    tile: E.zone(menu.to),
+    suspect: 'Suspect',
+    hostage: 'Hostage',
+    officer: ui.scope === 'you' ? 'You' : cap(ui.scope),
+  }[menu.kind];
+  el.innerHTML = `<div class="cap">${esc(cap(ui.scope))}: ${esc(name || 'Doorway')}</div><div class="l">${all.slice(0, half).map(b).join('').replaceAll('SIDE', 'margin-right')}</div><div class="r">${all.slice(half).map(b).join('').replaceAll('SIDE', 'margin-left')}</div>`;
+  const s = $('stage').getBoundingClientRect(),
+    p = screen(menu.to.x + 0.5, menu.to.y + 0.5),
+    k = view.k * C,
+    w = el.offsetWidth,
+    h = el.offsetHeight,
+    lw = (el.children[1] as HTMLElement).offsetWidth;
+  let top = p.y - k * 0.75 - h;
+  if (top < 34) top = p.y + k * 0.75 + 30;
+  if (top + h > s.height - 4) top = Math.max(34, s.height - h - 4);
+  let left = p.x - lw;
+  if (top < p.y && top + h > p.y) left = p.x + k + w < s.width ? p.x + k : p.x - k - w; // no room above or below: open beside it
+  el.style.left = Math.max(4, Math.min(s.width - w - 4, left)) + 'px';
+  el.style.top = top + 'px';
+  if (wasFocus) el.querySelector('button')!.focus();
+}
+// ---- Input
+export function target() {
+  const a = me(),
+    l = everyone()
+      .filter(
+        (id) =>
+          !['cuffed', 'checked', 'secured'].includes(known(id)!.look) && !(id[0] === 'c' && known(id)!.look === 'down'),
+      )
+      .sort((x, y) => (x[0] < y[0] ? 6 : x[0] > y[0] ? -6 : 0) + E.dist(known(x)!, a) - E.dist(known(y)!, a));
+  return l[0] && menuFor(l[0]);
+}
+export const menuFor = (id: string): Menu => {
+  const p = known(id)!;
+  return { kind: id[0] === 'c' ? 'hostage' : 'suspect', id, to: { f: p.f, x: p.x, y: p.y } };
+};
+export const personAt = (to: Tile) =>
+  everyone().find((id) => E.same(known(id)!, to) && !['cuffed', 'checked', 'secured'].includes(known(id)!.look));
+export function doorMenu(d: number) {
+  const D0 = E.DOORS[d],
+    to = { f: D0.f, x: D0.x, y: D0.y };
+  if (ui.view.doors[d].seen) {
+    const p = personAt(to);
+    if (p) return openMenu(menuFor(p));
+    const o = ui.view.officers.find((o) => o.hp > 0 && E.same(o, to));
+    if (o) return officerMenu(o);
+  }
+  openMenu({ kind: 'door', d, to });
+}
+export function officerMenu(o: Officer) {
+  ui.scope = o.el === 'lead' || o.id === ui.view.player ? 'you' : o.el;
+  openMenu({ kind: 'officer', id: o.id, to: { f: o.f, x: o.x, y: o.y } });
+}
+// The nearest door first; pressing the key again moves on to the next one
+export function nextDoor() {
+  const from = ui.scope === 'you' ? myEnd() : team()[0] || me(),
+    l = E.DOORS.filter((d) => d.f === from.f)
+      .map((d) => [E.far(ui.world, from, d), d.id])
+      .sort((a, b) => a[0] - b[0])
+      .map((x) => x[1]),
+    i = ui.menu && ui.menu.kind === 'door' ? l.indexOf(ui.menu.d) : -1;
+  const d = l[(i + 1) % l.length];
+  openMenu({ kind: 'door', d, to: { f: E.DOORS[d].f, x: E.DOORS[d].x, y: E.DOORS[d].y } });
+}
+export function choose(i: number | 'x') {
+  if (i === 'x') {
+    ui.menu = null;
+    return refresh();
+  }
+  const q = ui.menu && items()[i];
+  if (!q) return;
+  if (q[2]) return say(q[2] + '.');
+  q[1]();
+}

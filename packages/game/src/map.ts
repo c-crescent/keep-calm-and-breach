@@ -1,0 +1,308 @@
+import type { Frame, PersonFrame, Pose, Tile } from '@kcb/rules';
+import * as Art from './art.ts';
+import { E, M } from './rules.ts';
+import { C } from './art.ts';
+import { $, esc } from './dom.ts';
+import { drawMenu } from './menu.ts';
+import { plan, ui, type Scope } from './state.ts';
+
+// ---- The map. Layers are built once; people glide between the engine's tenths of a second.
+// One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
+export const SEL: Record<Scope, string> = { you: '#f5f5f2', team: '#ffe03a', blue: '#6ba1ff', green: '#35c79a' };
+export const base = [Art.floor(0), Art.floor(1)];
+export let view = { k: 1, x: 0, y: 0 };
+$('map').innerHTML =
+  Art.DEFS +
+  '<g id="scene"><g id="L-floor"></g><g id="L-light"></g><path id="L-fog" fill="url(#hat)" opacity=".87"/><g id="L-wall"></g><g id="L-door"></g><g id="L-names"></g><g id="L-paths"></g><g id="L-people"></g><g id="L-fx"></g></g>';
+export const L = Object.fromEntries(
+  ['floor', 'light', 'fog', 'wall', 'door', 'names', 'paths', 'people', 'fx'].map((k) => [k, $('L-' + k)]),
+);
+export let drawn = -1;
+/** Someone drawn on the map. key says what they look like, so they are only redrawn when that changes. */
+interface Unit {
+  g: SVGGElement;
+  key?: string;
+  turn: Element[];
+  live: boolean;
+}
+export const units: Record<string, Unit> = {};
+export const screen = (x: number, y: number) => ({ x: view.x + x * C * view.k, y: view.y + y * C * view.k });
+export function fit() {
+  const b = $('stage').getBoundingClientRect(),
+    W = M.W * C,
+    H = M.H * C,
+    pad = 0;
+  if (!b.width) return;
+  view.k = Math.min(b.width / (W - pad * 2), b.height / (H - pad * 2));
+  view.x = (b.width - W * view.k) / 2;
+  view.y = (b.height - H * view.k) / 2;
+  $('scene').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  $('rain').width = b.width;
+  $('rain').height = b.height;
+  if (ui.menu) drawMenu();
+}
+export function resetMap() {
+  drawn = -1;
+  for (const id in units) {
+    units[id].g.remove();
+    delete units[id];
+  }
+}
+export function drawFloor() {
+  if (drawn === ui.floor) return;
+  drawn = ui.floor;
+  L.floor.innerHTML = (ui.floor ? '' : Art.rect(-2000, -2000, 5000, 5000, '#15191c')) + base[ui.floor].floor;
+  L.wall.innerHTML = base[ui.floor].wall;
+  L.names.innerHTML = Object.entries(Art.LABEL)
+    .filter(
+      ([z]) => E.ZT[z][0].f === ui.floor || E.ZT[z].some((p) => p.f === ui.floor && M.cell(p.f, p.x, p.y) !== '/'),
+    )
+    .map(
+      ([z, [x, y]]) =>
+        `<text data-z="${z}" x="${x * C}" y="${y * C}" text-anchor="middle" font-size="16" font-weight="600">${z}</text>`,
+    )
+    .join('');
+  for (const id in units) {
+    units[id].g.remove();
+    delete units[id];
+  }
+}
+export const mid = (p: Tile) => [p.x * C + 20, p.y * C + 20];
+export const tilesOf = M.FURNITURE.flatMap((o) =>
+  Array.from({ length: o.w * o.h }, (_, i) => ({ f: o.f, x: o.x + (i % o.w), y: o.y + ((i / o.w) | 0) })),
+).concat(E.TILES);
+export function unit(id: string, key: string, html: string, x: number, y: number, a: number, op = 1) {
+  let u = units[id];
+  if (!u) {
+    u = units[id] = { g: document.createElementNS('http://www.w3.org/2000/svg', 'g'), turn: [], live: true };
+    L.people.append(u.g);
+  }
+  if (u.key !== key) {
+    u.key = key;
+    u.g.innerHTML = html;
+    u.turn = [...u.g.querySelectorAll('.turn')];
+  }
+  u.g.setAttribute('transform', `translate(${x * C + 20},${y * C + 20})`);
+  u.g.setAttribute('opacity', String(op));
+  u.turn.forEach((t) => t.setAttribute('transform', `rotate(${a})`));
+  u.live = true;
+}
+export const angle = (p: Pose) => (Math.atan2(p.fy, p.fx) * 180) / Math.PI;
+export const blend = (a: number, b: number, t: number) => {
+  let d = ((b - a + 540) % 360) - 180;
+  return a + d * t;
+};
+export function people(F: Frame, G: Frame, t: number) {
+  // F now, G a tenth of a second later, t how far between
+  for (const id in units) units[id].live = false;
+  const mix = (p: Pose, q: Pose | undefined) =>
+    q && q.f === p.f
+      ? [p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t, blend(angle(p), angle(q), t)]
+      : [p.x, p.y, angle(p)];
+  const place = (list: PersonFrame[], next: PersonFrame[]) =>
+    list.forEach((s) => {
+      const p = s.vis ? s : s.last;
+      if (!p || p.f !== ui.floor) return;
+      const old = !s.vis && !['down', 'cuffed', 'checked', 'secured'].includes(p.look),
+        l = s.vis ? s.look : p.look,
+        [x, y, a] = s.vis
+          ? mix(
+              s,
+              next.find((q) => q.id === s.id),
+            )
+          : [p.x, p.y, 90];
+      unit(s.id, l + old, Art.person(l, old, s.weapon || ui.view.known[s.id]?.weapon || 'pistol'), x, y, a);
+    });
+  place(F.civs, G.civs);
+  place(F.suspects, G.suspects);
+  F.officers.forEach((o, i) => {
+    if (o.f !== ui.floor) return;
+    const s = ui.view.officers[i],
+      [x, y, a] = mix(o, G.officers[i]),
+      ring =
+        !ui.playing &&
+        (ui.scope === 'you'
+          ? o.id === ui.view.player
+          : o.id !== ui.view.player && (ui.scope === 'team' || s.el === ui.scope)) &&
+        SEL[ui.scope];
+    unit(
+      o.id,
+      [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player].join(),
+      Art.officer(o, o.id === ui.view.player ? 'lead' : s.el, s.n, s.weapon, o.hp > 0 && ring),
+      x,
+      y,
+      a,
+      !ui.playing && ui.scrub ? 0.85 : 1,
+    );
+  });
+  for (const id in units)
+    if (!units[id].live) {
+      units[id].g.remove();
+      delete units[id];
+    }
+}
+export function draw() {
+  const F = ui.playing ? ui.playing.frames[ui.playing.i] : ui.pv.frames[Math.min(ui.scrub, ui.pv.frames.length - 1)],
+    G = ui.playing ? ui.playing.frames[Math.min(ui.playing.i + 1, ui.playing.frames.length - 1)] : F;
+  drawFloor();
+  let fog = '';
+  for (const p of tilesOf)
+    if (p.f === ui.floor && !F.vis[E.I(p)])
+      fog += `M${p.x * C - 0.3} ${p.y * C - 0.3}h${C + 0.6}v${C + 0.6}h-${C + 0.6}z`;
+  if (!ui.floor) fog += outsideFog();
+  L.fog.setAttribute('d', fog);
+  L.light.innerHTML =
+    F.officers
+      .filter((o) => o.f === ui.floor && o.hp > 0)
+      .map((o) => {
+        const [x, y] = mid(o);
+        return `<circle cx="${x + Math.sign(o.fx) * 50}" cy="${y + Math.sign(o.fy) * 50}" r="190" fill="url(#torch)"/>`;
+      })
+      .join('') +
+    (ui.floor
+      ? ''
+      : '<g class="lr"><circle cx="330" cy="810" r="420" fill="url(#redg)"/></g><g class="lb"><circle cx="790" cy="810" r="420" fill="url(#blueg)"/></g>');
+  L.door.innerHTML =
+    E.DOORS.filter((d) => d.f === ui.floor)
+      .map((d) => Art.door(d, F.doors[d.id], ui.menu?.kind === 'door' && ui.menu.d === d.id && SEL[ui.scope]))
+      .join('') +
+    (ui.menu && ui.menu.kind !== 'door' && ui.menu.to.f === ui.floor ? Art.target(ui.menu.to, SEL[ui.scope]) : '');
+  L.names.querySelectorAll('text').forEach((t) => {
+    const z = t.dataset.z!,
+      lit = E.ZT[z].filter((p) => F.vis[E.I(p)]).length > E.ZT[z].length * 0.4;
+    t.setAttribute('fill', lit ? '#3b3a37' : '#8d939c');
+    t.setAttribute('stroke', lit ? '#ddd6c8' : 'none');
+    t.setAttribute('stroke-width', '5');
+    t.setAttribute('paint-order', 'stroke');
+    t.setAttribute('opacity', ui.menu ? '0.3' : '1');
+  });
+  L.floor.querySelectorAll<SVGElement>('[data-z]').forEach((g) => {
+    const z = g.dataset.z!;
+    g.style.opacity = ui.seenRooms.includes(z) || E.ZT[z].some((p) => F.vis[E.I(p)]) ? '1' : '0';
+  });
+  L.paths.innerHTML = ui.playing ? '' : paths();
+  people(F, G, 0);
+  fx(F);
+  clock();
+}
+// Outdoors, tiles beyond the ring of garden stay dark too
+export const outsideFog = () => {
+  const W = M.W * C,
+    H = M.H * C;
+  return `M-2000 -2000h5000v2000h-5000zM-2000 ${H}h5000v2000h-5000zM-2000 0h2000v${H}h-2000zM${W} 0h2000v${H}h-2000z`;
+};
+export function paths() {
+  let g = '';
+  const cv = { lead: '#fff', blue: '#4c8dff', green: '#1fae83' };
+  for (const o of ui.view.officers) {
+    if (o.hp <= 0) continue;
+    const i = o.n - 1,
+      mine = o.id === ui.view.player,
+      on = mine ? ui.scope === 'you' : ui.scope === 'team' || ui.scope === o.el,
+      c = cv[mine ? 'lead' : o.el];
+    let run: string[] = [],
+      d = '';
+    const cut = () => {
+      if (run.length > 1) d += 'M' + run.join('L');
+      run = [];
+    };
+    for (const f of ui.pv.frames) {
+      const p = f.officers[i];
+      if (p.f === ui.floor) {
+        const q = mid(p).map(Math.round).join(' ');
+        if (run.at(-1) !== q) run.push(q);
+      } else cut();
+    }
+    cut();
+    if (d)
+      g += `<g fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="${on ? 1 : 0.55}"><path d="${d}" stroke="#0c0d0f" stroke-width="9" opacity=".55"/><path d="${d}" stroke="${c}" stroke-width="5"/></g>`;
+    const last = ui.pv.state.officers[i];
+    let at: Tile = last.mv || last;
+    let rest = '';
+    for (const s of ui.pv.state.officers[i].plan)
+      if (s.k === 'move') {
+        let q: Tile = at;
+        for (const p of E.path(ui.world, at, s.to) || []) {
+          if (q.f === ui.floor && p.f === ui.floor) rest += `M${mid(q).join(' ')}L${mid(p).join(' ')}`;
+          q = p;
+        }
+        at = s.to;
+      }
+    if (rest)
+      g += `<path d="${rest}" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity="${on ? 0.9 : 0.4}"/>`;
+    for (const s of mine ? plan() : ui.aimed[o.id] || []) {
+      if (s.k === 'flash' && s.to.f === ui.floor) {
+        const [x, y] = mid(s.to);
+        g += `<circle cx="${x}" cy="${y}" r="${3.6 * C}" fill="#fff" opacity=".1"/><circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0c0d0f" stroke-width="2"/>`;
+      }
+      if (mine && s.k === 'face' && s.to.f === ui.floor) {
+        const [x, y] = mid(s.to);
+        g += `<path d="M${x - 11} ${y}q11 -12 22 0q-11 12 -22 0z" fill="#fff" stroke="#0c0d0f" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="#0c0d0f"/>`;
+      }
+    }
+  }
+  return g;
+}
+export const CAP: Record<string, string> = {
+  mark: 'Go, go, go!',
+  clear: 'Clear!',
+  shout: 'Police!',
+  knock: 'Knock, knock',
+  stop: 'Contact!',
+  meet: 'Contact!',
+  blast: 'Trap!',
+  cuff: 'In custody',
+  safe: 'Safe',
+  up: 'Hands up',
+  aim: 'Aiming!',
+  threat: 'Hostage!',
+  dither: 'Hesitates',
+  panic: 'Panics',
+  force: 'Forcing the door',
+  stray: 'Stray shot',
+};
+export function fx(F: Frame) {
+  let g = '';
+  for (const h of [...F.heard, ...(ui.playing || ui.scrub ? [] : ui.view.heard)])
+    if (h.f === ui.floor)
+      g +=
+        Art.ring(h) +
+        (h.told
+          ? `<text x="${h.x * C + 20}" y="${h.y * C - 12}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="#0c0d0f" stroke-width="4" paint-order="stroke">reported</text>`
+          : '');
+  if (ui.playing)
+    for (const b of ui.bubbles) {
+      const age = ui.playing.i - b.at,
+        [x, y] = mid(b);
+      if (b.f !== ui.floor) continue;
+      if (b.type === 'shot') {
+        if (age < 2) {
+          const a = Math.atan2(b.ty! - b.y, b.tx! - b.x);
+          g += `<line x1="${x + Math.cos(a) * 26}" y1="${y + Math.sin(a) * 26}" x2="${b.tx! * C + 20}" y2="${b.ty! * C + 20}" stroke="${b.off ? '#fff' : '#ff8a6b'}" stroke-width="${b.hit ? 4 : 2}" opacity="${1 - age * 0.5}"/><circle cx="${x + Math.cos(a) * 32}" cy="${y + Math.sin(a) * 32}" r="${age ? 9 : 17}" fill="#ffe9a8"/>${age ? '' : `<circle cx="${x}" cy="${y}" r="150" fill="url(#lampg)"/>`}`;
+        }
+        continue;
+      }
+      if (['flash', 'blast'].includes(b.type) && age < 6)
+        g += `<circle cx="${x}" cy="${y}" r="${(3.6 + age * 0.3) * C}" fill="#fff" opacity="${0.95 - age * 0.16}"/>`;
+      if (b.type === 'steps' && age < 7)
+        g += `<circle cx="${x}" cy="${y}" r="${6 + age * 3}" fill="none" stroke="#fff" stroke-width="2" opacity="${0.8 - age * 0.11}"/>`;
+      if (b.cap && age < 13)
+        g += `<text x="${Math.max(80, Math.min(M.W * C - 80, x))}" y="${Math.max(48, y - 28 - b.lift * 19)}" text-anchor="middle" font-size="17" font-weight="800" fill="${b.type === 'threat' || b.type === 'aim' ? '#ff8d7c' : '#fff'}" stroke="#0c0d0f" stroke-width="5" paint-order="stroke">${esc(b.cap)}</text>`;
+    }
+  for (const f of F.fly)
+    if (f.f === ui.floor || f.of === ui.floor) {
+      const t = f.t / 10;
+      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="#d6d8dc" stroke="#0c0d0f" stroke-width="2"/>`;
+    }
+  L.fx.innerHTML = g;
+}
+export function clock() {
+  const t = ui.playing ? ui.playing.i : ui.scrub;
+  $('clock').textContent = (t / 10).toFixed(1) + ' s';
+  $('scrub').value = String(t);
+  const i = document.querySelector<HTMLElement>('#track i');
+  if (i) i.style.left = (100 * t) / ui.view.rules.turnTicks + '%';
+}
+new ResizeObserver(() => {
+  if (!$('game').hidden) fit();
+}).observe($('stage'));

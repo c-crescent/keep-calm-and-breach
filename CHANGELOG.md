@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+The game plays and looks the same as 0.1, on new foundations. Saves from 0.1 still open.
+
+- The rules and the screen are now separate packages, written in TypeScript. The screen sends orders and gets back only what the team can see.
+- Orders are checked before they are carried out.
+- Fixed: the dotted line for a long walk, and the order in which D picks doors, could give away a door that a suspect had opened out of sight. The same went for a charge, wedge or lock on that door.
+- Running the game from its files now takes `npm install` and `npm run dev`.
+
 ## 0.1 (25 December 2026)
 
 The first playable version: one complete mission in a two-storey house, from briefing to score.
@@ -21,4 +30,4 @@ The first playable version: one complete mission in a two-storey house, from bri
 - Snipers, outside cameras and a mission clock
 - Unlocks, officer customisation and online co-op
 
-The rain recording is credited in `game/audio/CREDITS.md`.
+The rain recording is credited in `packages/game/public/audio/CREDITS.md`.

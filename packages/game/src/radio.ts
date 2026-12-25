@@ -1,0 +1,145 @@
+import type { GameEvent, Tile } from '@kcb/rules';
+import { E } from './rules.ts';
+import { D } from './story.ts';
+import { esc } from './dom.ts';
+import { off, ui, type Note } from './state.ts';
+
+// ---- Radio. Reports are worded the way the team would say them.
+export const CALL: Record<string, string> = { o1: 'You', o2: 'Blue 2', o3: 'Blue 3', o4: 'Green 4', o5: 'Green 5' };
+export const who = (id: string | undefined | null) =>
+  !id ? null : id === ui.view.player ? 'You' : CALL[id] === 'You' ? 'Lead' : CALL[id];
+export const sus = (id: string | undefined) => (id === 's1' ? 'the leader' : 'a suspect');
+export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const roomOf = (e: Tile) => {
+  const z = E.zone(e);
+  return z ? z.toLowerCase() : 'doorway';
+};
+type Said = Omit<Note, 'turn' | 't'>;
+export function report(e: GameEvent): Said | null {
+  const o = e.who && e.who[0] === 'o' ? e.who : null,
+    near = o || ui.view.officers.filter((q) => q.hp > 0).sort((a, b) => E.dist(a, e) - E.dist(b, e))[0]?.id,
+    r = roomOf(e),
+    v = (id: string | undefined | null) =>
+      !id || id === ui.view.player ? '' : off(id)?.el === 'blue' ? 'v-blue' : off(id)?.el === 'green' ? 'v-green' : '';
+  const say = (t: string, id: string | undefined | null = near) => ({ from: who(id) || 'Control', v: v(id), text: t }),
+    them = (t: string, h?: boolean) => ({
+      from: h ? 'Hostage' : e.who === 's1' ? 'Leader' : 'Suspect',
+      v: h ? 'v-hos' : 'v-sus',
+      text: t,
+    });
+  switch (e.type) {
+    case 'shout':
+      return say(/down/.test(e.text!) ? '"Police! Get down!"' : '"Police! Drop the weapon!"', o);
+    case 'mark':
+      return say('Go, go, go!', o);
+    case 'clear':
+      return say(e.text + '.', o);
+    case 'stop':
+      return say('Contact. Holding.', o);
+    case 'knock':
+      return say('Knocking.', o);
+    case 'spot':
+      return them('Suspect has seen us, ' + r + '.');
+    case 'meet':
+      return say('Contact, right in front of me!');
+    case 'aim':
+      return them(/faking/.test(e.text!) ? "It's a trick. He's drawing!" : 'Taking aim, ' + r + '.');
+    case 'threat':
+      return them('Gun on a hostage, ' + r + '!');
+    case 'dither':
+      return them('Hesitating. Still armed.');
+    case 'up':
+      return them(
+        /hidden/.test(e.text!)
+          ? 'Second gun dropped. It was a trick.'
+          : /lets/.test(e.text!)
+            ? 'Lets the hostage go. Surrendering.'
+            : 'Hands up, ' + r + '.',
+      );
+    case 'cuff':
+      return say(/checked/.test(e.text!) ? 'Checked. No threat.' : 'One in custody, ' + r + '.');
+    case 'safe':
+      return say('Hostage is safe with us, ' + r + '.');
+    case 'info':
+      return them(e.text!, true);
+    case 'comply':
+      return them('Down on the floor, staying put.', true);
+    case 'refuse':
+      return them('Too scared to move.', true);
+    case 'panic':
+      return them(/stops/.test(e.text!) ? 'Stopped running.' : 'Running, ' + r + '!', true);
+    case 'hit':
+      return o
+        ? /is down/.test(e.text!)
+          ? {
+              from: 'Control',
+              v: 'v-sus',
+              text: 'Officer down! ' + who(o) + (o === ui.view.player ? ' are' : ' is') + ' down, ' + r + '.',
+            }
+          : say("I'm hit. Still up.", o)
+        : e.who && e.who[0] === 'c'
+          ? them(/killed/.test(e.text!) ? 'A hostage has been killed.' : 'A hostage is wounded!', true)
+          : them(/down/.test(e.text!) ? cap(sus(e.who)) + ' is down, ' + r + '.' : 'Hit, still moving.');
+    case 'stray':
+      return { from: 'Control', v: 'v-sus', text: e.text + '.' };
+    case 'stun':
+      return say("Can't see! Flash got me.", o);
+    case 'door':
+      return e.who && e.who[0] !== 'o'
+        ? { from: 'Control', v: 'v-sus', text: 'A door just opened.' }
+        : /picking/i.test(e.text!)
+          ? say('Locked. Picking it.', o)
+          : say(e.text + '.', o || near);
+    case 'scout':
+      return say(e.text + '.', o || near);
+    case 'force':
+      return { from: 'Control', v: 'v-sus', text: 'Someone is forcing a wedged door.' };
+    case 'lure':
+      return { from: 'Voice', v: 'v-sus', text: e.text! };
+    case 'blast':
+      return { from: 'Control', v: 'v-sus', text: 'Trap! That door was rigged.' };
+    case 'takeover':
+      return { from: 'Control', v: '', text: e.text! };
+    case 'radio':
+      return { from: 'Control', v: '', text: e.text!.replace('Radio: s', 'S') + '.' };
+    case 'lost':
+      return say("Nobody here. They've moved.", o);
+    case 'cant':
+      return say(e.text!.replace(/^\w+ can't do that: /, "Can't do that: ") + '.', o);
+    case 'alert':
+      return them(cap(e.text!.replace(/^(The leader|Suspect \w) /, '')) + '.');
+    case 'flash':
+      return say(/Breach/.test(e.text!) ? 'Breaching!' : 'Flashbang out!');
+    case 'shot':
+      return e.off
+        ? say(
+            'Shots fired' +
+              (e.hit ? ', target hit.' : ', missed.') +
+              (/not a threat/.test(e.text!) ? ' Suspect was not a threat.' : ''),
+            e.who,
+          )
+        : them('Shooting at ' + (who(e.at) || 'a hostage').toLowerCase() + '!');
+    case 'move':
+      return them('Moving, ' + r + '.');
+    case 'aside':
+      return null;
+  }
+  return { from: 'Control', v: '', text: e.text! };
+}
+export const secs = (e: { turn: number; t: number }) => {
+  const t = D.clock[0] * 3600 + D.clock[1] * 60 + (e.turn - 1) * 5 + Math.floor(e.t / 10),
+    p = (n: number) => String(n).padStart(2, '0');
+  return p((t / 3600) | 0) + ':' + p(((t / 60) | 0) % 60) + ':' + p(t % 60);
+};
+export const lines = (): Note[] =>
+  [
+    ...ui.notes,
+    ...ui.log
+      .filter((e) => e.seen)
+      .flatMap((e) => {
+        const r = report(e);
+        return r ? [{ ...r, turn: e.turn, t: e.t }] : [];
+      }),
+  ].sort((a, b) => b.turn - a.turn || b.t - a.t);
+export const li = (l: Note) =>
+  `<li class="${l.v || ''}"><time>${secs(l)}</time><b>${esc(l.from)}</b> ${esc(l.text)}</li>`;

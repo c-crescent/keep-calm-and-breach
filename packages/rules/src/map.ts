@@ -1,0 +1,214 @@
+/* Works out the grid, sight lines and steps of a map. No game rules or people here. */
+import type { DoorInfo, Furniture, MapData, Pose, Stairs, Tile } from './types.ts';
+
+export type GameMap = ReturnType<typeof createMap>;
+type OpenTest = (door: DoorInfo) => boolean;
+
+export function createMap(data: MapData) {
+  const { id, W, H, FOOT, ROOMS, STAIRS, SPAWNS } = data;
+  const DOORS: DoorInfo[] = data.DOORS.map(([f, x, y, name, kind], id) => ({ id, f, x, y, name, kind }));
+  const FURNITURE: Furniture[] = data.FURNITURE.map(([f, kind, x, y, w, h]) => ({
+    f,
+    kind,
+    x,
+    y,
+    w,
+    h,
+    hard: data.HARD.includes(kind),
+  }));
+
+  // ---- Tiles: '#' wall, '.' floor, ',' outside, 'D' door, 'A' arch, '/' stairs, 'o' open stairwell, 's' light cover, 'c' strong cover
+  const grid: string[][][] = [0, 1].map((f) =>
+    Array.from({ length: H }, (_, y) =>
+      Array.from({ length: W }, (_, x) =>
+        x >= FOOT.x && x < FOOT.x + FOOT.w && y >= FOOT.y && y < FOOT.y + FOOT.h ? '#' : f ? ' ' : ',',
+      ),
+    ),
+  );
+  const roomOf: Record<string, string> = {};
+  const fill = (f: number, x: number, y: number, w: number, h: number, c: string) => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) grid[f][j][i] = c;
+  };
+  for (const [f, name, x, y, w, h] of ROOMS) {
+    fill(f, x, y, w, h, '.');
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) roomOf[f + ',' + i + ',' + j] = name;
+  }
+  for (const o of FURNITURE) fill(o.f, o.x, o.y, o.w, o.h, o.hard ? 'c' : 's');
+  for (const d of DOORS) grid[d.f][d.y][d.x] = d.kind === 'arch' ? 'A' : 'D';
+  for (const s of STAIRS)
+    for (const x of s.x) {
+      for (const y of s.low) {
+        grid[0][y][x] = '/';
+        grid[1][y][x] = 'o';
+      }
+      for (const y of s.high) grid[1][y][x] = '/';
+    }
+  const cell = (f: number, x: number, y: number) => (grid[f] && grid[f][y] && grid[f][y][x]) || ' ';
+  const wall = (f: number, x: number, y: number) => '# '.includes(cell(f, x, y));
+  const solid = (f: number, x: number, y: number) => '# osc'.includes(cell(f, x, y));
+  const doorAt = (f: number, x: number, y: number) => DOORS.find((d) => d.f === f && d.x === x && d.y === y);
+  const room = (p: Tile): string | null =>
+    roomOf[p.f + ',' + p.x + ',' + p.y] ||
+    (cell(p.f, p.x, p.y) === ',' ? 'Outside' : cell(p.f, p.x, p.y) === '/' ? 'Stairs' : null);
+
+  // ---- Sight. open(door) says whether a door is open. Returns the tiles crossed, or null. Symmetric.
+  const upstairs = (s: Stairs, y: number) => (s.up < 0 ? y <= s.high[0] : y >= s.high[0]); // which side of the change of floor a row is on
+  function trace(
+    a: Tile,
+    b: Tile,
+    floorAt: (y: number) => number,
+    cross: ((px: number, py: number, x: number, y: number) => boolean) | null,
+    open: OpenTest,
+  ) {
+    const stop = (x: number, y: number) => {
+      const f = floorAt(y);
+      if (wall(f, x, y)) return true;
+      const d = cell(f, x, y) === 'D' && doorAt(f, x, y);
+      return !!d && !open(d);
+    };
+    const nx = Math.abs(b.x - a.x),
+      ny = Math.abs(b.y - a.y),
+      sx = Math.sign(b.x - a.x),
+      sy = Math.sign(b.y - a.y);
+    let x = a.x,
+      y = a.y,
+      ix = 0,
+      iy = 0;
+    const out: Tile[] = [];
+    while (ix < nx || iy < ny) {
+      const c = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx,
+        px = x,
+        py = y;
+      if (c === 0) {
+        if (stop(x + sx, y) && stop(x, y + sy)) return null;
+        x += sx;
+        y += sy;
+        ix++;
+        iy++;
+      } else if (c < 0) {
+        x += sx;
+        ix++;
+      } else {
+        y += sy;
+        iy++;
+      }
+      if (cross && !cross(px, py, x, y)) return null;
+      if ((ix < nx || iy < ny) && stop(x, y)) return null;
+      out.push({ f: floorAt(y), x, y });
+    }
+    return out;
+  }
+  function sight(a: Tile, b: Tile, open: OpenTest) {
+    if (a.f === b.f) return trace(a, b, () => a.f, null, open);
+    const lo = a.f ? b : a,
+      hi = a.f ? a : b;
+    for (const s of STAIRS) {
+      // between floors only along a flight: the line must change floor on its steps
+      if (upstairs(s, lo.y) || !upstairs(s, hi.y)) continue;
+      const line = trace(
+        a,
+        b,
+        (y) => +upstairs(s, y),
+        (px, py, x, y) => upstairs(s, py) === upstairs(s, y) || (s.x.includes(px) && s.x.includes(x)),
+        open,
+      );
+      if (line) return line;
+    }
+    return null;
+  }
+  // 120 degrees ahead, plus the tiles beside you. Looking along a flight works the same way, as the grids line up.
+  function inCone(e: Pose, p: Tile) {
+    const dx = p.x - e.x,
+      dy = p.y - e.y;
+    if (dx * dx + dy * dy <= 2) return true;
+    const dot = dx * e.fx + dy * e.fy;
+    return dot > 0 && 4 * dot * dot >= (dx * dx + dy * dy) * (e.fx * e.fx + e.fy * e.fy);
+  }
+
+  // ---- Steps you can take from a tile: [tile, diagonal?]
+  function steps(p: Tile) {
+    const out: [to: Tile, diagonal: boolean][] = [];
+    for (const [dx, dy] of [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+    ]) {
+      const x = p.x + dx,
+        y = p.y + dy;
+      if (!dx) {
+        const s = STAIRS.find(
+          (s) => s.x.includes(x) && (p.f ? p.y === s.high[0] && dy === -s.up : p.y === s.low.at(-1) && dy === s.up),
+        );
+        if (s) {
+          out.push([{ f: 1 - p.f, x, y }, false]);
+          continue;
+        }
+      }
+      if (solid(p.f, x, y)) continue;
+      if (dx && dy && (solid(p.f, x, p.y) || solid(p.f, p.x, y))) continue;
+      out.push([{ f: p.f, x, y }, !!(dx && dy)]);
+    }
+    return out;
+  }
+  const each = (f: (p: Tile) => void) => {
+    for (let k = 0; k < 2; k++)
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!solid(k, x, y)) f({ f: k, x, y });
+  };
+  // Which way a door runs, and the tile either side of it
+  function sides(d: Tile) {
+    const v = wall(d.f, d.x - 1, d.y) && wall(d.f, d.x + 1, d.y);
+    return v
+      ? [
+          { f: d.f, x: d.x, y: d.y - 1 },
+          { f: d.f, x: d.x, y: d.y + 1 },
+        ]
+      : [
+          { f: d.f, x: d.x - 1, y: d.y },
+          { f: d.f, x: d.x + 1, y: d.y },
+        ];
+  }
+  // Tiles within 3 m past a door that you cannot see from the tile before it: where an ambush waits
+  function blind(d: Tile, from: Tile, open: OpenTest = () => true) {
+    const to = sides(d).find((s) => s.x !== from.x || s.y !== from.y)!,
+      r = room(to),
+      out: Tile[] = [];
+    each((p) => {
+      if (
+        p.f === d.f &&
+        room(p) === r &&
+        Math.sqrt((p.x - d.x) ** 2 + (p.y - d.y) ** 2) <= 3.2 &&
+        !sight(from, p, open)
+      )
+        out.push(p);
+    });
+    return out;
+  }
+  return {
+    id,
+    W,
+    H,
+    FOOT,
+    ROOMS,
+    DOORS,
+    STAIRS,
+    FURNITURE,
+    SPAWNS,
+    grid,
+    cell,
+    wall,
+    solid,
+    doorAt,
+    room,
+    sight,
+    inCone,
+    steps,
+    each,
+    sides,
+    blind,
+  };
+}

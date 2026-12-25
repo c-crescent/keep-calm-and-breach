@@ -1,0 +1,37 @@
+/* The screen. It turns clicks and keys into orders, asks Engine for the result and plays it back. */
+/** Elements of index.html that are more than a plain HTMLElement. */
+interface Special {
+  go: HTMLButtonElement;
+  replay: HTMLButtonElement;
+  scrub: HTMLInputElement;
+  rain: HTMLCanvasElement;
+}
+/** An element of index.html, by its id. */
+export const $ = <I extends string>(id: I) =>
+  document.getElementById(id) as unknown as I extends keyof Special ? Special[I] : HTMLElement;
+/** The button that was clicked, if it was one. */
+export const button = (ev: Event) => (ev.target as Element).closest('button');
+export const TITLE = 'Keep Calm and Breach';
+export const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const esc = (s: unknown) =>
+  String(s).replace(
+    /[&<>"]/g,
+    (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]!,
+  );
+export const store = {
+  get(k: string) {
+    try {
+      return JSON.parse(localStorage.getItem('kcb-' + k)!);
+    } catch (e) {
+      return null;
+    }
+  },
+  set(k: string, v: unknown) {
+    try {
+      localStorage.setItem('kcb-' + k, JSON.stringify(v));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+};

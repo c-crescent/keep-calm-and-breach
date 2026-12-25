@@ -3,42 +3,47 @@ name: Test and deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Check the map
-        run: node maps/house/house.test.js
-      - name: Check the rules
-        run: node game/engine.test.js
-      # Uploaded here, not in the deploy job, so that a failed deploy can be re-run
-      - uses: actions/configure-pages@v6
-      - name: Collect the game's files
-        run: |
-          mkdir _site
-          cp -r index.html game maps _site/
-          find _site -name '*.test.js' -delete
-          # A new address for each version, so that browsers don't keep playing an old file
-          sed -i -E "s#(src|href)=\"((game|maps)/[^\"]+)\"#\1=\"\2?v=${GITHUB_SHA::7}\"#g" _site/index.html
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/setup-node@v7
         with:
-          path: _site
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the types
+        run: npm run typecheck
+      - name: Check the formatting
+        run: npm run format:check
+      - name: Test the rules and the line between rules and screen
+        run: npm test
+      - name: Build the game
+        run: npm run build
+      # Uploaded here, not in the deploy job, so that a failed deploy can be re-run
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: packages/game/dist
 
+  # Pull requests are only tested. The live game changes when they are merged.
   deploy:
     needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

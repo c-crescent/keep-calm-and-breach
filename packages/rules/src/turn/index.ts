@@ -1,0 +1,123 @@
+import { out, secured } from '../people.ts';
+import type { Hit, Orders, Shot, State, TurnResult, Want } from '../types.ts';
+import type { Commands } from '../commands.ts';
+import type { World } from '../world.ts';
+import { createContext } from './context.ts';
+import { createEvents } from './events.ts';
+import { createMovement } from './movement.ts';
+import { createOfficers } from './officers.ts';
+import { createSuspects } from './suspects.ts';
+import type { Turn } from './turn.ts';
+
+export function createTurns(w: World, commands: Commands) {
+  const { dist } = w,
+    { compile } = commands;
+
+  /** Plays five seconds. Has no side effects, and always gives the same result for the same state and orders.
+    preview: nobody but the squad acts, and nothing is rolled. */
+  function resolveTurn(state: State, orders: Orders, preview = false): TurnResult {
+    const ctx = createContext(w, state, preview) as Turn;
+    Object.assign(ctx, createEvents(w, ctx), createOfficers(w, ctx), createSuspects(w, ctx), createMovement(w, ctx));
+    const { S, R, frames, log, say, people } = ctx;
+
+    S.rolls = {};
+    S.heard = [];
+    for (const o of S.officers) {
+      const ord = orders.officers[o.id];
+      o.halt = false;
+      o.path = null;
+      o.wait = 0;
+      if (ord) {
+        if (ord.plan) {
+          o.plan = JSON.parse(JSON.stringify(ord.plan));
+          o.look = o.plan.length ? o.look : null;
+        }
+        o.mode = ord.mode;
+        o.stop = !!ord.stop;
+      }
+    }
+    compile(S, orders, say);
+    // Crouching is a setting of each pair, so it also changes orders they are already carrying out
+    for (const o of S.officers) {
+      const ord = orders.officers[o.id];
+      if (o.id === S.player || !ord || ord.quiet === undefined) continue;
+      o.low = !!ord.quiet;
+      for (const s of o.plan)
+        if (
+          s.k === 'move' ||
+          s.k === 'arrest' ||
+          s.k === 'check' ||
+          s.k === 'secure' ||
+          s.k === 'cover' ||
+          s.k === 'sweep'
+        )
+          s.quiet = o.low;
+    }
+
+    if (!preview) {
+      for (const c of S.civs) c.jump = 0;
+      for (const s of S.suspects) if (!out(s) && !s.stun && (s.mode === 'calm' || s.mode === 'wary')) ctx.intend(s);
+    }
+    ctx.snap();
+    for (ctx.tick = 1; ctx.tick <= R.turnTicks; ctx.tick++) {
+      const wants: Want[] = [],
+        shots: Shot[] = [],
+        hits: Hit[] = [];
+      S.fire = null;
+      for (const o of S.officers) ctx.officer(o, wants, shots);
+      if (S.fire)
+        for (const o of S.officers) if (o.plan[0] && o.plan[0].k === 'hold' && S.fire[o.plan[0].code]) o.plan.shift();
+      if (!preview) {
+        for (const s of S.suspects) ctx.suspect(s, wants, shots);
+        for (const c of S.civs) ctx.civilian(c, wants);
+      }
+      ctx.move(wants);
+      people().forEach(ctx.advance);
+      for (const [a, b] of shots) ctx.shoot(a, b, hits);
+      for (const [b, n, a] of hits) ctx.hurt(b, n, a); // all shots in a tick are fired before any land
+      for (const f of S.flying)
+        if (++f.t >= R.fuse) ctx.flashAt(f, R.flashRadius, R.flashSuspect, R.flashOfficer, 'Flashbang', f.g);
+      S.flying = S.flying.filter((f) => f.t < R.fuse);
+      ctx.snap();
+      if (!preview && (S.suspects.every(secured) || S.officers.every((o) => o.hp <= 0))) break;
+    }
+    delete S.fire;
+    if (!preview) {
+      // The result is checked when the turn ends, and failure wins
+      if (S.officers.every((o) => o.hp <= 0)) {
+        S.over = 'lost';
+        S.why = 'All officers are down';
+      } else if (S.civs.every((c) => c.hp <= 0)) {
+        S.over = 'lost';
+        S.why = 'All hostages are dead';
+      } else if (S.suspects.every(secured)) S.over = 'won';
+      const me = S.officers.find((o) => o.id === S.player)!;
+      if (!S.over && me.hp <= 0) {
+        const nx = S.officers.filter((o) => o.hp > 0).sort((a, b) => dist(a, me) - dist(b, me) || a.n - b.n)[0];
+        S.player = nx.id;
+        nx.el = 'lead';
+        nx.plan = [];
+        nx.look = null;
+        say('takeover', nx, 'You are down. You now lead as officer ' + nx.n);
+      }
+      S.quiet = log.some(
+        (e) => e.seen && ['shot', 'up', 'aim', 'cuff', 'spot', 'alert', 'threat', 'dither'].includes(e.type),
+      )
+        ? 0
+        : S.quiet + 1;
+      if (!S.over && S.quiet && S.quiet % 6 === 0) {
+        const s = S.suspects.find((s) => !secured(s));
+        if (s) {
+          S.radio = s.f;
+          say('radio', me, 'Radio: someone is still at large ' + (s.f ? 'upstairs' : 'on the ground floor'));
+        }
+      }
+      for (const g in S.sweeps)
+        if (!S.officers.some((o) => o.plan.some((s) => s.k === 'sweep' && s.g === g))) delete S.sweeps[g];
+      S.turn++;
+    }
+    return { state: S, frames, log };
+  }
+
+  return { resolveTurn };
+}
