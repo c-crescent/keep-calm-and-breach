@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.2 ([what's in it](CHANGELOG.md)). Three missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, and a corner shop with a flat above it. Made for a desktop browser with a mouse and keyboard.
+Version 0.2 ([what's in it](CHANGELOG.md)). Five missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, and a snowed-in mountain lodge where nothing does. Made for a desktop browser with a mouse and keyboard.
 
 ## Play
 
@@ -44,6 +44,8 @@ A new map needs only map files:
 2. Describe its story in `packages/game/src/maps/`, and add it to the list in `index.ts` there.
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
+
+A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) and `VOID` (an opening upstairs that people see and shoot down through). `packages/game/src/conditions.ts` puts them into words for the briefing.
 
 ## Tests
 

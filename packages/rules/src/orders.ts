@@ -79,6 +79,8 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
         return { k: 'wait', n: 10 };
       case 'mark':
         return { k: 'mark' };
+      case 'cut':
+        return M.MUSIC ? { k: 'cut' } : null;
       case 'arrest':
       case 'check': {
         const id = person(s.id, 's');
@@ -135,6 +137,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       g: typeof c.g === 'string' ? c.g.slice(0, 20) : '',
     };
     if (k === 'follow' || k === 'hold') return base;
+    if (k === 'cut') return M.MUSIC ? base : null;
     if (k === 'move' || k === 'flash' || k === 'look') {
       const to = k === 'look' ? tile(c.to) : standable(c.to);
       return to && { ...base, to };

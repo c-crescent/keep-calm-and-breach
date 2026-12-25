@@ -36,6 +36,7 @@ export const ACT: Record<string, string> = {
   check: 'Check',
   treat: 'Treat',
   wedge: 'Wedge',
+  cut: 'Cut music',
   nosight: 'No clear throw',
   knock: 'Knock',
   stunned: 'Stunned',
@@ -89,6 +90,7 @@ const STEP: Partial<Record<Step['k'], string>> = {
   blow: 'Detonate',
   knock: 'Knock',
   wedge: 'Wedge',
+  cut: 'Cut the music',
 };
 export const stepText = (s: Step) => (s.k === 'move' ? (s.quiet ? 'Crouch' : 'Walk') : STEP[s.k] || s.k);
 export const k = (a: KeyName) => `<kbd>${label(KEYS[a])}</kbd>`;
@@ -132,6 +134,11 @@ function countdown() {
     text = c.end || `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   return `<span class="timer ${c.end === 'dead' || (!c.end && left <= 60) ? 'low' : ''}">${cap(D.wounded!.replace('the ', ''))} <b>${text}</b></span>`;
 }
+/** Whether the music still covers footsteps. */
+const music = () =>
+  ui.view.music
+    ? `<span class="timer" title="While the music plays, nobody hears footsteps">Music <b>${ui.view.music === 'on' ? 'On' : 'Off'}</b></span>`
+    : '';
 export function panels() {
   const src = ui.playing ? ui.playing.frames : ui.pv.frames,
     F = ui.playing ? ui.playing.frames[ui.playing.i] : src[0],
@@ -150,6 +157,7 @@ export function panels() {
     dead = count2('c', 'down');
   $('counts').innerHTML =
     countdown() +
+    music() +
     `<span><b>${sec}</b> of ${D.intel.suspects} suspects secured</span><span><b>${safe}</b> of ${D.intel.hostages} hostages safe${dead ? `, <b style="color:var(--sus)">${dead} dead</b>` : ''}</span>`;
   const mode = (l: Officer[], w: Group) => {
       const agg = l.length && l.every((o) => ui.orders.officers[o.id].mode === 'aggressive');

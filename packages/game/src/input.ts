@@ -71,8 +71,10 @@ $('map').addEventListener('click', (ev) => {
   const d = M.doorAt(ui.floor, x, y);
   if (ui.tool === 'flash' && !M.solid(ui.floor, x, y)) return add({ k: 'flash', to });
   if (d) return doorMenu(d.id);
-  const p = personAt(to);
+  const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));
   if (p) return openMenu(menuFor(p));
+  const decks = M.MUSIC && E.near(M.MUSIC, to) && M.solid(ui.floor, x, y);
+  if (decks) return openMenu({ kind: 'music', to: M.MUSIC! });
   if (M.solid(ui.floor, x, y)) {
     ui.menu = null;
     refresh();
@@ -80,7 +82,9 @@ $('map').addEventListener('click', (ev) => {
       M.wall(ui.floor, x, y)
         ? 'That is a wall.'
         : M.cell(ui.floor, x, y) === 'o'
-          ? 'That is the stairwell.'
+          ? M.hole(x, y)
+            ? 'That is a drop to the floor below.'
+            : 'That is the stairwell.'
           : 'Furniture is in the way.',
     );
   }

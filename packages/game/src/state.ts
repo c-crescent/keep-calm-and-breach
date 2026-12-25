@@ -33,7 +33,7 @@ export interface Note {
   v: string;
 }
 export type Menu = { to: Tile } & (
-  { kind: 'door'; d: number } | { kind: 'tile' } | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
+  { kind: 'door'; d: number } | { kind: 'tile' | 'music' } | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
 );
 export interface Playing {
   frames: Frame[];

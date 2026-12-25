@@ -3,11 +3,19 @@ import { MAPS, type MapData } from '@kcb/rules';
 import { useRules } from '../rules.ts';
 import { useStory, type Story } from '../story.ts';
 import { clinicStory } from './clinic.ts';
+import { clubStory } from './club.ts';
 import { houseStory } from './house.ts';
+import { lodgeStory } from './lodge.ts';
 import { shopStory } from './shop.ts';
 
 /** One story for each map, by the map's id. */
-const STORIES: Record<string, Story> = { house: houseStory, clinic: clinicStory, shop: shopStory };
+const STORIES: Record<string, Story> = {
+  house: houseStory,
+  clinic: clinicStory,
+  shop: shopStory,
+  club: clubStory,
+  lodge: lodgeStory,
+};
 
 export const maps: { data: MapData; story: Story }[] = MAPS.map((data) => ({ data, story: STORIES[data.id] }));
 /** Makes this the map that the whole screen works on. */

@@ -729,7 +729,19 @@ output {
   font-size: 17px;
   margin-top: 10px;
 }
+/* Keeps the text readable over whatever the picture shows behind it */
+#brief .in > div:first-child {
+  position: relative;
+}
+#brief .in > div:first-child::before {
+  content: '';
+  position: absolute;
+  inset: -200px -40px -400px -400px;
+  z-index: -1;
+  background: linear-gradient(90deg, #07090da6 80%, #07090d00);
+}
 #brief .in {
+  z-index: 0;
   grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
 }
 #brief .story {
@@ -738,6 +750,22 @@ output {
   max-width: 46ch;
   font-size: 17px;
   align-content: start;
+}
+.conditions {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  max-width: 56ch;
+}
+.conditions li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 14px;
+}
+.conditions b {
+  display: block;
 }
 #brief .story .fact {
   color: var(--soft);

@@ -78,7 +78,14 @@ export const KITS: Record<KitId, Kit> = {
   scout: { name: 'Scout', weapon: 'smg', armour: 'light', flash: 1, charge: 0, wedge: 3, camera: 1 },
 };
 export const DEFAULT_KITS: KitId[] = ['scout', 'assault', 'breacher', 'assault', 'scout'];
-/** For the maps with a wounded hostage. Kept apart from RULES, which every save carries a copy of. */
+/** For the maps with music. Like WOUND, kept apart from RULES, which every save carries a copy of. */
+export const MUSIC = {
+  /** Tenths of a second it takes to cut the music. */
+  cut: 20,
+  /** How often, out of 100, a suspect in that room who expects trouble goes to cut it, each turn. */
+  suspect: 12,
+};
+/** For the maps with a wounded hostage. */
 export const WOUND = {
   /** Tenths of a second it takes to stop the bleeding. */
   treat: 40,
