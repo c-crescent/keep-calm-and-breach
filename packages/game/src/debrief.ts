@@ -16,7 +16,7 @@ export function debrief() {
   $('game').hidden = true;
   el.hidden = false;
   Sound.scene(true, false);
-  Sound.play(won ? 'good' : 'bad', { dry: true });
+  Sound.setMusic('theme');
   const out = cap(people) + ' ' + D.ending.verb + ' out.';
   const line = !won
     ? r.why + '. ' + D.ending.lost

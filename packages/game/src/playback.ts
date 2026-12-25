@@ -9,7 +9,9 @@ import { CAP, draw, people, reveal } from './map.ts';
 import { desk } from './missions.ts';
 import { freshOrders, given } from './orders.ts';
 import { panels, say } from './panels.ts';
+import { hear } from './hearing.ts';
 import { lines, report, secs, who } from './radio.ts';
+import { jolt } from './tension.ts';
 import { refresh } from './refresh.ts';
 import { me, off, scopesUp, show, ui } from './state.ts';
 
@@ -94,10 +96,6 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   shout: () => 'shout',
   knock: () => 'knock',
   cuff: () => 'cuff',
-  safe: () => 'radio',
-  watch: () => 'radio',
-  clock: () => 'radio',
-  clear: () => 'radio',
   call: (e) =>
     /^"|sob/.test(e.text!)
       ? 'cry'
@@ -112,16 +110,21 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   force: () => 'kick',
   hit: (e) => (/down|killed/.test(e.text!) ? 'body' : null),
   shot: (e) => e.gun,
-  scout: () => 'radio',
-  radio: () => 'radio',
   up: () => 'murmur',
-  mark: () => 'radio',
 };
+/** Who speaks over the radio. The player is not on their own. */
+const RADIO = /^(Control|Lead|Blue|Green)/;
 export const ear = (e: Tile & { type?: string }) => {
   const P = ui.playing!,
     l = P.frames[P.i].officers.find((o) => o.id === ui.view.player)!,
-    d = Math.hypot(e.x - l.x, e.y - l.y) + (e.f === l.f ? 0 : 6);
-  return { x: (e.x - l.x) / 9, far: Math.min(0.92, d / 26), muffled: e.f !== l.f || e.type === 'steps' };
+    doors = P.frames[P.i].doors;
+  // The doors as they look at this moment, not as they were when the turn began
+  return hear(
+    E,
+    { ...ui.world, doors: ui.world.doors.map((d, i) => ({ ...d, open: d.arch || doors[i] === 1 })) },
+    l,
+    e,
+  );
 };
 let calmDown = 0,
   fade = 0;
@@ -132,6 +135,7 @@ export function tick(F: Frame) {
     if (!e.seen) continue;
     const n = NOISE[e.type] && NOISE[e.type](e);
     if (n) Sound.play(n, ear(e));
+    if (jolt(e)) Sound.danger(jolt(e));
     if (e.type === 'steps') {
       Sound.play('step', { ...ear(e), v: 1.6 });
       if (P.i % 4 === 0) Sound.play('murmur', { ...ear(e), v: 0.5 });
@@ -159,6 +163,8 @@ export function tick(F: Frame) {
     if (e.type !== 'steps' && e.f !== ui.floor) ui.hot[e.f] = 1;
     const r = e.type !== 'steps' && report(e);
     if (r) {
+      // Teammates and the control room are on the radio. Everyone else is in the building, and heard there
+      if (RADIO.test(r.from)) Sound.talk(r.from, e.type);
       P.said = [{ ...r, turn: e.turn, t: e.t }, ...P.said];
       news = true;
     }
@@ -223,7 +229,6 @@ export function finish() {
   ui.bubbles = [];
   ui.scrub = 0;
   Sound.time(false);
-  Sound.play('stop', { dry: true });
   d && d();
   ui.floor = me().f;
   if (!ui.looked) reveal(me());

@@ -5,6 +5,7 @@ import { draw } from './map.ts';
 import { save } from './missions.ts';
 import { given } from './orders.ts';
 import { hint, panels, say } from './panels.ts';
+import { tension } from './tension.ts';
 import { me, plan, ui, type Aim } from './state.ts';
 
 export function refresh() {
@@ -36,4 +37,5 @@ export const threat = () => Object.values(ui.view.known).some((k) => k.now && k.
 export const ambience = () => {
   const l = me();
   Sound.scene(E.zone(l) === 'Outside', !ui.view.over && threat());
+  Sound.danger(tension(ui.view));
 };

@@ -29,6 +29,7 @@ export async function briefing() {
         (q.slot === 'auto' ? 'Continue' : 'Load save') + ': ' + titleOf(q.map) + ', turn ' + q.turn,
       ]);
   el.hidden = false;
+  Sound.setMusic('theme');
   el.innerHTML =
     D.picture(true) +
     `<div class="in"><div><h1>${TITLE}</h1><p class="sub">${esc(D.title)}, ${esc(D.place)}. ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy rain.</p><div class="story" style="margin-top:26px">${D.brief.map((b) => `<p>${esc(b)}</p>`).join('')}<p class="fact">Reports: ${D.intel.suspects} armed suspects, ${D.intel.hostages} hostages. We have the floor plan, not their positions.</p><p>${esc(D.task)}</p></div></div>
