@@ -79,6 +79,8 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
         return { k: 'mark' };
       case 'cut':
         return M.MUSIC ? { k: 'cut' } : null;
+      case 'release':
+        return M.RELEASE ? { k: 'release' } : null;
       case 'arrest':
       case 'pepper':
       case 'taser':
@@ -141,6 +143,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
     };
     if (k === 'follow' || k === 'hold') return base;
     if (k === 'cut') return M.MUSIC ? base : null;
+    if (k === 'release') return M.RELEASE ? base : null;
     if (k === 'move' || k === 'flash' || k === 'gas' || k === 'look') {
       const to = k === 'look' ? tile(c.to) : standable(c.to);
       return to && { ...base, to };

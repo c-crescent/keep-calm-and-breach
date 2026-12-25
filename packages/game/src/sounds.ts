@@ -51,6 +51,8 @@ export const SOUNDS = {
   heart: { files: ['heart-1.mp3'], v: 0.7, steady: true },
   // Distant thunder
   thunder: { files: ['thunder-1.mp3'], v: 0.6, steady: true },
+  // The bolts of the steel doors slide back
+  bolts: { files: ['bolts-1.mp3'], v: 0.9 },
   // Rifle
   rifle: { files: ['rifle-1.mp3', 'rifle-2.mp3', 'rifle-3.mp3'], v: 1.3 },
   // Submachine gun
@@ -92,6 +94,8 @@ export const LOOPS = {
   fire: { file: 'fire.mp3', from: 0.5, to: 25.5, v: 0.5 },
   wind: { file: 'wind.mp3', from: 0.5, to: 16.8, v: 0.35 },
   club: { file: 'club.mp3', from: 0.5, to: 120.5, v: 2.2, carries: true },
+  washer: { file: 'washer.mp3', from: 0.5, to: 16.9169, v: 0.5 },
+  boiler: { file: 'boiler.mp3', from: 0.5, to: 20.6539, v: 0.5 },
   low: { file: 'music-low.mp3', from: 0.5, to: 84.5, v: 0.16 },
   high: { file: 'music-high.mp3', from: 0.5, to: 84.5, v: 0.2 },
   theme: { file: 'music-theme.mp3', from: 0.5, to: 48.5, v: 0.4 },

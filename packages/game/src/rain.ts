@@ -23,6 +23,8 @@ export function rainfall(now: number) {
     within = (l: typeof dry, x: number, y: number) =>
       l.some(({ a, b }) => x > a.x - 3 && x < b.x + 3 && y > a.y - 12 && y < b.y);
   g.clearRect(0, 0, c.width, c.height);
+  // Underground there is no sky to see
+  if (M.BASEMENT && ui.floor) return;
   const snow = D.weather === 'snow';
   g.fillStyle = '#ffffff';
   g.strokeStyle = '#b9cbe0';

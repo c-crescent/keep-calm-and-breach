@@ -4,7 +4,7 @@ import { M } from './rules.ts';
 import { conditions, icon, objectives, type Item } from './conditions.ts';
 import { $, esc, store } from './dom.ts';
 import { KEYS, label } from './keys.ts';
-import { music, ui } from './state.ts';
+import { music, steel, ui } from './state.ts';
 
 let folded: boolean = store.get('folded') === true,
   drawn = '';
@@ -15,10 +15,11 @@ const FOLD =
 function items() {
   const P = ui.playing,
     past = P && P.turn === ui.view.turn ? Math.floor(P.i / 10) : 0,
-    cut = music();
+    cut = music(),
+    locks = steel();
   return {
     goals: objectives(M, ui.view, past),
-    mods: conditions(M, cut ? { ...ui.view, music: cut } : ui.view),
+    mods: conditions(M, { ...ui.view, ...(cut ? { music: cut } : {}), ...(locks ? { steel: locks } : {}) }),
   };
 }
 const mark = (q: Item) => q.label + q.short;

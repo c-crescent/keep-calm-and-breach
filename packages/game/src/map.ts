@@ -8,7 +8,7 @@ import { $, esc } from './dom.ts';
 import { pushOf, settle } from './impact.ts';
 import { aimTorches, around, beat, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
 import { placeMenu } from './menu.ts';
-import { music, plan, ui, type Scope } from './state.ts';
+import { music, plan, steel, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
@@ -262,7 +262,11 @@ export function draw() {
     ui.menu && ui.menu.kind !== 'door' && ui.menu.to.f === ui.floor ? Art.target(ui.menu.to, SEL[ui.scope]) : '',
   );
   if (M.MUSIC) switchLamps('music', music() === 'on');
-  piece('note', M.MUSIC && M.MUSIC.f === ui.floor ? Art.note(M.MUSIC, music() === 'on') : '');
+  piece('note', M.MUSIC && M.MUSIC.f === ui.floor ? Art.note(M.MUSIC, music() === 'on' ? 'music' : 'muted') : '');
+  piece(
+    'release',
+    M.RELEASE && M.RELEASE.f === ui.floor ? Art.note(M.RELEASE, steel() === 'locked' ? 'steel' : 'released') : '',
+  );
   L.names.querySelectorAll('text').forEach((t) => {
     const z = t.dataset.z!,
       lit = E.ZT[z].filter((p) => F.vis[E.I(p)]).length > E.ZT[z].length * 0.4;
@@ -355,6 +359,7 @@ export const CAP: Record<string, string> = {
   knock: 'Knock, knock',
   stop: 'Contact!',
   music: 'Silence',
+  release: 'Unlocked',
   meet: 'Contact!',
   blast: 'Trap!',
   cuff: 'In custody',

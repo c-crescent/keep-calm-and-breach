@@ -10,7 +10,9 @@ document.title = D.title + ', layout';
 document.querySelector('h1')!.textContent = D.title;
 const $ = <I extends string>(id: I) =>
   document.getElementById(id) as unknown as I extends 'door' | 'which' ? HTMLSelectElement : SVGSVGElement;
-const C = 24;
+const C = 24,
+  UPPER = M.BASEMENT ? 'Basement' : 'Upstairs';
+document.querySelectorAll('h2')[1].textContent = UPPER;
 const DIRS = [
   [0, -1],
   [1, -1],
@@ -200,7 +202,7 @@ function draw() {
       const v = M.sides(d)[0].x === d.x,
         x = d.x * C,
         y = d.y * C,
-        c = d.kind === 'outside' ? '#ffd23f' : '#a8652b';
+        c = d.kind === 'outside' ? '#ffd23f' : d.kind === 'steel' ? '#7fb4e6' : '#a8652b';
       g += isOpen(d)
         ? v
           ? `<rect x="${x - 1}" y="${y - 6}" width="4" height="${C}" fill="${c}"/>`
@@ -237,7 +239,7 @@ function draw() {
   }
   const here = M.room(st.eye) || M.doorAt(st.eye.f, st.eye.x, st.eye.y)?.name;
   $('msg').textContent =
-    `${here}. This officer sees ${lit} tiles${other ? `, ${other} of them ${st.eye.f ? 'downstairs' : 'upstairs'} along the stairs` : ''}. ${hid ? `${hid} blind tile${hid > 1 ? 's' : ''} within 3 m past the chosen door.` : 'No blind spots left just past the chosen door.'}`;
+    `${here}. This officer sees ${lit} tiles${other ? `, ${other} of them ${!!st.eye.f !== M.BASEMENT ? 'downstairs' : 'upstairs'} along the stairs` : ''}. ${hid ? `${hid} blind tile${hid > 1 ? 's' : ''} within 3 m past the chosen door.` : 'No blind spots left just past the chosen door.'}`;
   $('door').value = String(st.door);
   document
     .querySelectorAll<HTMLElement>('[data-s]')
@@ -257,7 +259,7 @@ $('which').addEventListener('change', () => (location.search = '?map=' + $('whic
 $('door').innerHTML = [0, 1]
   .map(
     (f) =>
-      `<optgroup label="${f ? 'Upstairs' : 'Ground floor'}">${M.DOORS.filter((d) => d.f === f)
+      `<optgroup label="${f ? UPPER : 'Ground floor'}">${M.DOORS.filter((d) => d.f === f)
         .map((d) => `<option value="${d.id}">${d.name}</option>`)
         .join('')}</optgroup>`,
   )

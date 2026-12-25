@@ -1,5 +1,6 @@
 /* What a map looks and feels like, apart from its layout: the briefing, the lived-in details and the room notes. */
 
+import type { Tile } from '@kcb/rules';
 import type { Flicker } from './shade.ts';
 
 /** [floor, kind, x, y, width, height, turn in degrees] */
@@ -49,6 +50,10 @@ export interface Story {
   ending: { won: string; lost: string; quiet: string; people: string; verb: 'is' | 'are' };
   /** Rooms that are not wood. */
   surfaces: Record<string, Surface>;
+  /** Doorways, by name, that somebody knocked through a wall. */
+  holes?: string[];
+  /** Machines that can be heard around the building: a loop from sounds.ts, and where it stands. */
+  machines?: [loop: 'washer' | 'boiler', at: Tile][];
   /** Where a room's name stands, for rooms whose middle is taken. In tiles. */
   labels: Record<string, [x: number, y: number]>;
   /** Paved strips outside: x, y, width, height. */

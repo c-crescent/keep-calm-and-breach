@@ -45,6 +45,8 @@ export function report(e: GameEvent): Said | null {
       return o
         ? say('Music is off. They all know it.', o)
         : { from: 'Control', v: 'v-sus', text: 'Somebody just cut the music.' };
+    case 'release':
+      return say('Steel doors are released. They open like any other now.', o);
     case 'stop':
       return say('Contact. Holding.', o);
     case 'knock':

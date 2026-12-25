@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.3 ([what's in it](CHANGELOG.md)). Five missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, and a snowed-in mountain lodge where nothing does. Made for a desktop browser with a mouse and keyboard.
+Version 0.3 ([what's in it](CHANGELOG.md)). Seven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, and a bank with steel ones around the vault. Made for a desktop browser with a mouse and keyboard.
 
 ## Play
 
@@ -32,7 +32,7 @@ The rules and the screen are two packages, and only messages pass between them.
 **`packages/game`** is the screen: map, menus, sound and look.
 
 - `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
-- `src/maps/`: each map's briefing, wording, furniture details, light and room notes. `src/story.ts` says what a story holds.
+- `src/maps/`: each map's briefing, wording, furniture details, light, room notes, machines that can be heard and holes broken through walls. `src/story.ts` says what a story holds.
 - `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
 - `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
 - `src/select.ts` and `src/team.ts`: the mission select, and the officers' names and looks (the choices are in `src/squad.ts`). Looks are only for show, so the rules never hear of them.
@@ -68,7 +68,7 @@ To try a map without completing the ones before it, add `?all` to the game's add
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
 
-A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) and `VOID` (an opening upstairs that people see and shoot down through). `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
+A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) `VOID` (an opening upstairs that people see and shoot down through), `THIN` (inside doors give at the first kick, and let sound through) and `RELEASE` (the desk that unlocks every door of the kind `steel`). `BASEMENT` puts the second floor underground. `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
 
 ### Light
 

@@ -46,3 +46,13 @@ test('cutting the music changes its line', () => {
   expect(conditions(M, view({ music: 'on' }))[0].state).toBe('on');
   expect(conditions(M, view({ music: 'cut' }))[0]).toMatchObject({ state: 'off', label: 'Music cut' });
 });
+test('steel doors stay listed until they are released, and thin doors are always listed', () => {
+  const line = (id: string, v?: TeamView) => conditions(M, v).find((q) => q.id === id);
+  openMap('bank');
+  expect(line('steel', view({ steel: 'locked' }))?.state).toBe('on');
+  expect(line('steel', view({ steel: 'released' }))?.state).toBe('off');
+  expect(line('thin')).toBeUndefined();
+  openMap('flats');
+  expect(line('thin', view({}))?.state).toBe('on');
+  expect(line('steel')).toBeUndefined();
+});

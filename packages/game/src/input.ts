@@ -27,7 +27,7 @@ import { drawPanel, panels, say } from './panels.ts';
 import { finish, go, replay } from './playback.ts';
 import { refresh } from './refresh.ts';
 import { toggleStatus } from './status.ts';
-import { FLOORS, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, type Toggle } from './state.ts';
+import { floors, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, type Toggle } from './state.ts';
 
 // ---- Dragging a map that is bigger than the screen. A press that moves is a drag, and never also a click.
 let held: { id: number; x: number; y: number } | null = null,
@@ -77,6 +77,8 @@ $('map').addEventListener('click', (ev) => {
   if (p) return openMenu(menuFor(p));
   const decks = M.MUSIC && E.near(M.MUSIC, to) && M.solid(ui.floor, x, y);
   if (decks) return openMenu({ kind: 'music', to: M.MUSIC! });
+  if (M.RELEASE && E.near(M.RELEASE, to) && M.solid(ui.floor, x, y))
+    return openMenu({ kind: 'release', to: M.RELEASE });
   if (M.solid(ui.floor, x, y)) {
     ui.menu = null;
     refresh();
@@ -278,7 +280,7 @@ document.addEventListener('keydown', (ev) => {
   if (ui.menu && PICKS.includes(q)) return choose(PICKS.indexOf(q));
   if (/^[1-9]$/.test(q)) {
     const c = SCOPES[n - 1];
-    if (FLOORS[n - 5]) {
+    if (floors()[n - 5]) {
       if (ui.floor !== n - 5) DO.floor();
       return;
     }
