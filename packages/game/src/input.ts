@@ -26,6 +26,7 @@ import {
 import { drawPanel, panels, say } from './panels.ts';
 import { finish, go, replay } from './playback.ts';
 import { refresh } from './refresh.ts';
+import { toggleStatus } from './status.ts';
 import { FLOORS, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, type Toggle } from './state.ts';
 
 // ---- Dragging a map that is bigger than the screen. A press that moves is a drag, and never also a click.
@@ -72,8 +73,10 @@ $('map').addEventListener('click', (ev) => {
   const d = M.doorAt(ui.floor, x, y);
   if (ui.tool === 'flash' && !M.solid(ui.floor, x, y)) return add({ k: 'flash', to });
   if (d) return doorMenu(d.id);
-  const p = personAt(to);
+  const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));
   if (p) return openMenu(menuFor(p));
+  const decks = M.MUSIC && E.near(M.MUSIC, to) && M.solid(ui.floor, x, y);
+  if (decks) return openMenu({ kind: 'music', to: M.MUSIC! });
   if (M.solid(ui.floor, x, y)) {
     ui.menu = null;
     refresh();
@@ -81,7 +84,9 @@ $('map').addEventListener('click', (ev) => {
       M.wall(ui.floor, x, y)
         ? 'That is a wall.'
         : M.cell(ui.floor, x, y) === 'o'
-          ? 'That is the stairwell.'
+          ? M.hole(x, y)
+            ? 'That is a drop to the floor below.'
+            : 'That is the stairwell.'
           : 'Furniture is in the way.',
     );
   }
@@ -155,12 +160,15 @@ export const DO: Record<KeyName, () => void> = {
     ui.panel = ui.panel === 'log' ? null : 'log';
     drawPanel();
   },
+  status: toggleStatus,
   keys: () => {
     ui.panel = ui.panel === 'keys' ? null : 'keys';
     ui.asking = null;
     drawPanel();
   },
 };
+/** What works while a turn plays too. */
+const ANYTIME: string[] = ['floor', 'sound', 'log', 'keys', 'replay', 'status'];
 document.addEventListener('click', (ev) => {
   const b = button(ev);
   if (!b || b.disabled || $('game').hidden) return;
@@ -193,7 +201,7 @@ document.addEventListener('click', (ev) => {
     }
     return;
   }
-  if (d.do && !locked()) DO[d.do as KeyName]();
+  if (d.do && (!locked() || ANYTIME.includes(d.do))) DO[d.do as KeyName]();
 });
 for (const [id, a] of [
   ['saveB', 'save'],
@@ -296,7 +304,7 @@ document.addEventListener('keydown', (ev) => {
     });
   }
   if (!act || (act === 'next' && at !== document.body)) return;
-  if (locked() && !['floor', 'sound', 'log', 'keys', 'replay'].includes(act)) return;
+  if (locked() && !ANYTIME.includes(act)) return;
   ev.preventDefault();
   DO[act]();
 });

@@ -5,7 +5,8 @@ export type GameMap = ReturnType<typeof createMap>;
 type OpenTest = (door: DoorInfo) => boolean;
 
 export function createMap(data: MapData) {
-  const { id, W, H, SHELL, ROOMS, STAIRS, SPAWNS, WINDOWS = [], WATCHERS = [], WOUNDED } = data;
+  const { id, W, H, SHELL, ROOMS, STAIRS, SPAWNS, WINDOWS = [], WATCHERS = [], WOUNDED, VOID = [], CARRY = 1 } = data;
+  const MUSIC: Tile | null = data.MUSIC ? { f: data.MUSIC[0], x: data.MUSIC[1], y: data.MUSIC[2] } : null;
   const DOORS: DoorInfo[] = data.DOORS.map(([f, x, y, name, kind], id) => ({ id, f, x, y, name, kind }));
   const FURNITURE: Furniture[] = data.FURNITURE.map(([f, kind, x, y, w, h]) => ({
     f,
@@ -34,6 +35,7 @@ export function createMap(data: MapData) {
     fill(f, x, y, w, h, '.');
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) roomOf[f + ',' + i + ',' + j] = name;
   }
+  for (const [x, y, w, h] of VOID) fill(1, x, y, w, h, 'o');
   for (const o of FURNITURE) fill(o.f, o.x, o.y, o.w, o.h, o.tall ? 'T' : o.hard ? 'c' : 's');
   for (const d of DOORS) grid[d.f][d.y][d.x] = d.kind === 'arch' ? 'A' : 'D';
   for (const s of STAIRS)
@@ -45,6 +47,8 @@ export function createMap(data: MapData) {
       for (const y of s.high) grid[1][y][x] = '/';
     }
   const cell = (f: number, x: number, y: number) => (grid[f] && grid[f][y] && grid[f][y][x]) || ' ';
+  /** Whether this spot is an opening in the upper floor. */
+  const hole = (x: number, y: number) => VOID.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
   const wall = (f: number, x: number, y: number) => '# T'.includes(cell(f, x, y));
   const solid = (f: number, x: number, y: number) => '# oscT'.includes(cell(f, x, y));
   const doorAt = (f: number, x: number, y: number) => DOORS.find((d) => d.f === f && d.x === x && d.y === y);
@@ -57,13 +61,13 @@ export function createMap(data: MapData) {
   function trace(
     a: Tile,
     b: Tile,
-    floorAt: (y: number) => number,
+    floorAt: (y: number, x: number) => number,
     cross: ((px: number, py: number, x: number, y: number) => boolean) | null,
     open: OpenTest,
     glass: ((f: number, x: number, y: number) => boolean) | null = null,
   ) {
     const stop = (x: number, y: number) => {
-      const f = floorAt(y);
+      const f = floorAt(y, x);
       if (glass?.(f, x, y)) return false;
       if (wall(f, x, y)) return true;
       const d = cell(f, x, y) === 'D' && doorAt(f, x, y);
@@ -97,7 +101,7 @@ export function createMap(data: MapData) {
       }
       if (cross && !cross(px, py, x, y)) return null;
       if ((ix < nx || iy < ny) && stop(x, y)) return null;
-      out.push({ f: floorAt(y), x, y });
+      out.push({ f: floorAt(y, x), x, y });
     }
     return out;
   }
@@ -117,6 +121,15 @@ export function createMap(data: MapData) {
       );
       if (line) return line;
     }
+    // From the edge of an opening down to the floor below it, and back up
+    if (hole(lo.x, lo.y))
+      return trace(
+        a,
+        b,
+        (y, x) => (hole(x, y) ? 0 : 1),
+        (_px, _py, x, y) => hole(x, y) || (x === hi.x && y === hi.y),
+        open,
+      );
     return null;
   }
   /** What a watcher outside sees: through windows, and through doors when they are open. */
@@ -223,6 +236,10 @@ export function createMap(data: MapData) {
     WINDOWS,
     WATCHERS,
     WOUNDED,
+    MUSIC,
+    CARRY,
+    VOID,
+    hole,
     watched,
     grid,
     cell,

@@ -18,7 +18,6 @@ export const clinicStory: Story = {
   clock: [19, 52],
   brief: ['Armed robbers came for the drug store at closing time. The alarm brought the first patrol car before they could leave, and they shut themselves in with the staff and the last patients.',
     'A nurse has been shot. They rang us from somewhere on the ground floor, and the call was cut off before they could say which room.'],
-  task: 'Find the nurse before the clock runs out. Then secure every suspect.',
   opening: 'All units, the health centre is yours. The car park camera still works.',
   intel: { suspects: '4 to 6', hostages: '3 to 5' },
   wounded: 'the nurse',

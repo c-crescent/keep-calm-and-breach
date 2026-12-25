@@ -60,6 +60,8 @@ export interface TeamView {
   cmdN: number;
   task: Record<Pair, string>;
   clock: Clock | null;
+  /** Whether loud music plays. Missing on maps without music. */
+  music?: 'on' | 'cut';
   result: Result | null;
 }
 /** One tenth of a second as the team saw it. vis is packed into text: see packTiles(). */
@@ -151,6 +153,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     cmdN: S.cmdN,
     task: S.task,
     clock: S.clock || null,
+    ...(S.music ? { music: S.music } : {}),
     result: S.over
       ? {
           ...score(S),
@@ -223,6 +226,7 @@ export function believedState(view: TeamView): State {
     flying: v.flying,
     heard: [],
     known,
+    ...(v.music ? { music: v.music } : {}),
     player: v.player,
     marks: v.marks,
     bangs: v.bangs,

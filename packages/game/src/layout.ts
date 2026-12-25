@@ -117,12 +117,15 @@ const FLOORC: Record<Surface | 's', [string, string]> = {
   g: ['#b9bfbd', '#b2b8b6'],
   t: ['#cfdedb', '#c3d4d1'],
   r: ['#7f9296', '#788b8f'],
+  d: ['#4b4560', '#453f59'],
+  p: ['#8d6a7d', '#876477'],
+  n: ['#c9d8de', '#c1d1d8'],
   x: ['#2f5a45', '#2c5541'],
   s: ['#cdb48a', '#cdb48a'],
 };
 const surface = (p: Tile) => {
   const room = M.room(p)!;
-  return room === 'Outside' ? 'x' : room === 'Stairs' ? 's' : D.surfaces[room] || 'w';
+  return room === 'Outside' ? D.ground || 'x' : room === 'Stairs' ? 's' : D.surfaces[room] || 'w';
 };
 function base(f: number) {
   // everything that never changes

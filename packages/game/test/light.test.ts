@@ -2,7 +2,9 @@ import { createMap } from '../../rules/src/map.ts';
 import { MAPS } from '@kcb/rules';
 import { expect, test } from 'vitest';
 import { clinicStory } from '../src/maps/clinic.ts';
+import { clubStory } from '../src/maps/club.ts';
 import { houseStory } from '../src/maps/house.ts';
+import { lodgeStory } from '../src/maps/lodge.ts';
 import { shopStory } from '../src/maps/shop.ts';
 import { glow, pool, reachOf, type Flicker } from '../src/shade.ts';
 
@@ -49,7 +51,7 @@ test('no lamp flashes more than three times a second', () => {
       expect(flashes).toBeLessThanOrEqual(3);
     }
 });
-test.each([houseStory, clinicStory, shopStory].map((s) => [s.title, s] as const))(
+test.each([houseStory, clinicStory, shopStory, clubStory, lodgeStory].map((s) => [s.title, s] as const))(
   'the lamps of %s fit it',
   (_, story) => {
     const data = MAPS.find(

@@ -33,7 +33,7 @@ export interface Note {
   v: string;
 }
 export type Menu = { to: Tile } & (
-  { kind: 'door'; d: number } | { kind: 'tile' } | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
+  { kind: 'door'; d: number } | { kind: 'tile' | 'music' } | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
 );
 export interface Playing {
   frames: Frame[];
@@ -78,6 +78,8 @@ interface Ui {
   looked: boolean;
   bubbles: Bubble[];
   hot: number[];
+  /** How each objective and modifier stood when the last turn began. Nothing before the first. */
+  before: Record<string, string> | null;
   panel: 'log' | 'keys' | null;
   seenRooms: string[];
   asking: KeyName | null;
@@ -101,6 +103,7 @@ export const ui = {
   looked: false,
   bubbles: [],
   hot: [0, 0],
+  before: null,
   panel: null,
   seenRooms: [],
   asking: null,
@@ -117,8 +120,15 @@ export function show(v: TeamView) {
   ui.view = v;
   ui.world = believedState(v);
 }
+/** Whether the map's music plays at this moment, also halfway through a turn being played. */
+export const music = () => {
+  const P = ui.playing,
+    cut = P ? P.frames.findIndex((f) => f.ev.some((e) => e.type === 'music')) : -1;
+  return P && cut >= 0 ? (P.i < cut ? 'on' : 'cut') : ui.view.music;
+};
 export function clear() {
   ui.menu = ui.tool = ui.playing = ui.frames = null;
+  ui.before = null;
   ui.waiting = false;
   ui.scrub = 0;
   ui.bubbles = [];

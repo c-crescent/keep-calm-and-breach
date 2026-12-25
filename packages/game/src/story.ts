@@ -4,8 +4,9 @@ import type { Flicker } from './shade.ts';
 
 /** [floor, kind, x, y, width, height, turn in degrees] */
 export type Decor = [floor: number, kind: string, x: number, y: number, w: number, h: number, turn?: number];
-/** What a floor is made of: wood, tiles, bare concrete, carpet, a flat roof, or the ground outside. It rains on the last two. */
-export type Surface = 'w' | 't' | 'g' | 'c' | 'r' | 'x';
+/** What a floor is made of: wood, tiles, bare concrete, carpet, a dance floor, dark plush carpet, a flat roof,
+    snow, or the ground outside. Rain and snow fall on the last three. */
+export type Surface = 'w' | 't' | 'g' | 'c' | 'd' | 'p' | 'r' | 'n' | 'x';
 /** A lamp: floor, where it stands and how far it reaches in tiles, its colour as #rrggbb, how it behaves, and the group
     it is switched with. The middle of tile (x, y) is x + 0.5, y + 0.5. Walls and shut doors stop its light. */
 export type Lamp = [
@@ -32,9 +33,11 @@ export interface Story {
   place: string;
   /** Time of the first turn: hours and minutes. */
   clock: [hours: number, minutes: number];
+  /** Rain, unless it says otherwise. */
+  weather?: 'rain' | 'snow';
+  /** What the ground outside is made of, when it is not wet tarmac. */
+  ground?: Surface;
   brief: string[];
-  /** The last line of the briefing: what the team has to do. */
-  task: string;
   /** Control's first words over the radio. */
   opening: string;
   intel: { suspects: string; hostages: string };

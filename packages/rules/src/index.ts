@@ -2,7 +2,7 @@
 export { COMMANDS, ENTRY } from './commands.ts';
 export { ARMOUR, DEFAULT_KITS, KITS, WEAPON } from './numbers.ts';
 export { callsign } from './people.ts';
-export { createMap } from './map.ts';
+export { createMap, type GameMap } from './map.ts';
 export { MAPS } from './maps/index.ts';
 export { createRules, type Rules } from './rules.ts';
 export { believedState, openFrame, previewTurn } from './view.ts';

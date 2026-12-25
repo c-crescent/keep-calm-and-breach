@@ -13,6 +13,7 @@ import { freshOrders, given } from './orders.ts';
 import { panels, say } from './panels.ts';
 import { lines, report, secs, who } from './radio.ts';
 import { refresh } from './refresh.ts';
+import { remember } from './status.ts';
 import { me, off, scopesUp, show, ui } from './state.ts';
 
 // ---- Playing a turn: a held breath, then five seconds nobody can stop
@@ -249,6 +250,7 @@ export async function go() {
   ui.canReplay = true;
   ui.frames = r.frames.map(openFrame);
   ui.lastTurn = r.turn;
+  remember();
   play(ui.frames, r.turn, () => {
     show(r.view);
     ui.log = ui.log.concat(r.log);

@@ -134,7 +134,7 @@ export function makeLight() {
     g.fillStyle = ambient[f + 1];
     for (let y = 0; y < M.H; y++)
       for (let x = 0; x < M.W; x++)
-        if (M.inside(f, x, y) && !'xr'.includes(D.surfaces[room(f, x, y)] || 'w'))
+        if (M.inside(f, x, y) && !'xrn'.includes(D.surfaces[room(f, x, y)] || 'w'))
           g.fillRect((x + EDGE) * R, (y + EDGE) * R, R, R);
     for (const l of lamps) if (l[0] === f && !l[5] && !l[6]) shine(g, R, -EDGE, -EDGE, l, blocksOn(f));
     return { picture, x: -EDGE, y: -EDGE };

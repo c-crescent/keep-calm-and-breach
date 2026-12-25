@@ -40,6 +40,8 @@ export interface Spawns {
   squad: { name: string; face: [number, number]; at: Spot[] }[];
   leader: Spot[];
   count: [least: number, most: number];
+  /** How many hostages there are. Four, unless the map says otherwise. */
+  hostages?: number;
   suspects: Spot[];
   civilians: Spot[];
 }
@@ -63,6 +65,8 @@ export interface MapData {
       Floors may differ. Where a floor lies over a lower one's roof, the roof is drawn. */
   SHELL: [floor: number, x: number, y: number, w: number, h: number][];
   ROOMS: RoomRect[];
+  /** Openings in the upper floor: x, y, w, h. People upstairs see across them, and those at the edge see down through them. */
+  VOID?: [x: number, y: number, w: number, h: number][];
   DOORS: [floor: number, x: number, y: number, name: string, kind: DoorKind][];
   STAIRS: Stairs[];
   HARD: string[];
@@ -73,6 +77,10 @@ export interface MapData {
   /** Outside walls with glass in them. Only watchers see through: from inside, the lights turn them into mirrors. */
   WINDOWS?: Spot[];
   WATCHERS?: Watcher[];
+  /** Loud music hides every footstep, and listening at doors is no use, until someone cuts it here. */
+  MUSIC?: Spot;
+  /** How far footsteps carry, compared with an ordinary building. */
+  CARRY?: number;
   /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
   WOUNDED?: { turns: number; at: Spot[] };
 }
@@ -167,6 +175,8 @@ export interface Suspect extends Body {
   drawn?: number;
   held?: string | null;
   watch?: Tile;
+  /** On their way to cut the music, so that they can listen. */
+  mute?: number;
   work?: number;
   pinned?: number;
   away?: number;
@@ -258,6 +268,7 @@ export type StepOf =
   | ({ k: 'check' } & Handling)
   | ({ k: 'secure' } & Handling)
   | { k: 'cover'; id: string; quiet?: boolean }
+  | { k: 'cut' }
   | { k: DoorWork; d: number }
   /** code M waits for the player's mark. d = the door it is for, go = that door was opened, which counts as the mark. */
   | { k: 'hold'; code: string; base?: number; d?: number; go?: number }
@@ -283,6 +294,7 @@ export type CommandKind =
   | 'move'
   | 'look'
   | 'flash'
+  | 'cut'
   | 'arrest'
   | 'check'
   | 'secure'
@@ -384,6 +396,8 @@ export interface State {
   radio?: number;
   fire?: Record<string, number> | null;
   clock?: Clock;
+  /** Only on maps with music. */
+  music?: 'on' | 'cut';
   /** The room where the watchers last reported each person. */
   reported?: Record<string, string>;
 }

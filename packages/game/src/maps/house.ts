@@ -16,7 +16,6 @@ export const houseStory: Story = {
   clock: [2, 17],                       // time of the first turn
   brief: ['A birthday dinner was interrupted at about eleven last night. Neighbours heard shouting, then a single shot, then nothing.',
     'A man with a rifle is holding the family upstairs. Others are with him. He stopped answering the phone twenty minutes ago.'],
-  task: 'Secure every suspect and bring the family out alive. Shoot only if you must.',
   opening: 'All units, you have the house.',
   intel: { suspects: '4 to 6', hostages: '3 to 5' },
   ways: ['Faces the main stairs', 'Into the kitchen', 'Past the car, side door'],

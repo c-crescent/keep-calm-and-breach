@@ -5,9 +5,9 @@ import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { pushOf, settle } from './impact.ts';
-import { aimTorches, beat, lookAt, makeLight, nightDefs, paintLight } from './light.ts';
+import { aimTorches, beat, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
 import { placeMenu } from './menu.ts';
-import { plan, ui, type Scope } from './state.ts';
+import { music, plan, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
@@ -159,6 +159,9 @@ export const blend = (a: number, b: number, t: number) => {
   let d = ((b - a + 540) % 360) - 180;
   return a + d * t;
 };
+/** On this floor, or in plain view through the opening in it. */
+const shown = (p: Tile) => p.f === ui.floor || below(p);
+const below = (p: Tile) => !p.f && !!ui.floor && M.hole(Math.round(p.x), Math.round(p.y));
 let lit = 0;
 export function people(F: Frame, G: Frame, t: number) {
   // F now, G a tenth of a second later, t how far between
@@ -170,7 +173,7 @@ export function people(F: Frame, G: Frame, t: number) {
   const place = (list: PersonFrame[], next: PersonFrame[]) =>
     list.forEach((s) => {
       const p = s.vis ? s : s.last;
-      if (!p || p.f !== ui.floor) return;
+      if (!p || !shown(p)) return;
       const old = !s.vis && !['down', 'cuffed', 'checked', 'secured'].includes(p.look),
         l = s.vis ? s.look : p.look,
         [x, y, a] = s.vis
@@ -179,13 +182,21 @@ export function people(F: Frame, G: Frame, t: number) {
               next.find((q) => q.id === s.id),
             )
           : [p.x, p.y, 90];
-      unit(s.id, l + old, Art.person(l, old, s.weapon || ui.view.known[s.id]?.weapon || 'pistol'), x, y, a);
+      unit(
+        s.id,
+        l + old,
+        Art.person(l, old, s.weapon || ui.view.known[s.id]?.weapon || 'pistol'),
+        x,
+        y,
+        a,
+        below(p) ? 0.6 : 1,
+      );
     });
   place(F.civs, G.civs);
   place(F.suspects, G.suspects);
   const eyes: { x: number; y: number; a: number }[] = [];
   F.officers.forEach((o, i) => {
-    if (o.f !== ui.floor) return;
+    if (!shown(o)) return;
     const s = ui.view.officers[i],
       [x, y, a] = mix(o, G.officers[i]),
       ring =
@@ -194,7 +205,7 @@ export function people(F: Frame, G: Frame, t: number) {
           ? o.id === ui.view.player
           : o.id !== ui.view.player && (ui.scope === 'team' || s.el === ui.scope)) &&
         SEL[ui.scope];
-    if (o.hp > 0) eyes.push({ x, y, a });
+    if (o.hp > 0 && !below(o)) eyes.push({ x, y, a });
     unit(
       o.id,
       [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player].join(),
@@ -202,7 +213,7 @@ export function people(F: Frame, G: Frame, t: number) {
       x,
       y,
       a,
-      !ui.playing && ui.scrub ? 0.85 : 1,
+      below(o) ? 0.6 : !ui.playing && ui.scrub ? 0.85 : 1,
     );
   });
   for (const id in units)
@@ -240,6 +251,8 @@ export function draw() {
     'target',
     ui.menu && ui.menu.kind !== 'door' && ui.menu.to.f === ui.floor ? Art.target(ui.menu.to, SEL[ui.scope]) : '',
   );
+  if (M.MUSIC) switchLamps('music', music() === 'on');
+  piece('note', M.MUSIC && M.MUSIC.f === ui.floor ? Art.note(M.MUSIC, music() === 'on') : '');
   L.names.querySelectorAll('text').forEach((t) => {
     const z = t.dataset.z!,
       lit = E.ZT[z].filter((p) => F.vis[E.I(p)]).length > E.ZT[z].length * 0.4;
@@ -327,6 +340,7 @@ export const CAP: Record<string, string> = {
   shout: 'Police!',
   knock: 'Knock, knock',
   stop: 'Contact!',
+  music: 'Silence',
   meet: 'Contact!',
   blast: 'Trap!',
   cuff: 'In custody',
@@ -354,7 +368,7 @@ export function fx(F: Frame) {
     for (const b of ui.bubbles) {
       const age = ui.playing.i - b.at,
         [x, y] = mid(b);
-      if (b.f !== ui.floor) continue;
+      if (b.f !== ui.floor && !(b.type === 'shot' && b.tf === ui.floor)) continue;
       if (b.type === 'shot') {
         if (age < 2) {
           const a = Math.atan2(b.ty! - b.y, b.tx! - b.x);
