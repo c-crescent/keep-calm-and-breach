@@ -7,6 +7,9 @@ Work towards 0.2. Saves from 0.1 still open.
 - **Your door, your mark.** Pairs waiting for your mark at a door go in as soon as you open it. Pairs at other doors keep waiting.
 - **Stop on contact for Blue and Green.** Each pair has the switch, off at first. When one of the two meets a new armed suspect, both stop until the next turn.
 - **Teammates are called B1, B2, G1 and G2.** A star marks you, also after you take over from a fallen officer.
+- **More ways to be ambushed.** A suspect who hears you may hide beside the door, aim at it from cover, leave it ajar and wait, or fall back and wait in the next room.
+- **Voices and noises you can't trust.** Cries for help, offers to give up and things breaking can be real or bait, in the same words. Listening at the door, the camera and the way someone raises their hands tell which.
+- **Knocking may get an answer,** which shows where someone is.
 - **Aggressive mode is more dangerous to hostages.** An officer's missed shot now hits a hostage near the line of fire far more often.
 
 New foundations:

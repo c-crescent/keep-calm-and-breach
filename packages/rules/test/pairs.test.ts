@@ -105,7 +105,9 @@ test("in aggressive mode, officers' misses hit hostages near the line of fire fa
       S.civs.forEach((c, i) => put(c, i ? { f: 1, x: 3 + i, y: 7 } : { f: 0, x: 9, y: 13 }));
       const { log } = E.resolveTurn(S, orders(S, [], null, mode));
       const misses = log.filter((e) => e.type === 'shot' && e.off && !e.hit).length,
-        strays = log.filter((e) => e.type === 'stray' && /from (Officer|The lead).* hits Hostage/.test(e.text!)).length;
+        strays = log.filter(
+          (e) => e.type === 'stray' && /from (Officer|The lead officer).* hits Hostage/.test(e.text!),
+        ).length;
       if (mode === 'justified') justified += strays;
       else {
         hits += strays;

@@ -260,6 +260,7 @@ export const CAP: Record<string, string> = {
   panic: 'Panics',
   force: 'Forcing the door',
   stray: 'Stray shot',
+  ajar: 'Was shut before',
 };
 export function fx(F: Frame) {
   let g = '';

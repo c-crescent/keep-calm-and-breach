@@ -1,5 +1,6 @@
 /* What the parts of a turn offer each other. */
 import type { Civilian, DoorState, Hit, Officer, Person, Shot, Suspect, Tile, Want } from '../types.ts';
+import type { Call } from './calls.ts';
 import type { Context } from './context.ts';
 
 export interface Events {
@@ -19,6 +20,9 @@ export interface Officers {
 export interface Suspects {
   contact(s: Suspect, o: Person): void;
   told(c: Civilian): void;
+  /** Something the team hears from someone it can't see. bait = it is meant to draw them in. */
+  call(who: Suspect | Civilian, from: Tile, kind: Call, bait?: boolean): void;
+  cry(c: Civilian): void;
   intend(s: Suspect): void;
   suspect(s: Suspect, wants: Want[], shots: Shot[]): void;
   civilian(c: Civilian, wants: Want[]): void;

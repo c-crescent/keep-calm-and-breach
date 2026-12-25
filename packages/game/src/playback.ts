@@ -34,7 +34,10 @@ export function play(fr: Frame[], turn: number, done: (() => void) | null, opts:
   draw();
   say(ui.playing.hush ? 'Stand by.' : 'Moving.');
   if (ui.playing.hush) Sound.play('go', { dry: true });
-  else Sound.time(true);
+  else {
+    Sound.time(true);
+    tick(fr[0]); // what happened as the turn began
+  }
   requestAnimationFrame(step);
 }
 /** Shows the floor that your officer is on, whenever they change floors. */
@@ -52,6 +55,7 @@ export function step(now: number) {
     P.hush = false;
     P.last = now;
     Sound.time(true);
+    tick(P.frames[0]);
     panels();
     say('Moving.');
   }
@@ -88,7 +92,16 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   cuff: () => 'cuff',
   safe: () => 'radio',
   clear: () => 'radio',
-  lure: () => 'cry',
+  call: (e) =>
+    /^"|sob/.test(e.text!)
+      ? 'cry'
+      : /creaks/.test(e.text!)
+        ? 'creak'
+        : /run|steps/i.test(e.text!)
+          ? 'step'
+          : /crash|falls|Glass/.test(e.text!)
+            ? 'kick'
+            : 'latch',
   panic: () => 'cry',
   force: () => 'kick',
   hit: (e) => (/down|killed/.test(e.text!) ? 'body' : null),
@@ -126,7 +139,7 @@ export function tick(F: Frame) {
           : 'Hit'
         : e.type === 'door' && /Locked|holds/.test(e.text!)
           ? 'Locked'
-          : e.type === 'scout'
+          : e.type === 'scout' || e.type === 'call'
             ? e.text
             : CAP[e.type];
     ui.bubbles.push({
