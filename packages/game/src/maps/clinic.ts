@@ -19,7 +19,7 @@ export const clinicStory: Story = {
   brief: ['Armed robbers came for the drug store at closing time. The alarm brought the first patrol car before they could leave, and they shut themselves in with the staff and the last patients.',
     'A nurse has been shot. They rang us from somewhere on the ground floor, and the call was cut off before they could say which room.'],
   opening: 'All units, the health centre is yours. The car park camera still works.',
-  intel: { suspects: '4 to 6', hostages: '3 to 5' },
+  intel: { suspects: '6 to 8', hostages: '4 to 6' },
   wounded: 'the nurse',
   ways: ['Glass front, waiting room', 'Straight into a consulting room', 'Pharmacy wing, back stairs'],
   ending: { won: 'Health centre secured', lost: 'The health centre is lost.', quiet: 'The corridors are quiet.', people: 'the staff and patients', verb: 'are' },

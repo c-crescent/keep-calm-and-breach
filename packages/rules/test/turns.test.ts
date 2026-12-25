@@ -25,7 +25,7 @@ test('the same orders always give the same result, also through a save, and the 
     }
   }
 });
-test('every mission has 5 or 6 suspects, about as often each, and nobody shares a tile', () => {
+test('every mission in the house has 4 or 5 suspects, about as often each, and nobody shares a tile', () => {
   const count: Record<number, number> = {};
   for (let i = 0; i < 2000; i++) {
     const S = E.newMission(i * 7919),
@@ -34,6 +34,6 @@ test('every mission has 5 or 6 suspects, about as often each, and nobody shares 
     if (new Set([...S.suspects, ...S.civs].map(E.I)).size !== n + S.civs.length)
       throw Error('two on a tile, ' + S.seed);
   }
-  expect(Object.keys(count)).toEqual(['5', '6']);
-  expect(Math.min(count[5], count[6])).toBeGreaterThan(850);
+  expect(Object.keys(count)).toEqual(['4', '5']);
+  expect(Math.min(count[4], count[5])).toBeGreaterThan(850);
 });

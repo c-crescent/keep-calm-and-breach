@@ -20,7 +20,7 @@ export const shopStory: Story = {
   brief: ['The morning bread was still on the step when the driver found the shop door open. The till light was on and nobody answered.',
     'The family who run the shop live above it. Since then a neighbour has seen strangers at the upstairs window, and heard someone told to keep the children quiet.'],
   opening: 'All units, the shop is yours. A sniper team is watching the front.',
-  intel: { suspects: '3 to 5', hostages: '3 to 5' },
+  intel: { suspects: '4 to 6', hostages: '3 to 5' },
   ways: ['Shop door, facing the aisles', 'Stock room, or up to the terrace', 'Narrow stairs to the flat'],
   ending: { won: 'Shop secured', lost: 'The shop is lost.', quiet: 'The street is quiet.', people: 'the family', verb: 'is' },
   surfaces: { 'Shop floor': 't', 'Stock room': 'g', 'Cold room': 'g', 'Delivery passage': 'g', 'Back office': 'c', 'Roof terrace': 'r', Kitchen: 't', Bathroom: 't', "Children's room": 'c', 'Front bedroom': 'c' },

@@ -27,7 +27,7 @@ test('one wounded hostage waits somewhere in the health centre, and nobody in th
   for (let seed = 0; seed < 30; seed++) {
     const S = C.newMission(seed);
     expect(S.civs.filter((c) => c.wounded)).toHaveLength(1);
-    expect(S.civs).toHaveLength(4);
+    expect(S.civs).toHaveLength(5);
     rooms.add(C.zone(nurse(S)));
   }
   expect(rooms.size).toBeGreaterThan(3);

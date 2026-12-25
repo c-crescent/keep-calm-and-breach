@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { MAPS } from '../src/index.ts';
 import { createMap } from '../src/map.ts';
+import { createRules } from '../src/rules.ts';
 import type { Tile } from '../src/types.ts';
 
 // All of these checks run on every map
@@ -48,6 +49,19 @@ for (const data of MAPS) {
       people = [...leader, ...suspects, ...civilians];
     expect(new Set(people.map(String)).size).toBe(people.length);
     for (const [f, x, y] of [...people, ...squad.flatMap((s) => s.at)]) expect('.,').toContain(M.cell(f, x, y));
+  });
+  test(data.id + ': every mission has as many suspects and hostages as the map says, with places to spare', () => {
+    const { count, hostages, suspects } = data.SPAWNS,
+      R = createRules(data),
+      met = new Set<number>();
+    for (let seed = 0; seed < 300; seed++) {
+      const S = R.newMission(seed);
+      met.add(S.suspects.length);
+      expect(S.civs.length, 'seed ' + seed).toBe(hostages);
+    }
+    expect([Math.min(...met), Math.max(...met)]).toEqual(count);
+    // With twice as many places as suspects, a second attempt can't be played from memory
+    expect(suspects.length).toBeGreaterThanOrEqual(2 * (count[1] - 1));
   });
   test(data.id + ': if you can see them, they can see you', () => {
     const open = () => true;
