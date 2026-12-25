@@ -10,8 +10,13 @@ export interface Events {
   silence(by: Person): void;
   bolt(c: Civilian): void;
   draw(o: Officer): void;
-  openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'charge' | 'force'): void;
+  openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'charge' | 'force'): void;
   flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string): void;
+  gasAt(p: Tile): void;
+  /** What tear gas does in a tenth of a second to everyone who breathes it. */
+  fumes(): void;
+  /** Leaves a suspect unable to do anything for this long. */
+  daze(s: Suspect, ticks: number): void;
   hurt(e: Person, n: number, by?: Person): void;
   shaken(who: Person): void;
   shoot(a: Officer | Suspect, b: Person, hits: Hit[]): void;

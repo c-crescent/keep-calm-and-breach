@@ -1,7 +1,22 @@
 /* What a screen may use. The mission itself lives behind a Connection: see protocol.ts. */
 export { COMMANDS, ENTRY } from './commands.ts';
-export { ARMOUR, DEFAULT_KITS, KITS, WEAPON } from './numbers.ts';
-export { callsign } from './people.ts';
+export {
+  ARMOUR_TEXT,
+  countItems,
+  gearName,
+  gearOf,
+  ITEM_IDS,
+  ITEMS,
+  KITS,
+  loadoutOf,
+  NEW_GEAR,
+  SLOTS,
+  usualGear,
+  VESTS,
+  WEAPON_TEXT,
+} from './gear.ts';
+export { ARMOUR, GEAR, WEAPON } from './numbers.ts';
+export { callsign, shielding } from './people.ts';
 export { createMap, type GameMap } from './map.ts';
 export { MAPS } from './maps/index.ts';
 export { createRules, type Rules } from './rules.ts';

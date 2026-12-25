@@ -1,7 +1,7 @@
 /* A player who gives random but possible orders, chosen only from what the team knows. The same number always gives
    the same orders. Used to record how the rules play: see record.ts. */
 import { ENTRY } from '../src/commands.ts';
-import { KITS } from '../src/numbers.ts';
+import { KITS, loadoutOf } from '../src/gear.ts';
 import { believed } from '../src/people.ts';
 import type { CommandKind, Command, DoorWork, KitId, Orders, Pair, Setup, State, Step, Tile } from '../src/types.ts';
 import { E } from './play.ts';
@@ -31,7 +31,7 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
     },
     setup: Setup = {
       start: (r() * 3) | 0,
-      kits: Array.from({ length: 5 }, () => (Object.keys(KITS) as KitId[])[(r() * 3) | 0]),
+      gear: Array.from({ length: 5 }, () => loadoutOf((Object.keys(KITS) as KitId[])[(r() * 3) | 0])),
     };
 
   function orders(S: State): Orders {

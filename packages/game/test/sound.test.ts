@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { createRules, MAPS, type Setup, DEFAULT_KITS, type Look, type Tile } from '@kcb/rules';
+import { createRules, MAPS, type Setup, usualGear, type Look, type Tile } from '@kcb/rules';
 import { expect, test } from 'vitest';
 import { hear } from '../src/hearing.ts';
 import { LOOPS, OPERATOR, SOUNDS, type Loop, type Take } from '../src/sounds.ts';
 import { jolt, tension } from '../src/tension.ts';
 
-const setup: Setup = { start: 0, kits: DEFAULT_KITS },
+const setup: Setup = { start: 0, gear: usualGear() },
   E = createRules(MAPS[0]),
   mission = () => E.newMission(7, setup);
 

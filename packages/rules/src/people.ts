@@ -5,6 +5,14 @@ export const isOfficer = (e: Person): e is Officer => e.id[0] === 'o';
 export const isSuspect = (e: Person): e is Suspect => e.id[0] === 's';
 export const isCivilian = (e: Person): e is Civilian => e.id[0] === 'c';
 export const able = (o: Officer) => o.hp > 0 && !o.stun;
+/** Work that takes both hands, so that the shield is down for as long as it lasts. */
+const HANDS = [
+  ...['open', 'pick', 'disarm', 'kick', 'ram', 'charge', 'blow', 'camera', 'listen', 'knock', 'wedge', 'sensor'],
+  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut'],
+];
+/** Whether an officer holds up a shield at this moment. */
+export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>
+  shield > 0 && o.hp > 0 && !o.stun && !HANDS.includes(o.act);
 export const secured = (s: Suspect) => s.mode === 'cuffed' || (s.hp <= 0 && !!s.checked);
 export const out = (s: Suspect | Civilian) => s.hp <= 0 || s.mode === 'cuffed';
 export const handsUp = (s: Person): boolean => s.mode === 'up' || s.mode === 'fake';
