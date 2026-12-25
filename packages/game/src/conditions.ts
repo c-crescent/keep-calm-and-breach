@@ -9,6 +9,8 @@ export interface Condition {
   icon: string;
   /** Two or three words. They change with the state. */
   label: string;
+  /** What it means now, in about 24 characters. */
+  short: string;
   /** One sentence on what it means. */
   text: string;
   /** low: the clock is running out. */
@@ -44,6 +46,7 @@ export function conditions(M: GameMap, view?: TeamView): Condition[] {
           : c?.end === 'dead'
             ? `${cap(them)} died`
             : `${cap(them)} is wounded`,
+      short: c?.end ? 'Clock stopped' : 'Dies when time runs out',
       text: c?.end
         ? 'The clock has stopped.'
         : `Reach ${them} and treat the wound within ${view ? 'the time left' : `${(turns * 5) / 60} minutes`}, or ${them} dies.`,
@@ -56,6 +59,7 @@ export function conditions(M: GameMap, view?: TeamView): Condition[] {
       id: 'music',
       icon: cut ? ICON.muted : ICON.music,
       label: cut ? 'Music cut' : 'Loud music',
+      short: cut ? 'Footsteps can be heard' : 'Nobody hears footsteps',
       text: cut
         ? 'Footsteps can be heard again, yours and theirs. Listening at doors works.'
         : 'Nobody hears footsteps, and listening at doors is useless, until someone cuts it at the decks. Everyone will notice when it stops.',
@@ -67,6 +71,7 @@ export function conditions(M: GameMap, view?: TeamView): Condition[] {
       id: 'footsteps',
       icon: ICON.footsteps,
       label: 'Footsteps carry',
+      short: 'Walking is heard far away',
       text: 'It is so quiet that walking is heard from much further away, yours and theirs. Crouching stays silent.',
       state: 'on',
     });
@@ -75,6 +80,7 @@ export function conditions(M: GameMap, view?: TeamView): Condition[] {
       id: 'watcher',
       icon: ICON.watcher,
       label: w.name,
+      short: 'Reports who it sees',
       text: 'Reports who it sees through the windows and open doors. It never shoots.',
       state: 'on',
     });

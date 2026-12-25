@@ -4,8 +4,10 @@ import { E, M } from './rules.ts';
 import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
+import { pushOf, settle } from './impact.ts';
+import { aimTorches, beat, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
 import { placeMenu } from './menu.ts';
-import { plan, ui, type Scope } from './state.ts';
+import { music, plan, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
@@ -13,11 +15,12 @@ export const SEL: Record<Scope, string> = { you: '#f5f5f2', team: '#ffe03a', blu
 /** The drawing of each floor, made when a map is opened. */
 let base: ReturnType<typeof Art.floor>[] = [];
 export let view = { k: 1, x: 0, y: 0 };
-$('map').innerHTML =
-  Art.DEFS +
-  '<g id="scene"><g id="L-floor"></g><g id="L-light"></g><path id="L-fog" fill="url(#hat)" opacity=".87"/><g id="L-wall"></g><g id="L-door"></g><g id="L-names"></g><g id="L-paths"></g><g id="L-people"></g><g id="L-fx"></g></g>';
+$('map').innerHTML = Art.DEFS + '<g id="scene"><g id="L-floor"></g></g>';
+// The light lies between the two drawings: the floor below takes it on, and everything above stays clear
+$('over').innerHTML =
+  '<defs id="night"></defs><g id="scene2"><path id="L-fog" fill="url(#hat)" opacity=".8"/><g id="L-wall"></g><g id="L-door"></g><g id="L-names"></g><g id="L-paths"></g><g id="L-people"></g><g id="L-fx"></g></g>';
 export const L = Object.fromEntries(
-  ['floor', 'light', 'fog', 'wall', 'door', 'names', 'paths', 'people', 'fx'].map((k) => [k, $('L-' + k)]),
+  ['floor', 'fog', 'wall', 'door', 'names', 'paths', 'people', 'fx'].map((k) => [k, $('L-' + k)]),
 );
 export let drawn = -1;
 /** Someone drawn on the map. key says what they look like, so they are only redrawn when that changes. */
@@ -47,6 +50,8 @@ export function fit() {
   $('stage').classList.toggle('wide', wide);
   $('rain').width = b.width;
   $('rain').height = b.height;
+  $('impact').width = b.width;
+  $('impact').height = b.height;
   scroll(centre.x, centre.y);
 }
 /** Puts this spot in the middle of the screen, as near as the edges of the map allow. */
@@ -58,7 +63,9 @@ function scroll(x: number, y: number) {
   view.y = along(stage.h, M.H, y);
   // Kept from the corrected position, so that a drag past the edge has no slack to take up on the way back
   centre = { x: (stage.w / 2 - view.x) / t, y: (stage.h / 2 - view.y) / t };
-  $('scene').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  for (const id of ['scene', 'scene2'])
+    $(id).setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  lookAt(view, stage.w, stage.h);
   if (ui.menu) placeMenu();
 }
 /** Moves the map by this many pixels. */
@@ -79,6 +86,9 @@ export function reveal(p: { x: number; y: number }, middle = false) {
 /** Draws the map that is open now. */
 export function resetMap() {
   drawn = -1;
+  settle();
+  makeLight();
+  $('night').innerHTML = nightDefs();
   base = [Art.floor(0), Art.floor(1)];
   tilesOf = M.FURNITURE.flatMap((o) =>
     Array.from({ length: o.w * o.h }, (_, i) => ({ f: o.f, x: o.x + (i % o.w), y: o.y + ((i / o.w) | 0) })),
@@ -92,8 +102,10 @@ export function resetMap() {
 export function drawFloor() {
   if (drawn === ui.floor) return;
   drawn = ui.floor;
-  L.floor.innerHTML = (ui.floor ? '' : Art.rect(-2000, -2000, 5000, 5000, '#15191c')) + base[ui.floor].floor;
+  L.floor.innerHTML = Art.rect(-2000, -2000, 5000, 5000, ui.floor ? '#0b0c0e' : Art.ground()) + base[ui.floor].floor;
   L.wall.innerHTML = base[ui.floor].wall + watchers();
+  L.door.innerHTML = '';
+  for (const k in pieces) delete pieces[k];
   L.names.innerHTML = Art.labels()
     .filter(
       ([z]) => E.ZT[z][0].f === ui.floor || E.ZT[z].some((p) => p.f === ui.floor && M.cell(p.f, p.x, p.y) !== '/'),
@@ -113,6 +125,15 @@ const watchers = () =>
   M.WATCHERS.filter((w) => w.floors.includes(ui.floor))
     .map((w) => Art.watcher(w, Math.max(2, Math.min(M.W - 2, w.x + 0.5)), Math.max(0.6, Math.min(M.H - 0.6, w.y))))
     .join('');
+/** Parts of the door layer, each in a group of its own. */
+const pieces: Record<string, { g: SVGGElement; html: string }> = {};
+function piece(id: string, html: string) {
+  const p = (pieces[id] ??= {
+    g: L.door.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g')),
+    html: '',
+  });
+  if (p.html !== html) p.g.innerHTML = p.html = html;
+}
 export const mid = (p: Tile) => [p.x * C + 20, p.y * C + 20];
 /** Every tile that can be lit or dark. */
 let tilesOf: Tile[] = [];
@@ -127,7 +148,8 @@ export function unit(id: string, key: string, html: string, x: number, y: number
     u.g.innerHTML = html;
     u.turn = [...u.g.querySelectorAll('.turn')];
   }
-  u.g.setAttribute('transform', `translate(${x * C + 20},${y * C + 20})`);
+  const [px, py] = pushOf(id);
+  u.g.setAttribute('transform', `translate(${(x + px) * C + 20},${(y + py) * C + 20})`);
   u.g.setAttribute('opacity', String(op));
   u.turn.forEach((t) => t.setAttribute('transform', `rotate(${a})`));
   u.live = true;
@@ -140,6 +162,7 @@ export const blend = (a: number, b: number, t: number) => {
 /** On this floor, or in plain view through the opening in it. */
 const shown = (p: Tile) => p.f === ui.floor || below(p);
 const below = (p: Tile) => !p.f && !!ui.floor && M.hole(Math.round(p.x), Math.round(p.y));
+let lit = 0;
 export function people(F: Frame, G: Frame, t: number) {
   // F now, G a tenth of a second later, t how far between
   for (const id in units) units[id].live = false;
@@ -171,6 +194,7 @@ export function people(F: Frame, G: Frame, t: number) {
     });
   place(F.civs, G.civs);
   place(F.suspects, G.suspects);
+  const eyes: { x: number; y: number; a: number }[] = [];
   F.officers.forEach((o, i) => {
     if (!shown(o)) return;
     const s = ui.view.officers[i],
@@ -181,6 +205,7 @@ export function people(F: Frame, G: Frame, t: number) {
           ? o.id === ui.view.player
           : o.id !== ui.view.player && (ui.scope === 'team' || s.el === ui.scope)) &&
         SEL[ui.scope];
+    if (o.hp > 0 && !below(o)) eyes.push({ x, y, a });
     unit(
       o.id,
       [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player].join(),
@@ -196,6 +221,11 @@ export function people(F: Frame, G: Frame, t: number) {
       units[id].g.remove();
       delete units[id];
     }
+  aimTorches(F, eyes);
+  const now = performance.now();
+  // During a turn this runs for every picture, and the light keeps to its beat
+  if (!ui.playing || beat(now) !== lit) paintLight(now, true);
+  lit = beat(now);
 }
 export function draw() {
   const F = ui.playing ? ui.playing.frames[ui.playing.i] : ui.pv.frames[Math.min(ui.scrub, ui.pv.frames.length - 1)],
@@ -207,34 +237,28 @@ export function draw() {
       fog += `M${p.x * C - 0.3} ${p.y * C - 0.3}h${C + 0.6}v${C + 0.6}h-${C + 0.6}z`;
   if (!ui.floor) fog += outsideFog();
   L.fog.setAttribute('d', fog);
-  L.light.innerHTML =
-    F.officers
-      .filter((o) => o.f === ui.floor && o.hp > 0)
-      .map((o) => {
-        const [x, y] = mid(o);
-        return `<circle cx="${x + Math.sign(o.fx) * 50}" cy="${y + Math.sign(o.fy) * 50}" r="190" fill="url(#torch)"/>`;
-      })
-      .join('') +
-    (ui.floor
-      ? ''
-      : D.beacons
-          .map(
-            ([x, y], i) =>
-              `<g class="${i ? 'lb' : 'lr'}"><circle cx="${x * C}" cy="${y * C}" r="420" fill="url(#${i ? 'blueg' : 'redg'})"/></g>`,
-          )
-          .join(''));
-  L.door.innerHTML =
-    E.DOORS.filter((d) => d.f === ui.floor)
-      .map((d) => Art.door(d, F.doors[d.id], ui.menu?.kind === 'door' && ui.menu.d === d.id && SEL[ui.scope]))
-      .join('') +
-    (M.MUSIC && M.MUSIC.f === ui.floor ? Art.note(M.MUSIC, ui.view.music === 'on') : '') +
-    (ui.menu && ui.menu.kind !== 'door' && ui.menu.to.f === ui.floor ? Art.target(ui.menu.to, SEL[ui.scope]) : '');
+  // Each door is redrawn only when it changes, so that one swinging open is not cut short
+  for (const d of E.DOORS)
+    if (d.f === ui.floor) {
+      const was = ui.playing?.frames[0].doors[d.id],
+        swung = ui.playing && F.doors[d.id] === 1 && was !== 1;
+      piece(
+        'door' + d.id,
+        Art.door(d, F.doors[d.id], ui.menu?.kind === 'door' && ui.menu.d === d.id && SEL[ui.scope], !!swung),
+      );
+    }
+  piece(
+    'target',
+    ui.menu && ui.menu.kind !== 'door' && ui.menu.to.f === ui.floor ? Art.target(ui.menu.to, SEL[ui.scope]) : '',
+  );
+  if (M.MUSIC) switchLamps('music', music() === 'on');
+  piece('note', M.MUSIC && M.MUSIC.f === ui.floor ? Art.note(M.MUSIC, music() === 'on') : '');
   L.names.querySelectorAll('text').forEach((t) => {
     const z = t.dataset.z!,
       lit = E.ZT[z].filter((p) => F.vis[E.I(p)]).length > E.ZT[z].length * 0.4;
-    t.setAttribute('fill', lit ? '#3b3a37' : '#8d939c');
-    t.setAttribute('stroke', lit ? '#ddd6c8' : 'none');
-    t.setAttribute('stroke-width', '5');
+    t.setAttribute('fill', lit ? '#f3f3f0' : '#8d939c');
+    t.setAttribute('stroke', '#0c0d0f');
+    t.setAttribute('stroke-width', lit ? '5' : '3');
     t.setAttribute('paint-order', 'stroke');
     t.setAttribute('opacity', ui.menu ? '0.3' : '1');
   });
@@ -278,6 +302,11 @@ export function paths() {
     cut();
     if (d)
       g += `<g fill="none" stroke-linejoin="round" stroke-linecap="round" opacity="${on ? 1 : 0.55}"><path d="${d}" stroke="#0c0d0f" stroke-width="9" opacity=".55"/><path d="${d}" stroke="${c}" stroke-width="5"/></g>`;
+    const end = ui.pv.frames.at(-1)!.officers[i];
+    if (d && end.f === ui.floor && !ui.scrub) {
+      const [x, y] = mid(end);
+      g += `<g opacity="${on ? 1 : 0.7}">${Art.tag(x, y, mine ? 'lead' : o.el, callsign(o))}</g>`;
+    }
     const last = ui.pv.state.officers[i];
     let at: Tile = last.mv || last;
     let rest = '';
@@ -343,12 +372,10 @@ export function fx(F: Frame) {
       if (b.type === 'shot') {
         if (age < 2) {
           const a = Math.atan2(b.ty! - b.y, b.tx! - b.x);
-          g += `<line x1="${x + Math.cos(a) * 26}" y1="${y + Math.sin(a) * 26}" x2="${b.tx! * C + 20}" y2="${b.ty! * C + 20}" stroke="${b.off ? '#fff' : '#ff8a6b'}" stroke-width="${b.hit ? 4 : 2}" opacity="${1 - age * 0.5}"/><circle cx="${x + Math.cos(a) * 32}" cy="${y + Math.sin(a) * 32}" r="${age ? 9 : 17}" fill="#ffe9a8"/>${age ? '' : `<circle cx="${x}" cy="${y}" r="150" fill="url(#lampg)"/>`}`;
+          g += `<line x1="${x + Math.cos(a) * 26}" y1="${y + Math.sin(a) * 26}" x2="${b.tx! * C + 20}" y2="${b.ty! * C + 20}" stroke="${b.off ? '#fff' : '#ff8a6b'}" stroke-width="${b.hit ? 4 : 2}" ${b.off ? '' : 'stroke-dasharray="14 7"'} opacity="${1 - age * 0.5}"/><circle cx="${x + Math.cos(a) * 32}" cy="${y + Math.sin(a) * 32}" r="${age ? 9 : 17}" fill="#ffe9a8"/>`;
         }
         continue;
       }
-      if (['flash', 'blast'].includes(b.type) && age < 6)
-        g += `<circle cx="${x}" cy="${y}" r="${(3.6 + age * 0.3) * C}" fill="#fff" opacity="${0.95 - age * 0.16}"/>`;
       if (b.type === 'steps' && age < 7)
         g += `<circle cx="${x}" cy="${y}" r="${6 + age * 3}" fill="none" stroke="#fff" stroke-width="2" opacity="${0.8 - age * 0.11}"/>`;
       if (b.cap && age < 13)

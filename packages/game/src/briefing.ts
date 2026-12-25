@@ -5,7 +5,7 @@ import { D } from './story.ts';
 import { ARMOUR, callsign, DEFAULT_KITS, KITS, type KitId, type Setup, type Slot } from '@kcb/rules';
 import { conditions, icon } from './conditions.ts';
 import { ask } from './connection.ts';
-import { $, TITLE, button, esc, store } from './dom.ts';
+import { $, TITLE, button, effects, effectsSwitch, esc, store } from './dom.ts';
 import { maps, openMap } from './maps/index.ts';
 import { load, start } from './missions.ts';
 import { kitText } from './panels.ts';
@@ -60,13 +60,19 @@ export async function briefing() {
           `<span><b>${x.name}:</b> ${kitText([x]).toLowerCase()}, ${ARMOUR[x.armour].name.toLowerCase()}${x.armour === 'heavy' ? ' (slower)' : ''}</span>`,
       )
       .join('')}</div></section>
-    <div class="btns"><button class="big" data-begin="1" style="flex:1">Start the mission</button>${more.map(([id, t]) => `<button class="alt" data-load="${id}">${t}</button>`).join('')}</div></div></div>`;
+    <div class="btns"><button class="big" data-begin="1" style="flex:1">Start the mission</button>${more.map(([id, t]) => `<button class="alt" data-load="${id}">${t}</button>`).join('')}</div>${effectsSwitch()}</div></div>`;
 }
 $('brief').addEventListener('click', async (ev) => {
   const b = button(ev);
   if (!b) return;
   Sound.start();
   const d = b.dataset;
+  if (d.effects) {
+    effects.set(!effects.on);
+    b.outerHTML = effectsSwitch();
+    $('brief').querySelector<HTMLElement>('[data-effects]')!.focus({ preventScroll: true });
+    return;
+  }
   if (d.map) {
     chosen = d.map;
     setup.start = 0;

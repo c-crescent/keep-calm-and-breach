@@ -3,8 +3,9 @@ import { E, M } from './rules.ts';
 import { C } from './art.ts';
 import { briefing } from './briefing.ts';
 import { ask } from './connection.ts';
-import { $, button, store } from './dom.ts';
+import { $, button, effects, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
+import { paintLight } from './light.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
 import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, target } from './menu.ts';
 import { desk } from './missions.ts';
@@ -170,6 +171,11 @@ document.addEventListener('click', (ev) => {
   Sound.start();
   const d = b.dataset;
   if (ev.detail) b.blur();
+  if (d.effects) {
+    effects.set(!effects.on);
+    paintLight(performance.now(), true);
+    return drawPanel();
+  }
   if (d.scope) return setScope(d.scope as Scope);
   if (d.item) return choose(d.item === 'x' ? 'x' : +d.item);
   if (d.mode) return flip(d.mode as Scope);

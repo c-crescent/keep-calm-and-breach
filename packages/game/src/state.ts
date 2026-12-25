@@ -117,6 +117,12 @@ export function show(v: TeamView) {
   ui.view = v;
   ui.world = believedState(v);
 }
+/** Whether the map's music plays at this moment, also halfway through a turn being played. */
+export const music = () => {
+  const P = ui.playing,
+    cut = P ? P.frames.findIndex((f) => f.ev.some((e) => e.type === 'music')) : -1;
+  return P && cut >= 0 ? (P.i < cut ? 'on' : 'cut') : ui.view.music;
+};
 export function clear() {
   ui.menu = ui.tool = ui.playing = ui.frames = null;
   ui.waiting = false;

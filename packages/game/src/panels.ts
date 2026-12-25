@@ -3,14 +3,14 @@ import * as Art from './art.ts';
 import { E } from './rules.ts';
 import { D } from './story.ts';
 import { COMMANDS, WEAPON, callsign, type Look, type Officer, type Pair, type Step } from '@kcb/rules';
-import { $, esc } from './dom.ts';
+import { $, effectsSwitch, esc } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
-import { FLOORS, SCOPES, everyone, known, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
+import { FLOORS, SCOPES, everyone, known, locked, me, men, music, plan, scopesUp, ui, type Group } from './state.ts';
 
 // ---- Panels
 export const ACT: Record<string, string> = {
@@ -135,9 +135,9 @@ function countdown() {
   return `<span class="timer ${c.end === 'dead' || (!c.end && left <= 60) ? 'low' : ''}">${cap(D.wounded!.replace('the ', ''))} <b>${text}</b></span>`;
 }
 /** Whether the music still covers footsteps. */
-const music = () =>
-  ui.view.music
-    ? `<span class="timer" title="While the music plays, nobody hears footsteps">Music <b>${ui.view.music === 'on' ? 'On' : 'Off'}</b></span>`
+const musicNow = () =>
+  music()
+    ? `<span class="timer" title="While the music plays, nobody hears footsteps">Music <b>${music() === 'on' ? 'On' : 'Off'}</b></span>`
     : '';
 export function panels() {
   const src = ui.playing ? ui.playing.frames : ui.pv.frames,
@@ -157,7 +157,7 @@ export function panels() {
     dead = count2('c', 'down');
   $('counts').innerHTML =
     countdown() +
-    music() +
+    musicNow() +
     `<span><b>${sec}</b> of ${D.intel.suspects} suspects secured</span><span><b>${safe}</b> of ${D.intel.hostages} hostages safe${dead ? `, <b style="color:var(--sus)">${dead} dead</b>` : ''}</span>`;
   const mode = (l: Officer[], w: Group) => {
       const agg = l.length && l.every((o) => ui.orders.officers[o.id].mode === 'aggressive');
@@ -300,7 +300,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume">`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {
