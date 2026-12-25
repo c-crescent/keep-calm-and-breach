@@ -155,10 +155,21 @@ export const command = (c: Command) =>
           quiet: ui.orders.tog[el].quiet,
           mark: ui.orders.tog[el].mark && ENTRY.includes(c.k),
           g,
+          // A light stick already asked for is not lost
+          ...(was?.stick || (was?.k === 'stick' && !was.to && c.k !== 'stick') ? { stick: true } : {}),
         };
       }
     Sound.play('key', { dry: true, v: 0.8 });
   });
+/** Leaves a light stick: you where your plan ends, a pair where it stands, on top of any other order. */
+export const dropStick = () => {
+  if (ui.scope === 'you') return add({ k: 'stick' });
+  change(() => {
+    const el = els().find((q) => men(q).length)!,
+      was = ui.orders.cmd[el];
+    ui.orders.cmd[el] = was ? { ...was, stick: true } : { k: 'stick', quiet: ui.orders.tog[el].quiet, g: 'stick' };
+  });
+};
 export function doorStep(k: DoorWork, d: number) {
   const p = myEnd(),
     i = E.sideOf(ui.world, p, d),

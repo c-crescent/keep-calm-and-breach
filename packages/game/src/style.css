@@ -1126,6 +1126,9 @@ output {
   display: grid;
   gap: 3px;
 }
+.load .kitnote {
+  margin-top: 10px;
+}
 .big {
   background: var(--white);
   color: #101215;
@@ -1574,6 +1577,7 @@ output {
 @media (max-width: 1500px) {
   .act {
     padding: 0 4px;
+    gap: 3px;
     font-size: 13px;
   }
   #bar {
@@ -1600,8 +1604,12 @@ output {
     padding: 0 3px;
     font-size: 12px;
   }
+}
+@media (max-width: 1400px) {
   .act {
-    padding: 0 3px;
+    padding: 0 1px;
+    gap: 3px;
+    font-size: 12.5px;
   }
 }
 @media (max-width: 860px) {

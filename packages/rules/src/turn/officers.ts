@@ -589,6 +589,18 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
         next();
         continue;
       }
+      if (st.k === 'stick') {
+        if (S.sticks?.some((q) => same(q, o))) {
+          next();
+          continue;
+        }
+        if (run(GEAR.stick.time, 'stick')) {
+          (S.sticks ||= []).push(at(o));
+          say('stick', o, 'Light stick down');
+          next();
+        }
+        return;
+      }
       if (st.k === 'until') {
         const ok = st.bang ? S.bangs[st.bang] : S.doors[st.d!].open;
         if (

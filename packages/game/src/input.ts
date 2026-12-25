@@ -12,6 +12,7 @@ import { desk } from './missions.ts';
 import {
   add,
   change,
+  dropStick,
   flashesLeft,
   flick,
   flip,
@@ -128,6 +129,7 @@ export const DO: Record<KeyName, () => void> = {
     refresh();
   },
   wait: () => add({ k: 'wait', n: 10 }),
+  stick: dropStick,
   mark: () =>
     markWaiting() && !plan().some((s) => s.k === 'mark') ? add({ k: 'mark' }) : say('Nobody is waiting for your mark.'),
   quiet: () => flick('quiet'),

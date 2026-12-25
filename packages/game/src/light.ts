@@ -2,7 +2,7 @@
    It is a picture that the floor is multiplied by, so it can tint and darken the floor but never hide what is on it.
    People, doors, names and the dark over what the team can't see are drawn above it, untouched. */
 import type { Frame, Tile } from '@kcb/rules';
-import { C } from './art.ts';
+import { C, STICK } from './art.ts';
 import { $, effects } from './dom.ts';
 import { M } from './rules.ts';
 import { glow, pool, sweepAt, type Blocks, type Point } from './shade.ts';
@@ -31,7 +31,9 @@ interface Live extends Made {
 }
 let still: Made[] = [],
   live: Live[][] = [[], []],
-  cars: Live[] = [];
+  cars: Live[] = [],
+  /** Light sticks, by the tile they lie on. */
+  sticks: Record<string, Live> = {};
 /** Lamps that are out, by the name of their group. */
 const out = new Set<string>();
 
@@ -125,6 +127,7 @@ const room = (f: number, x: number, y: number) => M.room({ f, x, y }) || '';
 /** Draws the light of the map that is open now. Done once for each mission. */
 export function makeLight() {
   out.clear();
+  sticks = {};
   bursts.length = 0;
   const { ambient, lamps } = D.light;
   still = [0, 1].map((f) => {
@@ -141,6 +144,15 @@ export function makeLight() {
   });
   live = [0, 1].map((f) => lamps.filter((l) => l[0] === f && (l[5] || l[6])).map((l) => alone(l, blocksOn(f))));
   cars = D.beacons.map(([x, y], i) => alone([0, x, y, 11, i ? '#3f7dff' : '#ff4a42'], blocksOn(0)));
+}
+/** Lights the floor around these light sticks, and no others. */
+export function layLights(at: Tile[]) {
+  const old = sticks;
+  sticks = {};
+  for (const { f, x, y } of at) {
+    const k = [f, x, y].join();
+    sticks[k] = old[k] || alone([f, x + 0.5, y + 0.5, 3, STICK], blocksOn(f));
+  }
 }
 /** Puts out, or lights again, every lamp of a group. */
 export function switchLamps(group: string, on: boolean) {
@@ -235,6 +247,7 @@ export function paintLight(now: number, must = false) {
     const [dx, dy] = kind === 'sweep' && effects.on ? sweepAt(now, l.seed) : [0, 0];
     lamp(l, effects.on ? glow(kind, now, l.seed) : 0.8, dx, dy);
   }
+  for (const l of Object.values(sticks)) if (l.lamp![0] === f) lamp(l, 1);
   // Red and blue take turns, 40 times a minute
   if (!f)
     cars.forEach((l, i) =>

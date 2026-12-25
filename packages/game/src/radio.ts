@@ -41,6 +41,8 @@ export function report(e: GameEvent): Said | null {
       return say('Go, go, go!', o);
     case 'clear':
       return say(e.text + '.', o);
+    case 'stick':
+      return say('Light stick down, ' + r + '.', o);
     case 'music':
       return o
         ? say('Music is off. They all know it.', o)

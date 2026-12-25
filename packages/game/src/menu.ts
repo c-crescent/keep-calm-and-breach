@@ -13,7 +13,7 @@ import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { DO } from './input.ts';
 import { reveal, screen, view } from './map.ts';
-import { add, change, command, doorStep, flip, low, myEnd, the } from './orders.ts';
+import { add, change, command, doorStep, dropStick, flip, low, myEnd, the } from './orders.ts';
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
 import { refresh } from './refresh.ts';
@@ -61,6 +61,7 @@ export function items(): Item[] {
             DO.flash();
           }),
           ['Wait 1 second', () => DO.wait()],
+          ['Drop a light stick', dropStick],
           m,
           ...(has('gas')
             ? [
@@ -72,7 +73,7 @@ export function items(): Item[] {
               ]
             : []),
         ]
-      : [c('follow'), c('hold'), m];
+      : [c('follow'), c('hold'), ['Drop a light stick', dropStick], m];
   }
   if (kind === 'suspect') {
     const { id } = menu,
@@ -148,6 +149,7 @@ export function items(): Item[] {
           ),
         );
       l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
+      l.push(c('stick', { to }, 'Light stick here'));
     }
     return l;
   }

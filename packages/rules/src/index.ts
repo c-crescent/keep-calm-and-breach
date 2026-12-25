@@ -9,6 +9,8 @@ export {
   ITEM_IDS,
   ITEMS,
   KITS,
+  LATER,
+  LATER_IDS,
   loadoutOf,
   NEW_GEAR,
   SLOTS,
