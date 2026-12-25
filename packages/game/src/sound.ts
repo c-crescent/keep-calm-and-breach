@@ -1,7 +1,7 @@
 /* Plays the recordings listed in sounds.ts. Nothing here makes a sound of its own.
 
    effects ── (tone: dull while time is stopped) ─┐
-   radio ──── (small speaker) ────────────────────┼─ limiter ─┬─ volume ─ out
+   radio ──── (rough radio) ──────────────────────┼─ limiter ─┬─ volume ─ out
    rain, room ────────────────────────────────────────────────┤
    music ──── (makes way for quiet sounds) ───────────────────┘
 
@@ -65,6 +65,8 @@ let A: AudioContext,
   tone: BiquadFilterNode,
   room: ConvolverNode,
   radio: AudioNode,
+  behind: AudioNode,
+  handset: GainNode,
   score: GainNode,
   duck: GainNode,
   beds: Record<Weather, GainNode>;
@@ -102,13 +104,13 @@ export function start() {
   room = A.createConvolver();
   room.buffer = echo();
   room.connect(gain(world, 0.3));
-  // A small speaker: no lows, no highs, and a little torn
-  const speaker = A.createWaveShaper();
-  speaker.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4) * 0.6);
-  speaker.connect(filter(gain(effects, 0.8), 'lowpass', 3000));
-  const highs = filter(speaker, 'highpass', 380, 0.9);
-  radio = filter(highs, 'peaking', 1700, 1);
-  (radio as BiquadFilterNode).gain.value = 7;
+  // A rough radio, picked by ear: a thin voice, torn into coarse steps, with static behind it
+  handset = gain(effects);
+  const torn = A.createWaveShaper();
+  torn.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.round(Math.tanh((i / 1024 - 1) * 9) * 14) / 14);
+  torn.connect(filter(filter(gain(handset, 0.35), 'lowpass', 2300, 0.8), 'lowpass', 2300, 0.8));
+  radio = filter(filter(torn, 'highpass', 520, 0.8), 'highpass', 520, 0.8);
+  behind = filter(handset, 'highpass', 500, 0.8);
   duck = gain(out);
   score = gain(duck, music * music);
   // One rainfall from start to end. Not turns, orders, floors, effects or music
@@ -231,7 +233,7 @@ function deafen(s: number) {
   tone.frequency.setTargetAtTime(live ? CLEAR : DULL, A.currentTime + s * 0.6, 0.5);
 }
 
-// ---- Radio. One voice at a time: a click, the voice through a small speaker, a click
+// ---- Radio. One voice at a time: a click, the voice through a rough radio, a click
 let talking = 0;
 /** who picks the voice, so each officer keeps their own. kind is the event: the control room may have words for it. */
 export function talk(who: string, kind = '') {
@@ -250,12 +252,25 @@ export function talk(who: string, kind = '') {
   s.buffer = b;
   if (!words) s.playbackRate.value = 0.94 + (n % 5) * 0.03;
   s.connect(g);
-  const v = words ? 1 : (sounds.mumble.v ?? 1);
+  // Every voice drives the radio equally hard. How loud it comes out is set behind it
+  handset.gain.setValueAtTime(words ? 1 : (sounds.mumble.v ?? 1), t);
   g.gain.setValueAtTime(0, t + 0.12);
-  g.gain.linearRampToValueAtTime(v, t + 0.16);
-  g.gain.setValueAtTime(v, t + 0.12 + len - 0.06);
+  g.gain.linearRampToValueAtTime(1, t + 0.13);
+  g.gain.setValueAtTime(1, t + 0.12 + len - 0.06);
   g.gain.linearRampToValueAtTime(0, t + 0.12 + len);
   s.start(t + 0.12, words ? 0 : Math.random() * (b.duration - len), len);
+  const noise = choose('static', sounds.static.files);
+  if (noise) {
+    const n = A.createBufferSource(),
+      h = gain(behind, 0);
+    n.buffer = noise;
+    n.loop = true;
+    n.connect(h);
+    h.gain.setValueAtTime(sounds.static.v ?? 1, t + 0.06);
+    h.gain.setValueAtTime(sounds.static.v ?? 1, t + 0.16 + len);
+    h.gain.linearRampToValueAtTime(0, t + 0.22 + len);
+    n.start(t + 0.06, Math.random() * 3, len + 0.18);
+  }
   talking = t + len + 0.3;
   setTimeout(() => play('key', { dry: true }), (len + 0.14) * 1000);
 }

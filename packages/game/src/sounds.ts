@@ -40,7 +40,9 @@ export const SOUNDS = {
   // Voices behind a door
   murmur: { files: ['murmur-1.mp3', 'murmur-2.mp3', 'murmur-3.mp3'], v: 0.45, quiet: true },
   // Officers on the radio
-  mumble: { files: ['mumble-1.mp3', 'mumble-2.mp3'], v: 0.5 },
+  mumble: { files: ['mumble-1.mp3', 'mumble-2.mp3'], v: 0.45 },
+  // Static behind a voice on the radio
+  static: { files: ['static-1.mp3'], v: 0.05 },
   // Radio opens and closes
   key: { files: ['key-1.mp3', 'key-2.mp3', 'key-3.mp3'], v: 0.3, steady: true },
   // A menu opens
