@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { COMING } from '../src/campaign.ts';
 import { fitLoadout, ITEMS, LATER, LATER_IDS, NEW_GEAR, usualGear } from '../src/gear.ts';
 import { createHost } from '../src/host.ts';
 import { house } from '../src/maps/house.ts';
@@ -57,6 +58,8 @@ test('equipment of later versions is listed, and nobody can take it', () => {
     expect([...Object.keys(ITEMS), ...Object.keys(WEAPON), ...NEW_GEAR]).not.toContain(id);
     expect(fitLoadout({ ...usual, weapon: id, items: [id] }, usual)).toEqual({ ...usual, items: [] });
   }
+  // Each is planned for one mission, and none is left out
+  expect(COMING.flatMap((c) => c.gives).sort()).toEqual([...LATER_IDS].sort());
   // Not even with everything open
   const host = createHost({ maps: [house], everything: true, storage: { read: () => null, write: () => true } }),
     answer = host.handle({ type: 'progress' });

@@ -1,5 +1,5 @@
 /* What completed missions have opened, as the host reports it. Which mission gives what is set in the rules: campaign.ts. */
-import { CAMPAIGN, gearName, type Standing, type Unlock } from '@kcb/rules';
+import { CAMPAIGN, COMING, gearName, type LaterGear, type Standing, type Unlock } from '@kcb/rules';
 import { ask } from './connection.ts';
 import { maps } from './maps/index.ts';
 
@@ -18,6 +18,13 @@ export const titleOf = (map: string) => maps.find((m) => m.data.id === map)?.sto
 /** The title of the mission that gives this, or null when no mission that can be played does. */
 export const unlockedBy = (id: Unlock): string | null =>
   titleOf(CAMPAIGN.find((c) => c.gives.includes(id))?.map || '') ?? null;
+/** When equipment of a later version is planned to come, and with which mission. */
+export const plannedFor = (id: LaterGear) => {
+  const c = COMING.find((q) => q.gives.includes(id));
+  return c
+    ? `Planned for version ${c.version}, from a mission that is not in the game yet: ${c.mission.toLowerCase()}.`
+    : 'Comes in a later version.';
+};
 export const givenBy = (map: string): Unlock[] => CAMPAIGN.find((c) => c.map === map)?.gives || [];
 
 export const gearNames = (l: Unlock[]) => l.map(gearName).join(', ');

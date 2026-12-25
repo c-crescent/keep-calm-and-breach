@@ -57,7 +57,7 @@ The beanbag shotgun is a weapon choice. It knocks people over and never wounds, 
 
 Everyone also carries light sticks, which take no slot and never run out. `T` drops one to mark a room: you leave it where your plan ends, and a pair drops it on top of whatever else it is doing. Suspects take no notice.
 
-The equipment screen also lists what later versions will bring, locked, from `LATER` in `src/gear.ts`. Those pieces have no rules yet.
+The equipment screen also lists what later versions will bring, locked, from `LATER` in `src/gear.ts`. Those pieces have no rules yet. `COMING` in `src/campaign.ts` says which planned mission is meant to give each one.
 
 ### Adding a map
 

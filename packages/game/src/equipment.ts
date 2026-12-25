@@ -28,7 +28,7 @@ import * as Art from './art.ts';
 import { icon } from './conditions.ts';
 import { esc } from './dom.ts';
 import { squad } from './squad.ts';
-import { isUnlocked, unlockedBy } from './unlocks.ts';
+import { isUnlocked, plannedFor, unlockedBy } from './unlocks.ts';
 
 const ICONS: Record<ItemId, string> = {
   flash: 'M8.5 9h7v11h-7zM10 9V5.5h4V9M14 6l4 1.5v4M8.5 13h7M8.5 16.5h7',
@@ -84,7 +84,7 @@ function describe(id: string): string {
       : '';
   if (kind === 'item') return `<b>${ITEMS[x as ItemId].name}.</b> ${ITEMS[x as ItemId].text}${locked}`;
   if (kind === 'later')
-    return `<b>${LATER[x as LaterGear].name}.</b> ${LATER[x as LaterGear].text} <b>Comes in a later version.</b>`;
+    return `<b>${LATER[x as LaterGear].name}.</b> ${LATER[x as LaterGear].text} <b>${plannedFor(x as LaterGear)}</b>`;
   if (kind === 'weapon') return `<b>${WEAPON[x as WeaponId].name}.</b> ${WEAPON_TEXT[x as WeaponId]}${locked}`;
   if (kind === 'armour') return `<b>${ARMOUR[x as ArmourId].name}.</b> ${ARMOUR_TEXT[x as ArmourId]}`;
   if (kind === 'kit') {

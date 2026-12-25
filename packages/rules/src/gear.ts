@@ -68,7 +68,7 @@ export const NEW_GEAR: NewGear[] = ['ram', 'pepper', 'taser', 'beanbag', 'sensor
 export const gearName = (id: NewGear) => (id === 'beanbag' ? WEAPON.beanbag.name : ITEMS[id].name);
 
 /** Equipment of later versions, shown so that players know what is coming. It has no rules yet: to bring one in, move it
-    to ITEMS or WEAPON, add it to NEW_GEAR and let a mission in CAMPAIGN give it. */
+    to ITEMS or WEAPON, add it to NEW_GEAR and let a mission in CAMPAIGN give it. COMING says which one is planned to. */
 export const LATER: Record<LaterGear, { name: string; text: string }> = {
   pepperball: { name: 'Pepper-ball gun', text: 'Blinds someone from across the room without wounding them.' },
   breachgun: { name: 'Breaching shotgun', text: 'Blows the lock out of a door at once. Everyone hears it.' },

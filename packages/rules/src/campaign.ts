@@ -1,5 +1,5 @@
 /* The missions in the order they open, and the equipment each one gives. This table is the only place to change either. */
-import type { Best, Completed, NewGear } from './types.ts';
+import type { Best, Completed, LaterGear, NewGear } from './types.ts';
 
 /** Equipment that a mission gives. Everything else is there from the start. */
 export type Unlock = NewGear;
@@ -13,6 +13,21 @@ export const CAMPAIGN: { map: string; gives: Unlock[] }[] = [
   { map: 'lodge', gives: ['sensor'] },
   { map: 'flats', gives: ['shield'] },
   { map: 'bank', gives: ['gas'] },
+];
+
+/** The missions planned for later versions, and the equipment each is meant to give. Only a plan, to tell players what is
+    coming: it opens and unlocks nothing. When a mission is built, its line moves to CAMPAIGN. */
+export const COMING: { version: string; mission: string; gives: LaterGear[] }[] = [
+  { version: '0.5', mission: 'Office floor', gives: ['bombkit', 'wallmic'] },
+  { version: '0.5', mission: 'Courthouse', gives: ['firstaid', 'pepperball'] },
+  { version: '0.6', mission: 'Police training house', gives: ['mirror'] },
+  { version: '0.6', mission: 'Roadside motel', gives: ['breachgun', 'ammo'] },
+  { version: '0.7', mission: 'Metro station', gives: ['smoke', 'mask'] },
+  { version: '0.7', mission: 'Shipping yard', gives: ['quietsmg', 'throwcam'] },
+  { version: '0.8', mission: 'Farmhouse', gives: ['barricade', 'decoy'] },
+  { version: '0.8', mission: 'Embassy', gives: ['sting'] },
+  { version: '0.9', mission: 'Ferry', gives: ['pouch'] },
+  { version: '0.9', mission: 'Hotel', gives: ['launcher'] },
 ];
 
 /** Puts the maps in the order they open. */
