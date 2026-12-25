@@ -9,6 +9,7 @@ const copy = <T>(message: T): T => JSON.parse(JSON.stringify(message));
 export function localConnection(): Connection {
   const host = createHost({
     maps: MAPS,
+    everything: new URLSearchParams(location.search).has('all'),
     storage: {
       read(slot) {
         try {

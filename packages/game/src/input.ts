@@ -1,7 +1,7 @@
 import * as Sound from './sound.ts';
 import { E, M } from './rules.ts';
 import { C } from './art.ts';
-import { briefing } from './briefing.ts';
+import { missionSelect } from './select.ts';
 import { ask } from './connection.ts';
 import { $, button, effects, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
@@ -147,7 +147,7 @@ export const DO: Record<KeyName, () => void> = {
     if (ui.playing) return;
     say(
       (await ask({ type: 'save', slot: 'slot', desk: desk() })).ok
-        ? 'Saved. Load it from the briefing screen.'
+        ? 'Saved. Load it from the mission select.'
         : 'This browser will not let the game save.',
     );
   },
@@ -214,7 +214,7 @@ for (const [id, a] of [
 $('go').addEventListener('click', go);
 $('menuB').addEventListener('click', () => {
   if (ui.playing) finish();
-  briefing();
+  missionSelect();
 });
 $('scrub').addEventListener('input', () => {
   ui.scrub = +$('scrub').value;

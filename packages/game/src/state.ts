@@ -11,6 +11,7 @@ import {
   type State,
   type Step,
   type TeamView,
+  type Won,
   type Tile,
 } from '@kcb/rules';
 
@@ -83,6 +84,8 @@ interface Ui {
   panel: 'log' | 'keys' | null;
   seenRooms: string[];
   asking: KeyName | null;
+  /** What the mission just won has changed: nothing for one that was loaded. */
+  won: Won | null;
 }
 // view, world, orders and pv are filled in when a mission opens. Nothing reads them before that.
 export const ui = {
@@ -107,6 +110,7 @@ export const ui = {
   panel: null,
   seenRooms: [],
   asking: null,
+  won: null,
 } as unknown as Ui;
 
 export const locked = () => !!ui.playing || ui.waiting || !!ui.view.over;

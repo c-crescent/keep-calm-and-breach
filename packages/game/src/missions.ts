@@ -7,6 +7,7 @@ import { debrief } from './debrief.ts';
 import { $ } from './dom.ts';
 import { fit, resetMap, reveal } from './map.ts';
 import { freshOrders, oldSwitches } from './orders.ts';
+import { showScreen } from './screens.ts';
 import { refresh } from './refresh.ts';
 import { clear, me, show, ui, type Note, type Scope, type Toggles } from './state.ts';
 
@@ -31,6 +32,7 @@ export const desk = (draft: Orders | null = ui.orders): Desk => ({
 });
 export const save = () => ask({ type: 'save', slot: 'auto', desk: desk() });
 export async function load(slot: Slot) {
+  ui.won = null;
   const r = await ask({ type: 'load', slot });
   const d = (r.desk || {}) as Partial<Desk>;
   openMap(r.view.map);
@@ -49,6 +51,7 @@ export async function load(slot: Slot) {
 }
 export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>) {
   const r = await ask(message);
+  ui.won = null;
   openMap(r.view.map);
   clear();
   show(r.view);
@@ -70,8 +73,7 @@ export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>)
   openGame();
 }
 export function openGame() {
-  $('brief').hidden = $('end').hidden = true;
-  $('game').hidden = false;
+  showScreen('game');
   Sound.setMusic('mission');
   Sound.weather(D.weather);
   $('title').textContent = D.title;

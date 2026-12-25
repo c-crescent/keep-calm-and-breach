@@ -1,6 +1,7 @@
 /* The messages between a player's screen and whoever holds the mission. All of it is plain JSON, so it can travel
    inside one page, over a peer-to-peer link or to a server without changing. */
-import type { GameEvent, Orders, Setup } from './types.ts';
+import type { Unlock } from './campaign.ts';
+import type { GameEvent, Orders, Completed, Setup } from './types.ts';
 import type { TeamView, TurnReport } from './view.ts';
 
 /** auto is written after every change. slot is the player's own save. */
@@ -17,7 +18,10 @@ export type ToHost =
   | { type: 'replay' }
   | { type: 'save'; slot: Slot; desk: Desk }
   | { type: 'load'; slot: Slot }
-  | { type: 'saves' };
+  | { type: 'saves' }
+  | { type: 'progress' }
+  /** Adds a record that the player exported before. The best of both stays. */
+  | { type: 'import'; progress: unknown };
 
 export interface SaveInfo {
   slot: Slot;
@@ -25,10 +29,23 @@ export interface SaveInfo {
   turn: number;
   over: boolean;
 }
+/** What has been completed, and what that opens. */
+export interface Standing {
+  progress: Completed;
+  /** The maps that may be played, in order. */
+  open: string[];
+  unlocked: Unlock[];
+}
+/** Sent with the turn that completes a mission. */
+export interface Won {
+  before: Standing;
+  after: Standing;
+}
 export type ToPlayer =
   | { type: 'mission'; view: TeamView; log: GameEvent[]; canReplay: boolean; desk: Desk }
-  | { type: 'turn'; report: TurnReport }
+  | { type: 'turn'; report: TurnReport; won?: Won }
   | { type: 'saves'; saves: SaveInfo[] }
+  | ({ type: 'progress' } & Standing)
   | { type: 'saved'; ok: boolean }
   | { type: 'error'; message: string };
 
