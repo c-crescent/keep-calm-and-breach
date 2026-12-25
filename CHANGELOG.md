@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.5 (25 December 2026)
+
+Missions now ask for more than a safe building: a bomb to find, a witness to bring out, evidence and people wanted alive. Two more missions make nine, and the game can be played on a phone held sideways. Saves from earlier versions still open.
+
+### Missions
+
+- **An office building with a bomb.** It lies in a different place each attempt and goes off after ten minutes, which fails the mission. Everyone carries a bomb disposal kit on loan, without using a slot. Many inside walls are glass: people see and shoot through them.
+- **A courthouse with a witness.** Reach them, and they walk out alone, but only through rooms your team has cleared. If they die, the mission fails. A gallery looks down on the main court, and the steel cells open from the custody desk.
+
+### Objectives
+
+- **Something extra in every earlier mission.** Arrest a named suspect alive, or find and bag evidence. Blue and Green bag what they find while they clear.
+- **Most of it is optional** and gives 10 bonus points each, so a score can pass 100. Missing one costs nothing. The ledger in the corner shop and the accounts in the apartment block are required.
+- **Finish when you like.** When only optional objectives are left, keep looking or finish the mission.
+
+### Phones
+
+- **Play on a phone held sideways,** with a layout of its own. On a computer nothing changes.
+- **Hold a finger on a door, a person or the floor** and the orders fan out around it. Slide to one and let go.
+- **Drag the map with one finger,** and move and zoom it with two.
+
+### Equipment
+
+- **Four new pieces.** The office gives the bomb disposal kit, which also disarms trapped doors faster, and the wall microphone, which hears where people are behind any wall. The courthouse gives the first aid kit, which gets a wounded officer back to full strength, and the pepper-ball gun, which blinds suspects without wounding them.
+- **Light sticks stay visible** after your team has left the room. They still don't show who walks in.
+
+### Sound
+
+- **Rougher radio.** Voices on the radio are thinner and more torn, with real static behind them.
+
+### Fixed
+
+- In missions with eight or more suspects, some were called "Suspect undefined".
+
+### Coming from an earlier version
+
+- If you have completed the bank, the office is open.
+- A mission already under way goes on without the new objectives. Start it again to get them.
+
+### Not in it yet
+
+- An introduction for new players
+- A layout of its own for tablets, or for phones held upright
+- Online co-op
+
 ## 0.4 (25 December 2026)
 
 Missions now open one after another, and each one you complete gives your team something new to carry. Two more missions make seven. Saves from earlier versions still open.
