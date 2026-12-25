@@ -80,7 +80,7 @@ function ownGoals(M: GameMap, view: TeamView | undefined, past: number): Omit<It
               ? 'Running scared'
               : g.way === false
                 ? g.needs
-                  ? 'Waits for a clear way'
+                  ? `Clear first: ${g.needs}`
                   : 'No way out is open'
                 : 'Walking out',
           'Out of the building',

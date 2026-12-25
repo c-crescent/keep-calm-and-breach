@@ -112,5 +112,7 @@ export function play(
     watch?.(r, S, t);
     S = r.state;
   }
+  // Only optional goals were left, and the player would finish here
+  if (S.clear && !S.over) S.over = 'won';
   return S;
 }
