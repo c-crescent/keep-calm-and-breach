@@ -4,7 +4,7 @@ import { gradeOf, type Slot } from '@kcb/rules';
 import { briefing } from './briefing.ts';
 import { icon } from './conditions.ts';
 import { ask } from './connection.ts';
-import { $, TITLE, button, effects, effectsSwitch, esc, store } from './dom.ts';
+import { $, TITLE, button, esc, store } from './dom.ts';
 import { CREDIT } from './gear-icons.ts';
 import { maps, openMap } from './maps/index.ts';
 import { load } from './missions.ts';
@@ -54,7 +54,7 @@ export async function missionSelect() {
     <div class="sheet">${more.length ? `<section><h2>Saved missions</h2><div class="saved">${more.map(([slot, t, where]) => `<button class="alt" data-load="${slot}">${t}<small>${esc(where)}</small></button>`).join('')}</div></section>` : ''}
     <section><h2>Your team</h2><div class="faces">${squad.map((p, i) => `<span>${portrait(p, BANDS[i], 72)}<b>${esc(p.name)}</b></span>`).join('')}</div><button class="alt" data-team="1">Names and looks</button></section>
     <section><h2>Progress</h2><p class="kitnote">Kept in this browser. Save it to a file to move it to another one.</p><div class="btns"><button class="alt" data-export="1">Save to a file</button><button class="alt" data-import="1">Load from a file</button></div><p class="kitnote" id="word" aria-live="polite">${esc(word)}</p></section>
-    <div>${effectsSwitch()}<p class="credit">Some equipment icons by ${CREDIT.artists.slice(0, -1).join(', ')} and ${CREDIT.artists.at(-1)}, from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. All are recoloured, and ${CREDIT.changed} ${CREDIT.changed === 1 ? 'has' : 'have'} a changed shape.</p></div></div></div>`;
+    <div><button class="alt wide" data-panel="toggle">Settings</button><p class="credit">Some equipment icons by ${CREDIT.artists.slice(0, -1).join(', ')} and ${CREDIT.artists.at(-1)}, from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. All are recoloured, and ${CREDIT.changed} ${CREDIT.changed === 1 ? 'has' : 'have'} a changed shape.</p></div></div></div>`;
   word = '';
   scenery(next);
   showScreen('missions');
@@ -73,11 +73,6 @@ $('missions').addEventListener('click', async (ev) => {
     tell = (text: string) => {
       $('word').textContent = text;
     };
-  if (d.effects) {
-    effects.set(!effects.on);
-    b.outerHTML = effectsSwitch();
-    return $('missions').querySelector<HTMLElement>('[data-effects]')!.focus({ preventScroll: true });
-  }
   if (d.map) {
     store.set('map', d.map);
     return briefing();

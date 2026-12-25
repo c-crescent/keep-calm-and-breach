@@ -806,12 +806,12 @@ output {
   color: var(--ink);
 }
 .panel {
-  position: absolute;
+  position: fixed;
   z-index: 6;
   right: 20px;
   top: 66px;
   width: 380px;
-  max-height: calc(100% - 210px);
+  max-height: calc(100dvh - 210px);
   overflow: auto;
   padding: 20px;
   border-radius: 14px;
@@ -878,6 +878,72 @@ output {
 }
 .panel input {
   accent-color: #101215;
+}
+.panel:focus {
+  outline: 0;
+}
+.panel :focus-visible {
+  outline-color: #101215;
+}
+.panel .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.panel .top h2 {
+  flex: 1;
+  margin: 0;
+}
+.panel .top button,
+.tiles button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #0000001a;
+  font-weight: 700;
+}
+.panel .top button:hover,
+.tiles button:hover:not(:disabled) {
+  background: #0000002b;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tiles button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tiles button:disabled {
+  opacity: 0.45;
+}
+[data-page='settings'] h2:not(.top h2) {
+  margin: 20px 0 4px;
+  font-size: 17px;
+}
+.panel .vol {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.panel output {
+  width: auto;
+  text-align: end;
+}
+.panel .note {
+  margin: 0;
+  font-size: 13px;
+  color: #5b6067;
+}
+.screen .alt.wide {
+  width: 100%;
+  margin-bottom: 14px;
 }
 /* Briefing and debrief */
 .screen {
@@ -1757,15 +1823,10 @@ output {
     opacity: 0.35;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  *,
-  .drop,
-  .tv,
-  .beacon-r,
-  .beacon-b {
-    animation: none !important;
-    transition: none !important;
-  }
+/* Reduced motion, chosen in the settings or by the player's system: see dom.ts */
+.still * {
+  animation: none !important;
+  transition: none !important;
 }
 @media (max-width: 1240px) {
   .ui {
@@ -1929,9 +1990,6 @@ output {
 .floors kbd,
 .roe kbd {
   order: -1;
-}
-#soundB {
-  min-width: 98px;
 }
 /* Toggles: a small switch under the label, grey and to the left when off, lit and to the right when on */
 .tog {
@@ -2139,7 +2197,35 @@ output {
   animation: none;
   opacity: 0.5;
 }
-/* The same switch on the light panel */
+/* The same switch on the light panel, large enough to be a setting */
+.panel .tg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 0 0 50px;
+  font-size: 15px;
+}
+.panel .tg::before,
+.panel .tg::after {
+  top: 50%;
+  translate: 0 -50%;
+}
+.panel .tg::before {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+}
+.panel .tg::after {
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+}
+.panel .tg.yes::after {
+  left: 20px;
+}
 .panel .tg,
 .panel .tg.yes,
 .panel .tg:hover {

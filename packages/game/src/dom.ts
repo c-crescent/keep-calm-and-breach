@@ -18,7 +18,6 @@ export const hand = { touch: matchMedia('(pointer: coarse)').matches };
 /** The button that was clicked, if it was one. */
 export const button = (ev: Event) => (ev.target as Element).closest('button');
 export const TITLE = 'Keep Calm and Breach';
-export const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const esc = (s: unknown) =>
   String(s).replace(
     /[&<>"]/g,
@@ -41,9 +40,20 @@ export const store = {
     }
   },
 };
+const askedCalm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+/** Less motion: nothing slides, sways or falls. As the player's system asks, until they choose here. */
+export const motion = {
+  less: (store.get('motion') ?? askedCalm) as boolean,
+  set(less: boolean) {
+    motion.less = less;
+    store.set('motion', less);
+    document.documentElement.classList.toggle('still', less);
+  },
+};
+document.documentElement.classList.toggle('still', motion.less);
 /** Flashing, flickering and shaking, which the player can turn off. Off at first for whoever asked their system for less motion. */
 export const effects = {
-  on: (store.get('effects') ?? !calmMotion) as boolean,
+  on: (store.get('effects') ?? !askedCalm) as boolean,
   set(on: boolean) {
     effects.on = on;
     store.set('effects', on);
@@ -51,6 +61,6 @@ export const effects = {
   },
 };
 document.documentElement.classList.toggle('calm', !effects.on);
-/** The switch for it, as it stands in the briefing and beside the volume. */
+/** The switch for it, as it stands in the briefing. The settings have it too. */
 export const effectsSwitch = () =>
   `<button class="tg ${effects.on ? 'yes' : ''}" data-effects="1" aria-pressed="${effects.on}">Flashing lights and shaking</button>`;

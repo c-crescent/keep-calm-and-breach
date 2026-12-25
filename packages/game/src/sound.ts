@@ -1,34 +1,25 @@
 /* Plays the recordings listed in sounds.ts. Nothing here makes a sound of its own.
 
    effects ── (tone: dull while time is stopped) ─┐
-   radio ──── (rough radio) ──────────────────────┼─ limiter ─┬─ volume ─ out
-   rain, room ────────────────────────────────────────────────┤
-   music ──── (makes way for quiet sounds) ───────────────────┘
+   radio ──── (rough radio) ──────────────────────┴─ limiter ── effects volume ─┐
+   rain, room, thunder ──────────────────────────────────────── background volume ─┼─ on or off ─ out
+   music ──── (makes way for quiet sounds) ──────────────────── music volume ──────┘
 
    Rain and music go past the limiter, so no gunshot can duck them. Nothing in the game may touch the rain. */
+import { store } from './dom.ts';
 import { LOOPS, OPERATOR, SOUNDS, type Loop, type Take } from './sounds.ts';
 import type { Heard } from './hearing.ts';
+import { readVolumes, type Volumes } from './volumes.ts';
 
 const sounds: Record<string, Take> = SOUNDS,
   loops: Record<string, Loop> = LOOPS;
 
 // ---- Settings
-export let on = true,
-  vol = 0.8,
-  music = 0.7;
-try {
-  const s = JSON.parse(localStorage.getItem('kcb-sound')!);
-  if (s) {
-    on = s.on;
-    vol = s.vol;
-    music = s.music ?? music;
-  }
-} catch (e) {}
-const keep = () => {
-  try {
-    localStorage.setItem('kcb-sound', JSON.stringify({ on, vol, music }));
-  } catch (e) {}
-};
+export type Kind = Exclude<keyof Volumes, 'on'>;
+export const levels = readVolumes(store.get('sound'));
+const keep = () => store.set('sound', levels);
+/** The music is mixed low, so its slider needs finer steps at the quiet end. */
+const strength = (k: Kind) => (k === 'music' ? levels.music ** 2 : levels[k]);
 
 // ---- The files. They download as soon as the page opens, and are unpacked once sound may start
 const load = (file: string) =>
@@ -60,6 +51,7 @@ async function unpack(f: string) {
 // ---- The mixing desk. Set by start(), which waits for the first click or key: browsers allow no sound before that
 let A: AudioContext,
   loudness: AudioParam,
+  desk: Record<Kind, GainNode>,
   effects: GainNode,
   world: GainNode,
   tone: BiquadFilterNode,
@@ -67,7 +59,6 @@ let A: AudioContext,
   radio: AudioNode,
   behind: AudioNode,
   handset: GainNode,
-  score: GainNode,
   duck: GainNode,
   beds: Record<Weather, GainNode>;
 const gain = (to: AudioNode, v = 1) => {
@@ -93,11 +84,16 @@ export function start() {
   }
   if (!window.AudioContext) return;
   A = new AudioContext();
-  const out = gain(A.destination, on && here ? vol : 0);
+  const out = gain(A.destination, levels.on && here ? 1 : 0);
   loudness = out.gain;
+  desk = {
+    effects: gain(out, strength('effects')),
+    background: gain(out, strength('background')),
+    music: gain(out, strength('music')),
+  };
   const limit = A.createDynamicsCompressor();
   limit.threshold.value = -10;
-  limit.connect(out);
+  limit.connect(desk.effects);
   effects = gain(limit);
   tone = filter(effects, 'lowpass', live ? CLEAR : DULL);
   world = gain(tone);
@@ -111,13 +107,12 @@ export function start() {
   torn.connect(filter(filter(gain(handset, 0.35), 'lowpass', 2300, 0.8), 'lowpass', 2300, 0.8));
   radio = filter(filter(torn, 'highpass', 520, 0.8), 'highpass', 520, 0.8);
   behind = filter(handset, 'highpass', 500, 0.8);
-  duck = gain(out);
-  score = gain(duck, music * music);
+  duck = gain(desk.music);
   // One rainfall from start to end. Not turns, orders, floors, effects or music
-  beds = { rain: gain(out, 0), snow: gain(out, 0) };
+  beds = { rain: gain(desk.background, 0), snow: gain(desk.background, 0) };
   void pour('rain', beds.rain, true);
   void pour('wind', beds.snow, true);
-  void pour('room', gain(out), true);
+  void pour('room', gain(desk.background), true);
   sky();
   void tune();
   for (const f of files.keys()) void unpack(f);
@@ -165,7 +160,7 @@ async function pour(name: string, to: AudioNode, anywhere = false, at = 0) {
 const attention = () => !document.hidden && document.hasFocus();
 let here = attention(),
   pause = 0;
-const level = (s: number) => loudness.setTargetAtTime(on && here ? vol : 0, A.currentTime, s);
+const level = (s: number) => loudness.setTargetAtTime(levels.on && here ? 1 : 0, A.currentTime, s);
 function listen() {
   const now = attention();
   if (now === here && !(now && A && A.state === 'suspended')) return;
@@ -186,6 +181,8 @@ document.addEventListener('visibilitychange', listen);
 export interface Place extends Partial<Heard> {
   v?: number;
   dry?: boolean;
+  /** Part of the weather: as loud as the rain is set to. */
+  sky?: boolean;
   /** The team's own noise: nothing to listen for, so the music carries on. */
   own?: boolean;
 }
@@ -200,15 +197,15 @@ function choose(name: string, l: string[]) {
 }
 export function play(name: string, o: Place = {}) {
   const S = sounds[name];
-  if (!A || !on || !here || !S) return;
+  if (!A || !levels.on || !here || !S) return;
   const b = choose(name, S.files);
   if (!b) return;
   const s = A.createBufferSource(),
     p = A.createStereoPanner(),
     far = o.far || 0;
   p.pan.value = Math.max(-1, Math.min(1, o.x || 0)) * 0.8;
-  p.connect(o.dry ? effects : world);
-  if (!o.dry) p.connect(room);
+  p.connect(o.sky ? desk.background : o.dry ? effects : world);
+  if (!o.dry && !o.sky) p.connect(room);
   s.buffer = b;
   if (!S.steady) s.playbackRate.value = 0.95 + Math.random() * 0.1;
   // Air and walls take the high notes first
@@ -237,7 +234,7 @@ function deafen(s: number) {
 let talking = 0;
 /** who picks the voice, so each officer keeps their own. kind is the event: the control room may have words for it. */
 export function talk(who: string, kind = '') {
-  if (!A || !on || !here || A.currentTime < talking) return;
+  if (!A || !levels.on || !here || A.currentTime < talking) return;
   const words = who === 'Control' && OPERATOR[kind] && choose('operator ' + kind, OPERATOR[kind]),
     voices = (sounds.mumble?.files || []).filter((f) => ready.has(f)),
     n = [...who].reduce((a, c) => a + c.charCodeAt(0), 0),
@@ -297,7 +294,7 @@ async function tune() {
   const at = A.currentTime + 0.1;
   for (const n of ['theme', 'low', 'high']) {
     if (!loops[n]) continue;
-    layers[n] = gain(score, 0);
+    layers[n] = gain(duck, 0);
     void pour(n, layers[n], false, at);
   }
   mix();
@@ -376,28 +373,25 @@ export function scene(isOutside: boolean, threat: boolean) {
   dread = threat;
 }
 function idle() {
-  if (!here || !on) return;
+  if (!here || !levels.on) return;
   beat++;
   if (dread) play('heart', { dry: true, v: 0.5 });
   if (outdoors === 'rain' && beat % 9 === 0 && Math.random() < 0.6)
-    play('thunder', { dry: true, v: outside ? 0.5 : 0.25, muffle: outside ? 0 : 0.5, x: Math.random() * 2 - 1 });
+    play('thunder', { sky: true, v: outside ? 0.5 : 0.25, muffle: outside ? 0 : 0.5, x: Math.random() * 2 - 1 });
 }
 
-// ---- The settings panel
+// ---- The settings menu
 export function toggle() {
-  on = !on;
-  keep();
-  if (A) level(0.05);
-  return on;
-}
-export function volume(v: number) {
-  vol = v;
-  on = v > 0;
+  levels.on = !levels.on;
   keep();
   if (A) level(0.05);
 }
-export function musicVolume(v: number) {
-  music = v;
+/** Moving a slider up also switches the sound on. */
+export function volume(kind: Kind, v: number) {
+  levels[kind] = v;
+  if (v) levels.on = true;
   keep();
-  if (A) score.gain.setTargetAtTime(v * v, A.currentTime, 0.05);
+  if (!A) return;
+  desk[kind].gain.setTargetAtTime(strength(kind), A.currentTime, 0.05);
+  level(0.05);
 }

@@ -3,7 +3,7 @@
    People, doors, names and the dark over what the team can't see are drawn above it, untouched. */
 import type { Frame, Tile } from '@kcb/rules';
 import { C, STICK } from './art.ts';
-import { $, effects } from './dom.ts';
+import { $, effects, motion } from './dom.ts';
 import { M } from './rules.ts';
 import { glow, pool, sweepAt, type Blocks, type Point } from './shade.ts';
 import { D, type Lamp } from './story.ts';
@@ -257,7 +257,7 @@ export function paintLight(now: number, must = false) {
   for (const l of live[f]) {
     const [, , , , , kind, group] = l.lamp!;
     if (group && out.has(group)) continue;
-    const [dx, dy] = kind === 'sweep' && effects.on ? sweepAt(now, l.seed) : [0, 0];
+    const [dx, dy] = kind === 'sweep' && effects.on && !motion.less ? sweepAt(now, l.seed) : [0, 0];
     lamp(l, effects.on ? glow(kind, now, l.seed) : 0.8, dx, dy);
   }
   for (const l of Object.values(sticks)) if (l.lamp![0] === f) lamp(l, 1);
