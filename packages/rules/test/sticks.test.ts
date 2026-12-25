@@ -8,7 +8,7 @@ import { checkOrders } from '../src/orders.ts';
 import type { Orders, State } from '../src/types.ts';
 import { previewTurn, teamView } from '../src/view.ts';
 import { E, orders } from '../tools/play.ts';
-import { calm } from './scene.ts';
+import { calm, put } from './scene.ts';
 
 const spot = (o: { f: number; x: number; y: number }) => ({ f: o.f, x: o.x, y: o.y });
 const start = () => calm(E.newMission(3));
@@ -48,6 +48,18 @@ test('it can go with another order, and to a place of your choice', () => {
     to = E.TILES.find((t) => t.f === from.f && E.far(S, from, t) > 3 && E.far(S, from, t) < 6 && !E.CHOKE[E.I(t)])!,
     there = after(S, orders(S, [], { blue: { k: 'stick', to: spot(to) } }), 3);
   expect(there.sticks).toEqual([spot(to)]);
+});
+
+test('whoever clears a room marks it, once', () => {
+  let S = start();
+  const spots = E.ZT['Living room'].filter((t) => !E.CHOKE[E.I(t)]);
+  S.officers.slice(1).forEach((o, i) => put(o, spots[i * 3]));
+  const sweep = () => orders(S, [], { k: 'sweep', zone: 'Living room' });
+  S = after(S, sweep(), 6);
+  expect(S.task.blue).toBe('Living room clear');
+  expect(S.sticks?.map((q) => E.zone(q))).toEqual(['Living room']);
+  S = after(S, sweep(), 6);
+  expect(S.sticks).toHaveLength(1);
 });
 
 test('equipment of later versions is listed, and nobody can take it', () => {

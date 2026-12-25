@@ -359,6 +359,7 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
       !S.officers.some((q) => q.g === o.g && q.plan[0] && ['arrest', 'check', 'secure'].includes(q.plan[0].k)) &&
       !up.length
     ) {
+      let marks: Officer | undefined;
       if (!W0.done) {
         W0.done = 1;
         say('clear', o, z + ' clear');
@@ -375,8 +376,12 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
             return !w || (off(w) && here.includes(w));
           },
         );
+        // One of them marks the room, unless somebody already has
+        const marker = here.find((q) => zone(q) === z && !CHOKE[I(q)]) || here.find((q) => zone(q) === z);
+        if (marker && !S.sticks?.some((q) => zone(q) === z)) marks = marker;
       }
       o.plan[0] = { k: 'guard', ...(W0.posts?.[o.id] ? { post: W0.posts[o.id].i } : {}) };
+      if (marks) marks.plan.unshift({ k: 'stick' });
     }
     o.look = null;
     o.act = 'cover';
