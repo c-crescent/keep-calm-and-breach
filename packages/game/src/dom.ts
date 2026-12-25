@@ -17,6 +17,17 @@ export const phone = matchMedia('(pointer: coarse) and (orientation: landscape) 
 export const hand = { touch: matchMedia('(pointer: coarse)').matches };
 /** The button that was clicked, if it was one. */
 export const button = (ev: Event) => (ev.target as Element).closest('button');
+/** The arrow keys, Home and End move between the tabs of a row. */
+export function tabKey(ev: KeyboardEvent) {
+  const now = (ev.target as Element).closest<HTMLElement>('[role=tab]');
+  if (!now || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  const all = [...now.parentElement!.querySelectorAll<HTMLElement>('[role=tab]')],
+    i = all.indexOf(now),
+    to = { ArrowRight: (i + 1) % all.length, ArrowLeft: (i || all.length) - 1, Home: 0, End: all.length - 1 }[ev.key];
+  if (to === undefined) return;
+  ev.preventDefault();
+  all[to].click();
+}
 export const TITLE = 'Keep Calm and Breach';
 export const esc = (s: unknown) =>
   String(s).replace(

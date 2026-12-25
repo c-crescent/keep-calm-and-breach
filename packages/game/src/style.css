@@ -1425,12 +1425,45 @@ output {
   flex-wrap: wrap;
   gap: 10px;
 }
+/* The debrief always fits the window. Only the open view scrolls, when it is too long */
+#end {
+  overflow: clip;
+  height: 100dvh;
+  min-height: 360px;
+}
 #end .in {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
-  align-items: start;
+  height: 100%;
+  max-width: 1080px;
+  padding-block: clamp(14px, 5vh, 56px);
+  gap: clamp(10px, 2.4vh, 22px);
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+#end h1 {
+  font-size: min(5vw, 8vh, 62px);
+}
+#end .sheet {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+}
+.view {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5b616a transparent;
+}
+.view:focus-visible {
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+#view-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 20px 40px;
+  align-content: start;
 }
 #end .grade {
-  font-size: clamp(150px, 24vw, 300px);
+  margin-top: 0.06em;
+  font-size: min(24vw, 34vh, 280px);
   line-height: 0.82;
   font-weight: 800;
   letter-spacing: -0.05em;
@@ -1452,13 +1485,47 @@ output {
   color: var(--dim);
   min-width: 3em;
 }
+#end .sum {
+  font-size: 18px;
+  font-weight: 700;
+}
+#end .kitnote {
+  margin-top: 14px;
+}
+#end .kitnote b {
+  color: var(--ink);
+}
 #end .say {
   font-size: 19px;
   max-width: 40ch;
   margin-top: 18px;
 }
-#end .btns {
-  margin-top: 26px;
+#end .faces > * {
+  max-width: none;
+}
+#end .news {
+  padding: 0;
+  border: 0;
+}
+.truth {
+  display: grid;
+  gap: 8px;
+}
+.truth li {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.truth time {
+  color: var(--dim);
+  font-size: 13px;
+}
+.truth b {
+  font-weight: 500;
+}
+#end .big {
+  flex: 1 0 260px;
 }
 /* Mission select */
 #missions .in {
@@ -1921,8 +1988,14 @@ output {
   #missions .in,
   #team .in,
   #brief .in,
-  #end .in {
+  #view-score {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #end .grade {
+    font-size: min(24vw, 18vh);
+  }
+  #end .btns > .alt {
+    flex: 1;
   }
   .panel {
     left: 12px;

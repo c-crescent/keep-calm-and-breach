@@ -3,8 +3,8 @@ import { M } from './rules.ts';
 import { D } from './story.ts';
 import { gearOf, gradeOf, type Setup } from '@kcb/rules';
 import { conditions, icon, objectives } from './conditions.ts';
-import { $, button, effects, effectsSwitch, esc, store } from './dom.ts';
-import { equipment, equipmentAgain, equipmentClick, equipmentKey, fitSetup } from './equipment.ts';
+import { $, button, effects, effectsSwitch, esc, store, tabKey } from './dom.ts';
+import { equipment, equipmentAgain, equipmentClick, fitSetup } from './equipment.ts';
 import { openMap } from './maps/index.ts';
 import { start } from './missions.ts';
 import { showScreen } from './screens.ts';
@@ -89,4 +89,4 @@ $('brief').addEventListener('click', async (ev) => {
   if (gear) equipmentAgain(d, setup);
   if (d.begin) return start({ type: 'new', map: M.id, setup });
 });
-$('brief').addEventListener('keydown', equipmentKey);
+$('brief').addEventListener('keydown', tabKey);
