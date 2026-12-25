@@ -2,11 +2,11 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Early development. One mission so far: a two-storey house, an armed man upstairs, and a family caught inside. Made for a desktop browser with a mouse and keyboard.
+Version 0.1 ([what's in it](CHANGELOG.md)). One mission so far: a two-storey house, an armed man upstairs, and a family caught inside. Made for a desktop browser with a mouse and keyboard.
 
 ## Play
 
-There is no build step. Open `index.html` in a browser. Press `?` in the game for the keys, which you can change.
+Play the latest version at https://c-crescent.github.io/keep-calm-and-breach/. To run it yourself, there is no build step: open `index.html` in a browser. Press `?` in the game for the keys, which you can change.
 
 ## Where things are
 
