@@ -44,20 +44,20 @@ The rules and the screen are two packages, and only messages pass between them.
 
 Each officer carries a weapon, light or heavy armour, and three item slots. Items add options, never raw power, and everyone can use whatever they brought, on your order.
 
-| Item | One slot holds | What it does |
-| --- | --- | --- |
-| Door ram | 1 | Opens a locked or wedged door at the first blow, as loudly as a kick |
-| Pepper spray | 3 | Stuns one person within two steps, never misses |
-| Taser | 2 | Stuns one person within five steps, but it can miss and armour stops it |
-| Door sensor | 2 | Radios you when someone opens the door it is on |
-| Ballistic shield | 1 | Stops pistol and shotgun rounds from the front. Pistol only, and slower |
-| Tear gas | 1 | Fills a room for ten seconds: suspects lose heart, everybody in it aims badly |
+| Item             | One slot holds | What it does                                                                  |
+| ---------------- | -------------- | ----------------------------------------------------------------------------- |
+| Door ram         | 1              | Opens a locked or wedged door at the first blow, as loudly as a kick          |
+| Pepper spray     | 3              | Stuns one person within two steps, never misses                               |
+| Taser            | 2              | Stuns one person within five steps, but it can miss and armour stops it       |
+| Door sensor      | 2              | Radios you when someone opens the door it is on                               |
+| Ballistic shield | 1              | Stops pistol and shotgun rounds from the front. Pistol only, and slower       |
+| Tear gas         | 1              | Fills a room for ten seconds: suspects lose heart, everybody in it aims badly |
 
 The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it.
 
 Everyone also carries light sticks, which take no slot and never run out. `T` drops one to mark a room: you leave it where your plan ends, and a pair drops it on top of whatever else it is doing. Blue and Green also mark every room they clear. Suspects take no notice.
 
-The equipment screen (`src/equipment.ts` in the game) always fits the window: a tab for each kind of equipment, and only the open list scrolls. Every weapon, armour and item needs a drawing in `src/gear-icons.ts`. All but two of them are from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). That licence asks for credit, so each drawing names its artist there and the mission select lists them all.
+The equipment screen (`src/equipment.ts` in the game) always fits the window: a tab for each kind of equipment, and only the open list scrolls. Every weapon, armour and item needs a drawing in `src/gear-icons.ts`. More than half are from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). That licence asks for credit, so each of those names its artist there and says if it was changed, and the mission select shows the credit. The others were drawn for this game.
 
 The equipment screen also lists what later versions will bring, locked, from `LATER` in `src/gear.ts`. Those pieces have no rules yet. `COMING` in `src/campaign.ts` says which planned mission is meant to give each one.
 
