@@ -1,8 +1,8 @@
 /* The missions in the order they open, and the equipment each one gives. This table is the only place to change either. */
-import type { Best, Completed } from './types.ts';
+import type { Best, Completed, NewGear } from './types.ts';
 
 /** Equipment that a mission gives. Everything else is there from the start. */
-export type Unlock = 'ram' | 'pepper' | 'taser' | 'beanbag' | 'sensor' | 'shield' | 'gas';
+export type Unlock = NewGear;
 
 /** A map that does not exist yet is passed over. A map that is not in the table is always open and gives nothing. */
 export const CAMPAIGN: { map: string; gives: Unlock[] }[] = [

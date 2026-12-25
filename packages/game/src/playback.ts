@@ -88,15 +88,17 @@ export function step(now: number) {
 }
 export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> = {
   door: (e) =>
-    /kicked|holds/.test(e.text!)
-      ? 'kick'
-      : /charge blows/.test(e.text!)
-        ? 'blast'
-        : /Locked/.test(e.text!)
-          ? 'latch'
-          : /wedged|set|disarmed/.test(e.text!)
+    /rammed/.test(e.text!)
+      ? 'ram'
+      : /kicked|holds/.test(e.text!)
+        ? 'kick'
+        : /charge blows/.test(e.text!)
+          ? 'blast'
+          : /Locked/.test(e.text!)
             ? 'latch'
-            : 'door',
+            : /wedged|set|disarmed|Sensor/.test(e.text!)
+              ? 'latch'
+              : 'door',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
   blast: () => 'blast',
   shout: () => 'shout',
@@ -117,6 +119,13 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   hit: (e) => (/down|killed/.test(e.text!) ? 'body' : null),
   shot: (e) => e.gun,
   up: () => 'murmur',
+  sensor: () => 'beep',
+  gas: () => 'hiss',
+  cough: () => 'cough',
+  pepper: () => 'spray',
+  taser: () => 'taser',
+  bean: () => 'body',
+  block: () => 'clang',
 };
 /** Who speaks over the radio. The player is not on their own. */
 const RADIO = /^(Control|Lead|Blue|Green)/;
@@ -145,7 +154,11 @@ export function tick(F: Frame) {
           ? 'Locked'
           : e.type === 'scout' || e.type === 'call'
             ? e.text
-            : CAP[e.type];
+            : /^(The .* misses|Armour stops)/.test(e.text || '')
+              ? /misses/.test(e.text!)
+                ? 'Missed'
+                : 'Armour stops it'
+              : CAP[e.type];
     ui.bubbles.push({
       ...e,
       at: P.i,

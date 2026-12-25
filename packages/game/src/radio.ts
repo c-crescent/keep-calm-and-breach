@@ -142,6 +142,28 @@ export function report(e: GameEvent): Said | null {
       return say(e.text!.replace(/^\w+ can't do that: /, "Can't do that: ") + '.', o);
     case 'alert':
       return them(cap(e.text!.replace(/^(The leader|Suspect \w) /, '')) + '.');
+    case 'sensor':
+      return { from: 'Sensor', v: 'v-sus', text: cap(e.text!.replace('Sensor: ', '')) + '.' };
+    case 'gas':
+      return say('Tear gas out!');
+    case 'cough':
+      return { from: 'Sound', v: 'v-sus', text: 'Someone is coughing, ' + r + '.' };
+    case 'pepper':
+    case 'taser': {
+      const what = e.type === 'pepper' ? 'Spray' : 'Taser';
+      return say(
+        /misses/.test(e.text!)
+          ? what + ' missed!'
+          : /Armour/.test(e.text!)
+            ? 'Taser is no good. They wear armour.'
+            : what + ' worked. Suspect is dazed.',
+        o,
+      );
+    }
+    case 'bean':
+      return e.who?.[0] === 's' ? them('Knocked over, ' + r + '.') : say(e.text! + '.');
+    case 'block':
+      return say('Shield took one!', o);
     case 'flash':
       return say(/Breach/.test(e.text!) ? 'Breaching!' : 'Flashbang out!');
     case 'shot':

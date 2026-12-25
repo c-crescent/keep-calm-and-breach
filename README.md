@@ -25,6 +25,7 @@ The rules and the screen are two packages, and only messages pass between them.
 - `src/maps/`: each map is plain data, meant to be edited by hand. `src/map.ts` works out the rest.
 - `src/host.ts`: holds a mission. It takes orders in, checks them, plays the turn and answers only with what the team can see. It also records completed missions and refuses ones that are not open yet.
 - `src/campaign.ts`: the order of the missions and the equipment each one gives. `CAMPAIGN` is the only place to change either.
+- `src/gear.ts`: weapons, armour, items, how many slots an officer has and the ready-made kits. What an item does in numbers is `GEAR` in `src/numbers.ts`.
 - `src/view.ts`: the line that hidden facts must not cross. Anything new in the state stays hidden until it is added here.
 - `src/protocol.ts`: the messages. They are plain JSON.
 
@@ -38,6 +39,21 @@ The rules and the screen are two packages, and only messages pass between them.
 - `maps/index.html`: a page that shows any map's layout and what can be seen from where
 
 `prototype/` is the first one-room prototype, kept for reference.
+
+### Equipment
+
+Each officer carries a weapon, light or heavy armour, and three item slots. Items add options, never raw power, and everyone can use whatever they brought, on your order.
+
+| Item | One slot holds | What it does |
+| --- | --- | --- |
+| Door ram | 1 | Opens a locked or wedged door at the first blow, as loudly as a kick |
+| Pepper spray | 3 | Stuns one person within two steps, never misses |
+| Taser | 2 | Stuns one person within five steps, but it can miss and armour stops it |
+| Door sensor | 2 | Radios you when someone opens the door it is on |
+| Ballistic shield | 1 | Stops pistol and shotgun rounds from the front. Pistol only, and slower |
+| Tear gas | 1 | Fills a room for ten seconds: suspects lose heart, everybody in it aims badly |
+
+The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it.
 
 ### Adding a map
 

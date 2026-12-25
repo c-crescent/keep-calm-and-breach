@@ -96,7 +96,7 @@ export function createEvents(w: World, ctx: Turn): Events {
     const boom = D.trapped && how !== 'charge' && !(how === 'open' && D.knowTrap) && off(by);
     if (D.sensor) {
       if (!off(by)) {
-        say('sensor', D, 'Sensor: ' + DOORS[D.id].name.toLowerCase() + ' has just been opened');
+        say('sensor', D, 'Sensor: someone opened a door, ' + DOORS[D.id].name.toLowerCase());
         D.seen = true;
       } else if (how === 'open') by.sensor++; // taken off again on the way in
     } else if (!off(by) && !squadSees(S, D)) D.thought = believed(D);

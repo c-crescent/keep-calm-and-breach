@@ -3,7 +3,7 @@ import { fitLoadout, gearOf, ITEM_IDS, ITEMS, KITS, NEW_GEAR, SLOTS, usualGear }
 import { GEAR } from '../src/numbers.ts';
 import { checkSetup } from '../src/orders.ts';
 import { house } from '../src/maps/house.ts';
-import type { ItemId, Loadout, Officer, State, Step, Suspect, Tile, WeaponId } from '../src/types.ts';
+import type { ItemId, Loadout, Officer, State, Step, Suspect, WeaponId } from '../src/types.ts';
 import { believedState, teamView } from '../src/view.ts';
 import { E, doorId, orders } from '../tools/play.ts';
 import { around, calm, put } from './scene.ts';

@@ -161,6 +161,11 @@ export function impact(e: GameEvent): number {
     ring(f, x, y, 0.3, 4.2, 420, 0.22);
     if (here) jolt(13, 520);
     stop = 130;
+  } else if (e.type === 'door' && /rammed in/.test(text)) {
+    dust(f, x, y, angle, 1.4, 10, 2.4);
+    bits(f, x, y, angle, 1.2, 14, 3, '#e9dfcc');
+    if (here) jolt(8, 300);
+    stop = 80;
   } else if (e.type === 'door' && /kicked in/.test(text)) {
     dust(f, x, y, angle, 1.4, 7, 1.8);
     bits(f, x, y, angle, 1.4, 9, 2.2, '#e9dfcc');
@@ -179,6 +184,50 @@ export function impact(e: GameEvent): number {
       if (here) jolt(8, 380);
       stop = 90;
     }
+  } else if (e.type === 'gas') {
+    dust(f, x, y, 0, TAU, 10, 2);
+  } else if (e.type === 'taser' && by) {
+    // One steady crooked line, not a flicker
+    const from = { x: by.x + 0.5, y: by.y + 0.5 },
+      kinks = some(7).map((q) => (q - 0.5) * 0.3);
+    within = [];
+    burst(e, 2.4, '#8fd8ff', 0.6, 520);
+    show(f, 520, (g, t) => {
+      const nx = -(y - from.y) / (gap(from, { x, y }) || 1),
+        ny = (x - from.x) / (gap(from, { x, y }) || 1);
+      g.globalAlpha = 1 - t ** 2;
+      for (const [c, w] of [
+        ['#0c0d0f', 0.13],
+        ['#a9e4ff', 0.06],
+      ] as const) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(from.x, from.y);
+        kinks.forEach((q, i) => {
+          const s = (i + 1) / 8;
+          g.lineTo(from.x + (x - from.x) * s + nx * q, from.y + (y - from.y) * s + ny * q);
+        });
+        g.lineTo(x, y);
+        g.stroke();
+      }
+    });
+  } else if (e.type === 'pepper' && by) {
+    const a = Math.atan2(e.y - by.y, e.x - by.x);
+    dust(f, by.x + 0.5, by.y + 0.5, a, 0.5, 12, gap(by, e) + 0.6);
+  } else if (e.type === 'block') {
+    const o = F.officers.find((q) => q.id === e.who),
+      a = o ? Math.atan2(o.fy, o.fx) : 0,
+      [sx, sy] = [x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55];
+    bits(f, sx, sy, a, 2.2, 9, 1.3, '#ffd08a');
+    ring(f, sx, sy, 0.1, 0.8, 260, 0.1);
+    if (here) jolt(3, 140);
+  } else if (e.type === 'bean') {
+    dust(f, x, y, 0, TAU, 5, 0.8);
+    if (here) jolt(3, 140);
+  } else if (e.type === 'sensor') {
+    within = [];
+    ring(f, x, y, 0.3, 2, 900, 0.12, '#7fe3ff');
   } else if (e.type === 'blast') {
     burst(e, 9, '#ff9a4d', 1, 800);
     dust(f, x, y, 0, TAU, 18, 2.6);

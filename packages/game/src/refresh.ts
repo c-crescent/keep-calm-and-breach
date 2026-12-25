@@ -22,14 +22,15 @@ export const aims = (): Record<string, Aim[]> => {
   const thrown: Aim[] = [];
   ui.pv.frames.forEach((f) =>
     f.fly.forEach((q) => {
-      if (!thrown.some((z) => E.same(z.to, q))) thrown.push({ k: 'flash', to: { f: q.f, x: q.x, y: q.y } });
+      if (!thrown.some((z) => E.same(z.to, q)))
+        thrown.push({ k: q.gas ? 'gas' : 'flash', to: { f: q.f, x: q.x, y: q.y } });
     }),
   );
   const o: Record<string, Aim[]> = {};
-  for (const q of ui.pv.state.officers) if (q.id !== ui.view.player) o[q.id] = q.plan.filter((s) => s.k === 'flash');
+  for (const q of ui.pv.state.officers)
+    if (q.id !== ui.view.player) o[q.id] = q.plan.filter((s) => s.k === 'flash' || s.k === 'gas');
   const l = ui.view.officers.find((q) => q.id !== ui.view.player);
-  if (l)
-    o[l.id] = (o[l.id] || []).concat(thrown.filter((z) => !plan().some((s) => s.k === 'flash' && E.same(s.to, z.to))));
+  if (l) o[l.id] = (o[l.id] || []).concat(thrown.filter((z) => !plan().some((s) => s.k === z.k && E.same(s.to, z.to))));
   return o;
 };
 export const threat = () => Object.values(ui.view.known).some((k) => k.now && k.look === 'threat');
