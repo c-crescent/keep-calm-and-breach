@@ -85,6 +85,7 @@ const STEP: Partial<Record<Step['k'], string>> = {
   camera: 'Camera under door',
   listen: 'Listen',
   open: 'Open quietly',
+  disarm: 'Disarm',
   kick: 'Kick door',
   charge: 'Set charge',
   blow: 'Detonate',

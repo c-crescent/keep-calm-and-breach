@@ -883,6 +883,22 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         }
         return;
       }
+      if (st.k === 'disarm') {
+        // Only a trap the team has found, and only once: someone else may have got there first
+        if (!D.knowTrap || !D.trapped) {
+          report(o, 'Holding at the door');
+          next();
+          continue;
+        }
+        st.on = D.id; // whoever wants through this door waits
+        if (run(R.disarm, 'disarm')) {
+          D.trapped = false;
+          say('door', D, 'Trap disarmed', true, o);
+          report(o, 'Trap disarmed, holding');
+          next();
+        }
+        return;
+      }
       if (st.k === 'open') {
         if (openWork(o, st, D)) next();
         return;

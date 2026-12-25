@@ -2,7 +2,8 @@
    the same orders. Used to record how the rules play: see record.ts. */
 import { ENTRY } from '../src/commands.ts';
 import { KITS } from '../src/numbers.ts';
-import type { CommandKind, Command, KitId, Orders, Pair, Setup, State, Step, Tile } from '../src/types.ts';
+import { believed } from '../src/people.ts';
+import type { CommandKind, Command, DoorWork, KitId, Orders, Pair, Setup, State, Step, Tile } from '../src/types.ts';
 import { E } from './play.ts';
 
 type Who = 'you' | Pair;
@@ -64,6 +65,7 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
         .sort((a, b) => a[0] - b[0])
         .slice(0, 5)
         .map((x) => x[1]);
+    const rigged = (d: number) => believed(S.doors[d]).trapped;
     const known = Object.entries(S.known).filter(([, k]) => !k.gone);
     const handle = (id: string, look: string) =>
       id[0] === 'c' ? 'secure' : ['down', 'checked'].includes(look) ? 'check' : 'arrest';
@@ -85,18 +87,19 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
           plan.push({ k: handle(id, k.look), id });
         } else if (z < 0.95) {
           const d = pick(doors(e)),
-            side = E.sideOf(S, e, d),
-            k = S.doors[d].seen
-              ? pick(['listen', 'knock', 'wedge'] as const)
-              : pick([
-                  'camera',
-                  'listen',
-                  'knock',
-                  'open',
-                  'kick',
-                  S.doors[d].charge ? 'blow' : 'charge',
-                  'wedge',
-                ] as const);
+            side = E.sideOf(S, e, d);
+          let k: DoorWork = S.doors[d].seen
+            ? pick(['listen', 'knock', 'wedge'] as const)
+            : pick([
+                'camera',
+                'listen',
+                'knock',
+                'open',
+                'kick',
+                S.doors[d].charge ? 'blow' : 'charge',
+                'wedge',
+              ] as const);
+          if (k === 'open' && rigged(d) && r() < 0.5) k = 'disarm';
           if (S.doors[d].arch || E.cannot(S, [me], k === 'charge' ? 'blow' : k, d)) continue;
           const there = E.near(e, E.DOORS[d]) && E.CHOKE[E.I(e)] < 2,
             free = (t: Tile) => !S.officers.some((o) => o.hp > 0 && o.id !== S.player && E.same(o, t)),
@@ -121,6 +124,7 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
           ? pick(['stack', 'clear', 'clear', 'bangin', 'listen', 'wedge'] as const)
           : pick(['stack', 'open', 'open', 'bang', 'kick', 'blow', 'camera', 'listen', 'draw', 'wedge'] as const);
         if (door.arch && ['listen', 'wedge'].includes(k)) k = 'clear';
+        if (k === 'open' && rigged(d) && r() < 0.5) k = 'disarm';
         c = { k, d };
         if (k === 'camera' && r() < 0.5) c.also = 'listen';
       } else if (z < 0.7) c = { k: 'follow' };

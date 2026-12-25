@@ -45,7 +45,7 @@ test('changing what the team cannot know changes nothing they are told, nor thei
     B.seed = 1;
     const [a, b] = [teamView(E, A), teamView(E, B)];
     expect(b).toEqual(a);
-    for (const k of ['open', 'bang', 'blow', 'camera'] as const) {
+    for (const k of ['open', 'disarm', 'bang', 'blow', 'camera'] as const) {
       const frames = (view: TeamView) => JSON.stringify(previewTurn(E, view, orders(A, [], { k, d: 0 })).frames);
       expect(frames(a) === frames(b)).toBe(true);
     }
