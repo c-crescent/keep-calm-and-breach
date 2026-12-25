@@ -1,7 +1,7 @@
 /* Everything drawn on the map, as SVG text. No state and no rules: each function takes plain values. */
 import type { DoorInfo, DoorLook, Furniture, Look, OfficerFrame, Tile, WeaponId, Element as Unit } from '@kcb/rules';
 import { E, M } from './rules.ts';
-import { D } from './story.ts';
+import { D, type Surface } from './story.ts';
 
 /** Size of a tile on the drawing. */
 export const C = 40;
@@ -65,6 +65,109 @@ const FURN: Record<string, (o: Box) => string> = {
         rect(x + 4, y + 7, 33, 33, '#0000002e') +
         rect(x + 3, y + 3, 33, 33, i % 2 ? '#a9895f' : '#b59468', 1) +
         path(`M${x + 19} ${y + 4}v31`, '#d8bd90', 5)
+      );
+    }).join(''),
+  seats: (o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => {
+      const x = (o.x + (o.w > 1 ? i : 0)) * C,
+        y = (o.y + (o.w > 1 ? 0 : i)) * C;
+      return (
+        rect(x + 4, y + 8, 32, 30, '#0000002e', 6) +
+        rect(x + 4, y + 4, 32, 32, '#3f6a78', 6) +
+        rect(x + 8, y + 8, 24, 24, '#5a8a99', 4)
+      );
+    }).join(''),
+  planter: (o) => slab(o, '#6b5a48', 4) + rect(...box(o, 7), '#3c2f25', 3),
+  vent: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#8c959b', 3) +
+      Array.from({ length: Math.floor((h - 10) / 8) }, (_, i) =>
+        rect(x + 6, y + 7 + i * 8, w - 12, 4, '#565e64', 1),
+      ).join('')
+    );
+  },
+  desk: (o) => slab(o, '#8f7a5e', 3) + rect(...box(o, 6), '#a28d6f', 2),
+  couch: (o) => {
+    const [x, y, w] = box(o);
+    return slab(o, '#5d7f86', 6) + rect(...box(o, 7), '#8fb3b9', 4) + rect(x + 6, y + 5, w - 12, 16, '#f1f3f1', 4);
+  },
+  trolley: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#9aa3a8', 5) +
+      rect(...box(o, 7), '#eef1f0', 4) +
+      (w > h ? rect(x + 6, y + 7, 18, h - 14, '#c7d6da', 4) : rect(x + 7, y + 6, w - 14, 18, '#c7d6da', 4))
+    );
+  },
+  // Taller than a person, so it is drawn dark, close to a wall
+  shelf: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      long = Math.max(o.w, o.h) * 3,
+      tins = ['#8d5148', '#6b7f58', '#a98d52', '#54708a'];
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#2b2f36', 1) +
+      Array.from({ length: long }, (_, i) =>
+        [0, 1]
+          .map((s) => {
+            const a = 4 + i * 13,
+              c = tins[(i * 7 + s * 3 + o.x + o.y) % 4];
+            return o.h >= o.w ? rect(x + 4 + s * 18, y + a, 12, 9, c, 1) : rect(x + a, y + 4 + s * 18, 9, 12, c, 1);
+          })
+          .join(''),
+      ).join('') +
+      rect(x, y, w, h, 'none', 1, 'stroke="#14171b" stroke-width="2"')
+    );
+  },
+  locker: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      up = o.h >= o.w,
+      n = Math.max(o.w, o.h) * 2;
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#2f3c47', 1) +
+      Array.from({ length: n }, (_, i) =>
+        up
+          ? rect(x + 4, y + 3 + (i * h) / n, w - 8, h / n - 5, '#46596a', 1)
+          : rect(x + 3 + (i * w) / n, y + 4, w / n - 5, h - 8, '#46596a', 1),
+      ).join('')
+    );
+  },
+  scanner: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#b9c0c4', 6) +
+      rect(x + 6, y + 8, w - 12, h - 16, '#e6eaea', 4) +
+      circ(x + w / 2, y + h / 2, 13, '#7d868c') +
+      circ(x + w / 2, y + h / 2, 7, '#2f3a42')
+    );
+  },
+  boiler: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#6d7378', 10) +
+      circ(x + w / 2, y + h / 2, w / 2 - 8, '#868d92') +
+      circ(x + w / 2, y + h / 2, 11, '#4b5055') +
+      circ(x + w / 2 + 3, y + h / 2 - 3, 3, '#ff8a4c')
+    );
+  },
+  freezer: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#c4ccd0', 4) +
+      rect(x + 5, y + 5, w - 10, h - 10, '#8fc0d4', 2) +
+      path(`M${x + 9} ${y + h / 3}h${w - 18}M${x + 9} ${y + (h * 2) / 3}h${w - 18}`, '#e6f2f6', 3)
+    );
+  },
+  crates: (o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => {
+      const x = (o.x + (i % o.w)) * C,
+        y = (o.y + ((i / o.w) | 0)) * C;
+      return (
+        rect(x + 4, y + 7, 33, 33, '#0000002e') +
+        rect(x + 3, y + 3, 33, 33, i % 2 ? '#7a6248' : '#8a7052', 1) +
+        path(`M${x + 6} ${y + 13}h27M${x + 6} ${y + 25}h27`, '#5b4733', 2)
       );
     }).join(''),
   car: (o) => {
@@ -176,6 +279,80 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
   laptop: () => rect(-12, -2, 24, 13, '#2b2f35', 2) + rect(-12, -14, 24, 11, '#a8d0ff', 1),
   tools: () => path('M-26 -4h16M-4 6h20', '#d7dade', 4) + rect(-12, -7, 7, 7, '#b0483c'),
   oil: () => `<ellipse rx="13" ry="8" fill="#2b2d31" opacity=".5"/>`,
+  bush: () =>
+    [
+      [-8, -5, 10],
+      [7, -7, 9],
+      [0, 6, 11],
+      [-2, -2, 8],
+    ]
+      .map(([x, y, r], i) => circ(x, y, r, i % 2 ? '#4a7350' : '#38593f'))
+      .join(''),
+  puddle: (w) =>
+    `<ellipse rx="${w / 2 - 6}" ry="12" fill="#5c7f99" opacity=".35"/><ellipse cx="-4" cy="-2" rx="${w / 3 - 5}" ry="6" fill="#b9d3e4" opacity=".3"/>`,
+  washing: (w) =>
+    path(`M${-w / 2 + 4} -8H${w / 2 - 4}`, '#d7dade', 1.5) +
+    ['#8fb2b8', '#c98f5d', '#e9e6dc', '#7a4a42'].map((c, i) => rect(-w / 2 + 12 + i * 26, -8, 18, 22, c, 2)).join(''),
+  poster: () => rect(-13, -17, 26, 8, '#d7dfe0', 1) + rect(-10, -15, 9, 4, '#4fa587') + rect(1, -15, 9, 3, '#9aa6aa'),
+  plant: () =>
+    circ(0, 0, 9, '#7a5a44') +
+    [0, 60, 120, 180, 240, 300]
+      .map((a) => `<ellipse cx="9" rx="9" ry="4" fill="${a % 120 ? '#4d7a55' : '#3e6547'}" transform="rotate(${a})"/>`)
+      .join(''),
+  monitor: () =>
+    rect(-13, -12, 26, 6, '#1d2126', 2) + rect(-11, -6, 22, 3, '#9ed0ff', 1) + rect(-10, 3, 20, 8, '#d5d9db', 2),
+  heartline: () => rect(-14, -11, 28, 20, '#14191d', 3) + path('M-11 0h7l3 -6l4 11l3 -5h6', '#5fe08c', 2),
+  lightbox: () =>
+    circ(0, 0, 32, 'url(#lampg)') +
+    rect(-14, -15, 28, 16, '#eaf6ff', 1) +
+    path('M-6 -12v10M0 -13v11M6 -12v10', '#5d7487', 2),
+  gloves: () =>
+    [
+      [-7, -4],
+      [5, 5],
+      [8, -8],
+    ]
+      .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.5" fill="#7fb4cf"/>`)
+      .join(''),
+  blood: () =>
+    '<g fill="#7d2a26" opacity=".7"><ellipse cx="2" cy="3" rx="9" ry="6"/><circle cx="-9" cy="-4" r="3"/><circle cx="12" cy="-7" r="2.5"/><circle cx="-5" cy="-12" r="2"/></g>',
+  pills: () =>
+    ['#f3f1ea', '#d9574a', '#f3f1ea', '#e4b343', '#8fc0d4', '#f3f1ea', '#d9574a']
+      .map((c, i) => circ(((i * 11) % 28) - 14, ((i * 17) % 24) - 12, 2.6, c, 'stroke="#00000030"'))
+      .join('') + rect(-3, -4, 9, 14, '#e6ded0', 2),
+  holdall: () =>
+    rect(-15, -9, 30, 19, '#27323a', 6) +
+    path('M-7 -9q7 -9 14 0M-15 0h30', '#4d5f6b', 2.5) +
+    rect(-6, -5, 7, 9, '#f3f1ea', 1),
+  exit: () => rect(-15, -17, 30, 9, '#1c7a4c', 2) + path('M-9 -12.5h15M2 -15.5l4 3l-4 3', '#e9fff2', 1.5),
+  pipes: () => path('M-38 -6h76M-38 6h50v14', '#9a6b4a', 5),
+  dinnerbox: () => rect(-9, -6, 18, 13, '#4d82c4', 3) + rect(-6, -3, 12, 7, '#e9e2cf', 1),
+  phonedown: () =>
+    rect(-10, -8, 14, 13, '#22252a', 2) +
+    path('M4 -2q12 0 6 10t-10 5', '#22252a', 2) +
+    rect(-12, 11, 16, 6, '#22252a', 3),
+  bread: () =>
+    rect(-14, -11, 28, 23, '#6d8a5b', 3) + [-7, 0, 7].map((x) => rect(x - 3, -8, 6, 17, '#cfa063', 3)).join(''),
+  till: () =>
+    rect(-12, -11, 24, 21, '#23272d', 3) +
+    rect(-9, -8, 18, 6, '#8df0b0', 1) +
+    [-6, 0, 6].map((x) => circ(x, 4, 2, '#9aa0a8')).join(''),
+  sweets: (w) =>
+    Array.from({ length: 6 }, (_, i) =>
+      circ(-w / 2 + 14 + i * ((w - 28) / 5), 0, 5, ['#d9574a', '#e4b343', '#5aa27a'][i % 3]),
+    ).join(''),
+  news: () =>
+    rect(-12, -10, 20, 15, '#e9e6dc') +
+    rect(-8, -5, 20, 15, '#f7f5ee', 0, 'stroke="#c9c1b0"') +
+    path('M-5 -1h14M-5 3h14', '#8d8d8d', 1.5),
+  bottles: () =>
+    circ(-6, -5, 4, '#4e7a58') + circ(4, -7, 4, '#7a5a34') + `<ellipse cx="3" cy="7" rx="9" ry="3.5" fill="#4e7a58"/>`,
+  tins: () =>
+    circ(-6, 5, 5, '#8d5148') +
+    circ(5, 7, 5, '#a98d52') +
+    circ(2, -6, 5, '#54708a') +
+    circ(-6, 5, 3, '#c9c6bd') +
+    circ(2, -6, 3, '#c9c6bd'),
   bike: () =>
     circ(0, -11, 7, 'none', 'stroke="#2b2f35" stroke-width="2.5"') +
     circ(0, 10, 7, 'none', 'stroke="#2b2f35" stroke-width="2.5"') +
@@ -198,30 +375,36 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
     `<path d="M-13 -6q9 -9 16 0t9 8q-8 8 -17 5t-8 -13z" fill="#5c6680"/>` + rect(1, 4, 11, 7, '#a65f52', 3),
 };
 
-const FLOOR: Record<string, string> = {
-  Kitchen: 't',
-  Bathroom: 't',
-  Utility: 't',
-  Garage: 'g',
-  Outside: 'x',
-  'Teen bedroom': 'c',
-  'Small bedroom': 'c',
-  'Main bedroom': 'c',
-  'Spare bedroom': 'c',
+const TONE: Record<Surface, string> = {
+  w: '#ddd6c8',
+  t: '#d9dad5',
+  g: '#c6c5bf',
+  c: '#d8d2ca',
+  r: '#7d8387',
+  x: '#20262a',
 };
-const TONE: Record<string, string> = { w: '#ddd6c8', t: '#d9dad5', g: '#c6c5bf', c: '#d8d2ca', x: '#20262a' };
-const roomKind = (p: Tile) => FLOOR[E.zone(p)!] || 'w';
+const surface = (p: Tile): Surface => (E.zone(p) === 'Outside' ? 'x' : D.surfaces[E.zone(p)!] || 'w');
+const onPath = (x: number, y: number) => D.paths.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
 export function floor(f: number) {
   let g = '',
     lines = '',
     wall = '',
+    roof = '',
+    eaves = '',
     shade = '';
   for (let y = 0; y < M.H; y++)
     for (let x = 0; x < M.W; x++) {
       const c = M.cell(f, x, y),
         X = x * C,
         Y = y * C;
-      if (c === ' ') continue;
+      if (c === ' ') {
+        // The roof of a wider floor below
+        if (f && M.inside(0, x, y)) {
+          roof += `M${X} ${Y}h${C}v${C}h-${C}z`;
+          if (!M.inside(0, x, y + 1)) eaves += `M${X} ${Y + C - 5}h${C}v5h-${C}z`;
+        }
+        continue;
+      }
       if (c === '#') {
         wall += `M${X} ${Y}h${C}v${C}h-${C}z`;
         if (y + 1 < M.H && !'# '.includes(M.cell(f, x, y + 1)) && M.cell(f, x, y + 1) !== ',')
@@ -232,18 +415,13 @@ export function floor(f: number) {
         g += rect(X, Y, C, C, '#0a0b0d');
         continue;
       }
-      const k = 'DA'.includes(c) ? 'd' : roomKind({ f, x, y });
-      g += rect(
-        X,
-        Y,
-        C + 0.5,
-        C + 0.5,
-        k === 'd' ? '#c9c1b0' : k === 'x' && (y > 16 || y < 2) && x > 12 && x < 16 ? '#30353a' : TONE[k],
-      );
+      const k = 'DA'.includes(c) ? 'd' : surface({ f, x, y });
+      g += rect(X, Y, C + 0.5, C + 0.5, k === 'd' ? '#c9c1b0' : k === 'x' && onPath(x, y) ? '#30353a' : TONE[k]);
       lines += `M${X} ${Y}h${C}M${X} ${Y}v${C}`;
       if (k === 'w')
         lines += `M${X} ${Y + 13}h${C}M${X} ${Y + 26}h${C}M${X + ((y * 17 + x * 23) % 34)} ${Y + ((x + y) % 3) * 13}v13`;
     }
+  g = `<path d="${roof}" fill="#23282d"/><path d="${roof}" fill="url(#roof)"/><path d="${eaves}" fill="#0c0e11"/>` + g;
   g += `<path d="${lines}" stroke="#00000017" fill="none"/>`;
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind === 'rug') g += decor(kind, x, y, w, h, a);
   for (const s of M.STAIRS) {
@@ -269,28 +447,32 @@ export function floor(f: number) {
   g += `<path d="${shade}" fill="#00000030"/>`;
   for (const o of M.FURNITURE) if (o.f === f) g += FURN[o.kind](o);
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind !== 'rug') g += decor(kind, x, y, w, h, a, f);
-  return { floor: g, wall: `<path d="${wall}" fill="#3a3e45"/>` };
+  return { floor: g, wall: `<path d="${wall}" fill="#3a3e45"/>` + panes(f) };
 }
+/** The mark of someone who looks in from outside: an eye and their name. x and y in tiles. */
+export const watcher = (w: { name: string }, x: number, y: number) =>
+  `<g transform="translate(${x * C},${y * C})">${path('M-13 0q13 -14 26 0q-13 14 -26 0z', '#dfe5ea', 2.5)}${circ(0, 0, 4.5, '#dfe5ea')}<text x="20" y="5" font-size="15" font-weight="700" fill="#dfe5ea" stroke="#0c0d0f" stroke-width="5" paint-order="stroke">${w.name}</text></g>`;
+/** Glass in the outside walls, for the maps where someone looks in. */
+const panes = (f: number) =>
+  M.WINDOWS.filter(([k]) => k === f)
+    .map(([, x, y]) => {
+      const across = M.wall(f, x - 1, y) && M.wall(f, x + 1, y),
+        [w, h] = across ? [C, 12] : [12, C];
+      return (
+        rect(x * C + (C - w) / 2, y * C + (C - h) / 2, w, h, '#8fc0d4', 0, 'opacity=".75"') +
+        rect(x * C + (C - w) / 2 + 3, y * C + (C - h) / 2 + 3, w - 6, h - 6, '#d5ecf5', 1, 'opacity=".6"')
+      );
+    })
+    .join('');
+// data-z: the room it belongs to. It shows once the team has seen into that room.
 const decor = (k: string, x: number, y: number, w: number, h: number, a: number, f?: number) =>
-  `<g ${k === 'rug' ? '' : `data-z="${Object.keys(D.notes).find((z) => M.ROOMS.some(([g, n, a, b, c, d]) => g === f && n === z && x >= a && x < a + c && y >= b && y < b + d)) || 'Hall'}"`} transform="translate(${(x + w / 2) * C},${(y + h / 2) * C})${a ? ` rotate(${a})` : ''}">${DECOR[k](w * C, h * C)}</g>`;
-export const LABEL: Record<string, [x: number, y: number]> = {
-  Hall: [13.5, 14.6],
-  Landing: [13.4, 6.6],
-  Utility: [21.4, 4.9],
-  Cupboard: [15, 8.65],
-  Study: [19.6, 9.9],
-  Bathroom: [12.7, 4.85],
-  'Living room': [6.5, 13.8],
-  Garage: [19.4, 13.6],
-  'Small bedroom': [18.9, 6.6],
-  'Back passage': [19.4, 10.6],
-  'Spare bedroom': [20.4, 13.9],
-  'Main bedroom': [6.8, 7.6],
-  'Dining room': [6.4, 7.6],
-  Kitchen: [14.4, 6.6],
-  'Teen bedroom': [6.6, 13.7],
-  'Box room': [12.7, 15.7],
-};
+  `<g ${f === undefined ? '' : `data-z="${M.room({ f, x, y })}"`} transform="translate(${(x + w / 2) * C},${(y + h / 2) * C})${a ? ` rotate(${a})` : ''}">${DECOR[k](w * C, h * C)}</g>`;
+/** Where each room's name stands: where the map's story puts it, or the middle of the room. */
+export const labels = (): [room: string, x: number, y: number][] =>
+  [...new Set(M.ROOMS.map(([, name]) => name))].map((name) => {
+    const [, , x, y, w, h] = M.ROOMS.find((r) => r[1] === name)!;
+    return [name, ...(D.labels[name] || [x + w / 2, y + h / 2 + 0.15])];
+  });
 
 // ---- People
 const text = (y: number, t: string, s = 14) =>
@@ -345,13 +527,14 @@ const WORD: Record<Look, string> = {
   down: 'down',
   checked: 'secured',
   scared: 'hostage',
+  wounded: 'wounded',
   comply: 'hostage',
   panic: 'running',
   secured: 'safe',
 };
 const skin = '#d9a27c';
 export function person(l: Look, old: boolean, weapon: WeaponId) {
-  const civ = ['scared', 'comply', 'panic', 'secured'].includes(l),
+  const civ = ['scared', 'comply', 'panic', 'secured', 'wounded'].includes(l),
     gone = ['cuffed', 'checked'].includes(l),
     c = civ ? '#c79be8' : gone || l === 'down' ? '#8b8f96' : '#ff5b45';
   const arms = (
@@ -364,6 +547,9 @@ export function person(l: Look, old: boolean, weapon: WeaponId) {
       stunned: path('M0 -14L12 -8M0 14L12 8', skin, 6),
       cuffed: path('M-2 -14L-15 0L-2 14', skin, 5),
       scared: path('M2 -12L11 -4M2 12L11 4', skin, 5),
+      wounded:
+        path('M0 -12L9 -9M0 12L-9 9', skin, 5) +
+        `<ellipse cx="-13" cy="5" rx="10" ry="7" fill="#7d2a26" opacity=".75"/>`,
       comply: path('M0 -12L-7 -6M0 12L-7 6', skin, 5),
       secured: '',
       panic: path('M2 -14L14 -14M-2 14L-14 14', skin, 5),
@@ -415,7 +601,7 @@ export const target = (p: Tile, colour: string) =>
     .join('');
 export const ring = (h: Tile, o = 1) =>
   `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#fff" stroke-width="3" opacity="${o}"><circle r="6"/><circle r="15" opacity=".7"/><circle r="24" opacity=".4"/></g>`;
-export const DEFS = `<defs><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#111316"/><rect width="1.5" height="9" fill="#181b1f"/></pattern>
+export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#111316"/><rect width="1.5" height="9" fill="#181b1f"/></pattern>
     <radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient>
     <radialGradient id="torch"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset=".55" stop-color="#fff6dc" stop-opacity=".16"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
     <radialGradient id="redg"><stop offset="0" stop-color="#ff2d2d" stop-opacity=".5"/><stop offset="1" stop-color="#ff2d2d" stop-opacity="0"/></radialGradient><radialGradient id="blueg"><stop offset="0" stop-color="#2d6bff" stop-opacity=".55"/><stop offset="1" stop-color="#2d6bff" stop-opacity="0"/></radialGradient></defs>`;

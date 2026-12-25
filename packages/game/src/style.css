@@ -106,6 +106,17 @@ header {
   display: flex;
   gap: 22px;
 }
+.count .timer {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.count .timer b {
+  display: inline-block;
+  min-width: 2.4em;
+}
+.count .low b {
+  color: var(--sus);
+}
 .tools {
   display: flex;
 }
@@ -271,6 +282,12 @@ header {
   cursor: crosshair;
   user-select: none;
   touch-action: manipulation;
+}
+.wide #map {
+  touch-action: none;
+}
+.drag #map {
+  cursor: grabbing;
 }
 #map text {
   font-family: Manrope, system-ui, sans-serif;

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Two-storey house layout</title>
-<meta name="claude:search" content="An explorable floor plan of a two-storey house, the first map for a turn-based tactical police game. Tap a tile to stand an officer there and see what they can see, turn them, open and close doors, and step through each doorway to find the blind corners where an ambush could wait. Shows stairs, furniture cover, ways in and possible starting positions.">
+<title>Map layouts</title>
+<meta name="claude:search" content="Explorable floor plans of every map in a turn-based tactical police game. Tap a tile to stand an officer there and see what they can see, turn them, open and close doors, and step through each doorway to find the blind corners where an ambush could wait. Shows stairs, furniture cover, ways in and possible starting positions.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +25,7 @@ button:hover{border-color:var(--soft)}button.on{background:var(--ink);color:var(
 kbd{font:inherit;font-size:13px;border:1px solid;border-radius:4px;padding:0 5px;margin-inline-start:7px;opacity:.75}
 dl{display:grid;grid-template-columns:22px 1fr;gap:6px 10px;margin:0;align-items:center}dd{margin:0}dt{width:20px;height:20px;border-radius:4px}
 </style></head><body>
-<header><h1>Two-storey house</h1><p>Tap a tile to stand an officer there. Lit tiles are what they see. Tap a door to open or close it.</p></header>
+<header><select id="which" aria-label="Map"></select><h1></h1><p>Tap a tile to stand an officer there. Lit tiles are what they see. Tap a door to open or close it.</p></header>
 <main>
 <div class="floors"><div><h2>Ground floor</h2><svg id="f0" role="img" aria-label="Ground floor plan"></svg></div><div><h2>Upstairs</h2><svg id="f1" role="img" aria-label="Upstairs plan"></svg></div></div>
 <div id="msg" aria-live="polite"></div>
@@ -37,10 +37,11 @@ dl{display:grid;grid-template-columns:22px 1fr;gap:6px 10px;margin:0;align-items
 <section><h2>Show</h2><div class="bar"><button data-t="people">Starting positions</button><button data-t="names">Room names</button></div>
 <dl><dt style="background:#ff5a3c"></dt><dd>Blind spot within 3 m past the chosen door</dd>
 <dt style="background:#d93a1c;border-radius:50%"></dt><dd>A suspect may start here</dd>
-<dt style="background:#d93a1c;border:3px solid #ffd23f;border-radius:50%"></dt><dd>The barricaded leader may start here</dd>
-<dt style="background:#fff;border-radius:50%"></dt><dd>A family member may start here</dd>
+<dt style="background:#d93a1c;border:3px solid #ffd23f;border-radius:50%"></dt><dd>The leader may start here</dd>
+<dt style="background:#fff;border-radius:50%"></dt><dd>A hostage may start here</dd>
 <dt style="background:#4d8dff;border-radius:50%"></dt><dd>The squad may start here</dd>
-<dt style="background:#5b6d73"></dt><dd>Strong cover, such as cabinets and the car</dd>
+<dt style="background:#5b6d73"></dt><dd>Strong cover, such as cabinets and cars</dd>
+<dt style="background:#1d3238;border:3px solid #5b6d73"></dt><dd>Tall shelves: nobody sees or shoots past them</dd>
 <dt style="background:#a485c9"></dt><dd>Light cover, such as beds and tables</dd></dl></section>
 </div></main>
 <script type="module" src="/src/layout.ts"></script></body></html>

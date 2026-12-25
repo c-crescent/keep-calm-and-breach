@@ -24,6 +24,8 @@ export interface Furniture extends Tile {
   w: number;
   h: number;
   hard: boolean;
+  /** Nobody can see or shoot over it. */
+  tall: boolean;
 }
 export interface Stairs {
   name: string;
@@ -41,18 +43,38 @@ export interface Spawns {
   suspects: Spot[];
   civilians: Spot[];
 }
+/** Someone outside who sees in through the windows and open doors, and reports it. They never shoot. */
+export interface Watcher {
+  name: string;
+  kind: 'sniper' | 'camera';
+  /** Where they are, in tiles. It may lie off the map. */
+  x: number;
+  y: number;
+  /** The floors they can see into, and how far, in metres. */
+  floors: number[];
+  range: number;
+}
 /** A map as written by hand. createMap() works out the rest. */
 export interface MapData {
   id: string;
   W: number;
   H: number;
-  FOOT: { x: number; y: number; w: number; h: number };
+  /** The building's outline on each floor, outside walls included, as one or more rectangles: floor, x, y, w, h.
+      Floors may differ. Where a floor lies over a lower one's roof, the roof is drawn. */
+  SHELL: [floor: number, x: number, y: number, w: number, h: number][];
   ROOMS: RoomRect[];
   DOORS: [floor: number, x: number, y: number, name: string, kind: DoorKind][];
   STAIRS: Stairs[];
   HARD: string[];
+  /** Kinds of furniture that also block sight and shots, like a wall. */
+  TALL?: string[];
   FURNITURE: [floor: number, kind: string, x: number, y: number, w: number, h: number][];
   SPAWNS: Spawns;
+  /** Outside walls with glass in them. Only watchers see through: from inside, the lights turn them into mirrors. */
+  WINDOWS?: Spot[];
+  WATCHERS?: Watcher[];
+  /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
+  WOUNDED?: { turns: number; at: Spot[] };
 }
 
 // ---- Equipment
@@ -155,6 +177,8 @@ export interface Civilian extends Body {
   mode: 'scared' | 'secured';
   nerve: number;
   calls: number;
+  /** Bleeding, and unable to move, until an officer sees to them. */
+  wounded?: number;
   goal: Tile | null;
   unseen: number;
   comply?: number;
@@ -178,6 +202,7 @@ export type Look =
   | 'scared'
   | 'comply'
   | 'panic'
+  | 'wounded'
   | 'secured';
 /** Where the team last saw someone. gone = they looked again and nobody was there. */
 export interface Sighting extends Tile {
@@ -320,6 +345,11 @@ export interface Stats {
   civBySquad: number;
 }
 export type Outcome = 'won' | 'lost' | null;
+/** The mission clock. last: the last turn that the wounded hostage survives. end: how it ended. */
+export interface Clock {
+  last: number;
+  end?: 'safe' | 'dead';
+}
 export interface State {
   v: number;
   /** Which map, by its id. */
@@ -353,6 +383,9 @@ export interface State {
   doors: DoorState[];
   radio?: number;
   fire?: Record<string, number> | null;
+  clock?: Clock;
+  /** The room where the watchers last reported each person. */
+  reported?: Record<string, string>;
 }
 
 // ---- What happened, tenth of a second by tenth of a second

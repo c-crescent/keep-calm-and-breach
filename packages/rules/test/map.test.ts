@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { house } from '../src/maps/house.ts';
+import { MAPS } from '../src/index.ts';
 import { createMap } from '../src/map.ts';
 import type { Tile } from '../src/types.ts';
 
-// Add a map here and all of these checks run on it
-const MAPS = [house];
+// All of these checks run on every map
+
 const key = (p: Tile) => p.f + ',' + p.x + ',' + p.y;
 
 for (const data of MAPS) {
@@ -30,7 +30,7 @@ for (const data of MAPS) {
     for (const o of M.FURNITURE)
       for (let y = o.y; y < o.y + o.h; y++)
         for (let x = o.x; x < o.x + o.w; x++) {
-          expect('sc').toContain(M.cell(o.f, x, y));
+          expect('scT').toContain(M.cell(o.f, x, y));
           expect(M.ROOMS.some(([f, , a, b, w, h]) => f === o.f && x >= a && x < a + w && y >= b && y < b + h)).toBe(
             true,
           );
@@ -42,8 +42,6 @@ for (const data of MAPS) {
       expect([M.solid(a.f, a.x, a.y), M.solid(b.f, b.x, b.y)], d.name).toEqual([false, false]);
       expect(M.room(a), d.name).not.toBe(M.room(b));
     }
-    // Sight keeps doors in the bits of one number
-    expect(M.DOORS.length).toBeLessThan(32);
   });
   test(data.id + ': people start on open floor, each on their own tile', () => {
     const { leader, suspects, civilians, squad } = data.SPAWNS,

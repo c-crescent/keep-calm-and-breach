@@ -1,9 +1,15 @@
 /* The page that shows a map's layout: what an officer sees from any spot, and the blind corners past each door. */
-import { createMap, house, type DoorInfo, type Furniture, type Spot, type Tile } from '@kcb/rules';
+import type { DoorInfo, Furniture, Spot, Tile } from '@kcb/rules';
+import { labels } from './art.ts';
+import { maps, openMap } from './maps/index.ts';
+import { M } from './rules.ts';
+import { D, type Surface } from './story.ts';
 
-const M = createMap(house);
+openMap(new URLSearchParams(location.search).get('map') || '');
+document.title = D.title + ', layout';
+document.querySelector('h1')!.textContent = D.title;
 const $ = <I extends string>(id: I) =>
-  document.getElementById(id) as unknown as I extends 'door' ? HTMLSelectElement : SVGSVGElement;
+  document.getElementById(id) as unknown as I extends 'door' | 'which' ? HTMLSelectElement : SVGSVGElement;
 const C = 24;
 const DIRS = [
   [0, -1],
@@ -88,6 +94,7 @@ const ART: Record<string, (o: Box) => string> = {
       '#33454b',
     ),
   wardrobe: (o) => ART.cabinet(o),
+  shelf: (o) => inset(o, '#1d3238', 1) + ART.cabinet({ x: o.x + 0.12, y: o.y + 0.12, w: o.w - 0.24, h: o.h - 0.24 }),
   counter: (o) =>
     inset(o, '#6d8087', 2) +
     `<rect x="${o.x * C + 6}" y="${o.y * C + 6}" width="${o.w * C - 12}" height="${o.h * C - 12}" fill="#8fa3a9"/>`,
@@ -102,13 +109,20 @@ const ART: Record<string, (o: Box) => string> = {
     inset(o, '#3f5a86', 12) +
     `<rect x="${(o.x + 0.95) * C}" y="${o.y * C + 6}" width="${C * 1.9}" height="${o.h * C - 12}" rx="6" fill="#1b2b40"/><rect x="${(o.x + 1.35) * C}" y="${o.y * C + 8}" width="${C * 1.1}" height="${o.h * C - 16}" rx="3" fill="#5878a8"/>`,
 };
-const FLOORC: Record<string, [string, string]> = {
-  Garage: ['#b9bfbd', '#b2b8b6'],
-  Kitchen: ['#cfdedb', '#c3d4d1'],
-  Utility: ['#cfdedb', '#c3d4d1'],
-  Bathroom: ['#cfdedb', '#c3d4d1'],
-  Outside: ['#2f5a45', '#2c5541'],
-  Stairs: ['#cdb48a', '#cdb48a'],
+/** Furniture without a drawing of its own: the darker, the better the cover. */
+const plain = (o: Furniture) => (o.tall ? ART.shelf : o.hard ? ART.cabinet : ART.table);
+const FLOORC: Record<Surface | 's', [string, string]> = {
+  w: ['#e8d9bd', '#e3d2b2'],
+  c: ['#e8d9bd', '#e3d2b2'],
+  g: ['#b9bfbd', '#b2b8b6'],
+  t: ['#cfdedb', '#c3d4d1'],
+  r: ['#7f9296', '#788b8f'],
+  x: ['#2f5a45', '#2c5541'],
+  s: ['#cdb48a', '#cdb48a'],
+};
+const surface = (p: Tile) => {
+  const room = M.room(p)!;
+  return room === 'Outside' ? 'x' : room === 'Stairs' ? 's' : D.surfaces[room] || 'w';
 };
 function base(f: number) {
   // everything that never changes
@@ -129,7 +143,7 @@ function base(f: number) {
         g += rect(x, y, 1, 1, '#d9cba9');
         continue;
       }
-      g += rect(x, y, 1.02, 1.02, (FLOORC[M.room({ f, x, y })!] || ['#e8d9bd', '#e3d2b2'])[(x + y) % 2]);
+      g += rect(x, y, 1.02, 1.02, FLOORC[surface({ f, x, y })][(x + y) % 2]);
     }
   for (const s of M.STAIRS) {
     const rows = f ? s.high : s.low,
@@ -146,7 +160,7 @@ function base(f: number) {
     g += line(`M${cx} ${b}V${a}M${cx - 6} ${a + k}L${cx} ${a}L${cx + 6} ${a + k}`, '#5a4320', 3);
     if (f) for (const y of s.low) g += line(`M${x * C} ${y * C + C / 2}h${w * C}`, '#24474d', 1.5);
   }
-  for (const o of M.FURNITURE) if (o.f === f) g += ART[o.kind](o);
+  for (const o of M.FURNITURE) if (o.f === f) g += (ART[o.kind] || plain(o))(o);
   return g;
 }
 const BASE = [base(0), base(1)];
@@ -210,29 +224,9 @@ function draw() {
       g += `<g transform="translate(${x},${y})"><circle r="13" fill="none" stroke="#ffd23f" stroke-width="2.5"/><g transform="rotate(${a})"><rect x="4" y="2" width="13" height="3" fill="#122a2e"/><ellipse rx="6" ry="10" fill="#e89f00"/><circle r="6" fill="#0d2327"/></g></g>`;
     }
     if (st.names) {
-      const done: Record<string, boolean> = {};
-      for (const [k, name, x, y, w, h] of M.ROOMS) {
-        const at = (
-          {
-            Hall: [13.5, 14.1],
-            Landing: [13, 7.1],
-            Utility: [21, 4.9],
-            Cupboard: [15, 8.6],
-            Study: [19.6, 9.6],
-            Bathroom: [13, 4.8],
-            'Living room': [6.5, 14],
-            Garage: [19.3, 13.2],
-            'Small bedroom': [18.6, 6.3],
-            'Spare bedroom': [20, 13.6],
-            'Main bedroom': [7.4, 6.2],
-            'Dining room': [6.5, 7.2],
-            Kitchen: [14.5, 4.7],
-          } as Record<string, number[]>
-        )[name] || [x + w / 2, y + h / 2 + 0.2];
-        if (k !== f || done[name]) continue;
-        done[name] = true;
-        g += `<text x="${at[0] * C}" y="${at[1] * C}" text-anchor="middle" font-size="${name === 'Cupboard' ? 13 : 16}" fill="#fff" stroke="#0a2227" stroke-width="4" paint-order="stroke">${name}</text>`;
-      }
+      for (const [name, x, y] of labels())
+        if (M.ROOMS.some((r) => r[0] === f && r[1] === name))
+          g += `<text x="${x * C}" y="${y * C}" text-anchor="middle" font-size="16" fill="#fff" stroke="#0a2227" stroke-width="4" paint-order="stroke">${name}</text>`;
     }
     const el = $('f' + f);
     el.setAttribute('viewBox', `0 0 ${M.W * C} ${M.H * C}`);
@@ -254,6 +248,9 @@ function draw() {
   });
   document.querySelector('[data-do=all]')!.classList.toggle('on', st.all);
 }
+$('which').innerHTML = maps.map(({ data, story }) => `<option value="${data.id}">${story.title}</option>`).join('');
+$('which').value = M.id;
+$('which').addEventListener('change', () => (location.search = '?map=' + $('which').value));
 $('door').innerHTML = [0, 1]
   .map(
     (f) =>

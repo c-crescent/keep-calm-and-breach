@@ -1,6 +1,8 @@
 import { M } from './rules.ts';
 import { $, calmMotion } from './dom.ts';
 import { screen } from './map.ts';
+import { D } from './story.ts';
+import { ui } from './state.ts';
 
 // ---- Rain on the garden, drawn over everything but the house
 export const drops = Array.from({ length: 150 }, () => [Math.random(), Math.random(), 0.6 + Math.random() * 0.8]);
@@ -11,9 +13,14 @@ export function rainfall(now: number) {
   rainAt = now;
   const c = $('rain'),
     g = c.getContext('2d')!,
-    F = M.FOOT,
-    a = screen(F.x, F.y),
-    b = screen(F.x + F.w, F.y + F.h);
+    // Roofs and rooms with a wall keep it out. A courtyard or a terrace does not
+    box = ([, x, y, w, h]: readonly number[]) => ({ a: screen(x, y), b: screen(x + w, y + h) }),
+    dry = M.SHELL.filter((s) => s[0] === ui.floor).map(box),
+    open = M.ROOMS.filter((r) => r[0] === ui.floor && 'xr'.includes(D.surfaces[r[1]] || 'w')).map(([f, , x, y, w, h]) =>
+      box([f, x, y, w, h]),
+    ),
+    within = (l: typeof dry, x: number, y: number) =>
+      l.some(({ a, b }) => x > a.x - 3 && x < b.x + 3 && y > a.y - 12 && y < b.y);
   g.clearRect(0, 0, c.width, c.height);
   g.strokeStyle = '#b9cbe0';
   g.globalAlpha = 0.28;
@@ -27,7 +34,7 @@ export function rainfall(now: number) {
     }
     const x = d[0] * c.width,
       y = d[1] * c.height;
-    if (x > a.x - 3 && x < b.x + 3 && y > a.y - 12 && y < b.y) continue;
+    if (within(dry, x, y) && !within(open, x, y)) continue;
     g.moveTo(x, y);
     g.lineTo(x - 2, y + 11 * d[2]);
   }

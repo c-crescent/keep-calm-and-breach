@@ -381,7 +381,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     else if (c.calls === 1) say('refuse', c, name(c) + ' is too scared to move');
   }
   function civilian(c: Civilian, wants: Want[]) {
-    if (civOut(c)) return;
+    if (civOut(c) || c.wounded) return;
     if (c.stun) {
       c.stun--;
       return;

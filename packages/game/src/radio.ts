@@ -65,7 +65,11 @@ export function report(e: GameEvent): Said | null {
     case 'cuff':
       return say(/checked/.test(e.text!) ? 'Checked. No threat.' : 'One in custody, ' + r + '.');
     case 'safe':
-      return say('Hostage is safe with us, ' + r + '.');
+      return say(
+        /bandaged/.test(e.text!)
+          ? cap(D.wounded!) + ' is bandaged and safe with us.'
+          : 'Hostage is safe with us, ' + r + '.',
+      );
     case 'info':
       return them(e.text!, true);
     case 'comply':
@@ -100,6 +104,12 @@ export function report(e: GameEvent): Said | null {
       return say(e.text + '.', o || near);
     case 'force':
       return { from: 'Control', v: 'v-sus', text: 'Someone is forcing a wedged door.' };
+    case 'watch': {
+      const [name, seen] = e.text!.split(': ');
+      return { from: name, v: /hostage/.test(seen) ? 'v-hos' : 'v-sus', text: cap(seen) + '.' };
+    }
+    case 'clock':
+      return { from: 'Control', v: 'v-sus', text: e.text!.replace('the wounded hostage', D.wounded!) + '.' };
     case 'call':
     case 'lure': // in saves from 0.1
       return {

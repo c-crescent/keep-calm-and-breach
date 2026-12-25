@@ -13,15 +13,9 @@ export function createPaths(w: Tables) {
   // ---- Walking distance from a tile to everywhere. kind: 'o' officers, 's' suspects and civilians, 'n' how far sound carries.
   const FIELDS = new Map<string, Field>();
   function field(S: State, src: Tile, kind: Walker) {
-    let o = 0,
-      k = 0,
-      w = 0;
-    for (const d of S.doors) {
-      if (d.open) o |= 1 << d.id;
-      if (d.knowLock && d.locked) k |= 1 << d.id;
-      if (d.wedged) w |= 1 << d.id;
-    }
-    const key = kind + I(src) + '|' + o + '|' + (kind === 'o' ? k : 0) + '|' + w;
+    // One letter for each door: what matters about it for walking
+    let key = kind + I(src) + '|';
+    for (const d of S.doors) key += d.open ? 'o' : d.wedged ? 'w' : kind === 'o' && d.knowLock && d.locked ? 'k' : '-';
     let F = FIELDS.get(key);
     if (F) return F;
     if (FIELDS.size > 3000) FIELDS.clear();
@@ -37,16 +31,16 @@ export function createPaths(w: Tables) {
           if (kind === 's' && ZONE[j] === 'Outside') continue;
           const d = doorAt[j];
           let n = c + cost;
-          if (d >= 0 && !((o >> d) & 1))
+          if (d >= 0 && !S.doors[d].open)
             n +=
               kind === 'n'
                 ? 15
-                : (w >> d) & 1
+                : S.doors[d].wedged
                   ? kind === 'o'
                     ? 40
                     : 400
                   : kind === 'o'
-                    ? (k >> d) & 1
+                    ? S.doors[d].knowLock && S.doors[d].locked
                       ? 45
                       : 12
                     : 8;

@@ -1,15 +1,17 @@
 import { callsign, type Frame, type PersonFrame, type Pose, type Tile } from '@kcb/rules';
 import * as Art from './art.ts';
 import { E, M } from './rules.ts';
+import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
-import { drawMenu } from './menu.ts';
+import { placeMenu } from './menu.ts';
 import { plan, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
 export const SEL: Record<Scope, string> = { you: '#f5f5f2', team: '#ffe03a', blue: '#6ba1ff', green: '#35c79a' };
-export const base = [Art.floor(0), Art.floor(1)];
+/** The drawing of each floor, made when a map is opened. */
+let base: ReturnType<typeof Art.floor>[] = [];
 export let view = { k: 1, x: 0, y: 0 };
 $('map').innerHTML =
   Art.DEFS +
@@ -27,22 +29,61 @@ interface Unit {
 }
 export const units: Record<string, Unit> = {};
 export const screen = (x: number, y: number) => ({ x: view.x + x * C * view.k, y: view.y + y * C * view.k });
+/** Smaller than this, a map is hard to read. It is then shown at ROOMY instead, and the player drags it. */
+const TIGHT = 0.65,
+  ROOMY = 0.8;
+let stage = { w: 0, h: 0 };
+/** The spot of the map that the player is looking at, in tiles. */
+let centre = { x: 0, y: 0 };
+/** Whether some of the map is off the screen. */
+export let wide = false;
 export function fit() {
   const b = $('stage').getBoundingClientRect(),
-    W = M.W * C,
-    H = M.H * C,
-    pad = 0;
+    whole = Math.min(b.width / (M.W * C), b.height / (M.H * C));
   if (!b.width) return;
-  view.k = Math.min(b.width / (W - pad * 2), b.height / (H - pad * 2));
-  view.x = (b.width - W * view.k) / 2;
-  view.y = (b.height - H * view.k) / 2;
-  $('scene').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  stage = { w: b.width, h: b.height };
+  view.k = whole < TIGHT ? ROOMY : whole;
+  wide = whole < TIGHT;
+  $('stage').classList.toggle('wide', wide);
   $('rain').width = b.width;
   $('rain').height = b.height;
-  if (ui.menu) drawMenu();
+  scroll(centre.x, centre.y);
 }
+/** Puts this spot in the middle of the screen, as near as the edges of the map allow. */
+function scroll(x: number, y: number) {
+  const t = C * view.k,
+    along = (size: number, tiles: number, at: number) =>
+      size >= tiles * t ? (size - tiles * t) / 2 : Math.max(size - tiles * t, Math.min(0, size / 2 - at * t));
+  view.x = along(stage.w, M.W, x);
+  view.y = along(stage.h, M.H, y);
+  // Kept from the corrected position, so that a drag past the edge has no slack to take up on the way back
+  centre = { x: (stage.w / 2 - view.x) / t, y: (stage.h / 2 - view.y) / t };
+  $('scene').setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  if (ui.menu) placeMenu();
+}
+/** Moves the map by this many pixels. */
+export const drag = (dx: number, dy: number) => scroll(centre.x - dx / (C * view.k), centre.y - dy / (C * view.k));
+/** Moves the map just far enough to show this tile with some room around it. middle: puts it in the middle. */
+export function reveal(p: { x: number; y: number }, middle = false) {
+  if (!wide) return;
+  const t = C * view.k,
+    near = (at: number, size: number, c: number) => {
+      const reach = Math.max(0, size / 2 / t - 4);
+      return Math.max(at - reach, Math.min(at + reach, c));
+    };
+  scroll(
+    middle ? p.x + 0.5 : near(p.x + 0.5, stage.w, centre.x),
+    middle ? p.y + 0.5 : near(p.y + 0.5, stage.h, centre.y),
+  );
+}
+/** Draws the map that is open now. */
 export function resetMap() {
   drawn = -1;
+  base = [Art.floor(0), Art.floor(1)];
+  tilesOf = M.FURNITURE.flatMap((o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => ({ f: o.f, x: o.x + (i % o.w), y: o.y + ((i / o.w) | 0) })),
+  ).concat(E.TILES);
+  $('map').setAttribute('aria-label', 'Floor plan: ' + D.title);
   for (const id in units) {
     units[id].g.remove();
     delete units[id];
@@ -52,13 +93,13 @@ export function drawFloor() {
   if (drawn === ui.floor) return;
   drawn = ui.floor;
   L.floor.innerHTML = (ui.floor ? '' : Art.rect(-2000, -2000, 5000, 5000, '#15191c')) + base[ui.floor].floor;
-  L.wall.innerHTML = base[ui.floor].wall;
-  L.names.innerHTML = Object.entries(Art.LABEL)
+  L.wall.innerHTML = base[ui.floor].wall + watchers();
+  L.names.innerHTML = Art.labels()
     .filter(
       ([z]) => E.ZT[z][0].f === ui.floor || E.ZT[z].some((p) => p.f === ui.floor && M.cell(p.f, p.x, p.y) !== '/'),
     )
     .map(
-      ([z, [x, y]]) =>
+      ([z, x, y]) =>
         `<text data-z="${z}" x="${x * C}" y="${y * C}" text-anchor="middle" font-size="16" font-weight="600">${z}</text>`,
     )
     .join('');
@@ -67,10 +108,14 @@ export function drawFloor() {
     delete units[id];
   }
 }
+/** Those who look in from outside, marked at the edge of the map nearest to them. */
+const watchers = () =>
+  M.WATCHERS.filter((w) => w.floors.includes(ui.floor))
+    .map((w) => Art.watcher(w, Math.max(2, Math.min(M.W - 2, w.x + 0.5)), Math.max(0.6, Math.min(M.H - 0.6, w.y))))
+    .join('');
 export const mid = (p: Tile) => [p.x * C + 20, p.y * C + 20];
-export const tilesOf = M.FURNITURE.flatMap((o) =>
-  Array.from({ length: o.w * o.h }, (_, i) => ({ f: o.f, x: o.x + (i % o.w), y: o.y + ((i / o.w) | 0) })),
-).concat(E.TILES);
+/** Every tile that can be lit or dark. */
+let tilesOf: Tile[] = [];
 export function unit(id: string, key: string, html: string, x: number, y: number, a: number, op = 1) {
   let u = units[id];
   if (!u) {
@@ -161,7 +206,12 @@ export function draw() {
       .join('') +
     (ui.floor
       ? ''
-      : '<g class="lr"><circle cx="330" cy="810" r="420" fill="url(#redg)"/></g><g class="lb"><circle cx="790" cy="810" r="420" fill="url(#blueg)"/></g>');
+      : D.beacons
+          .map(
+            ([x, y], i) =>
+              `<g class="${i ? 'lb' : 'lr'}"><circle cx="${x * C}" cy="${y * C}" r="420" fill="url(#${i ? 'blueg' : 'redg'})"/></g>`,
+          )
+          .join(''));
   L.door.innerHTML =
     E.DOORS.filter((d) => d.f === ui.floor)
       .map((d) => Art.door(d, F.doors[d.id], ui.menu?.kind === 'door' && ui.menu.d === d.id && SEL[ui.scope]))
@@ -260,6 +310,7 @@ export const CAP: Record<string, string> = {
   panic: 'Panics',
   force: 'Forcing the door',
   stray: 'Stray shot',
+  watch: 'Seen from outside',
   ajar: 'Was shut before',
 };
 export function fx(F: Frame) {

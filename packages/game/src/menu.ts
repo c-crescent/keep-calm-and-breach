@@ -4,7 +4,7 @@ import { COMMANDS, type CommandKind, type Command, type DoorWork, type Officer, 
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { DO } from './input.ts';
-import { screen, view } from './map.ts';
+import { reveal, screen, view } from './map.ts';
 import { add, command, doorStep, flip, low, myEnd, the } from './orders.ts';
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
@@ -68,13 +68,14 @@ export function items(): Item[] {
       : [c(k, { id }, w), c('look', { to }), ...(body ? [] : [c('flash', { to })])];
   }
   if (kind === 'hostage') {
-    const { id } = menu;
+    const { id } = menu,
+      help = known(id)?.look === 'wounded' ? 'Treat the wound' : 'Secure hostage';
     return you
       ? [
-          ['Secure hostage', () => add({ k: 'secure', id })],
+          [help, () => add({ k: 'secure', id })],
           ['Look at', () => add({ k: 'face', to })],
         ]
-      : [c('secure', { id }, 'Secure hostage'), c('look', { to })];
+      : [c('secure', { id }, help), c('look', { to })];
   }
   if (kind === 'tile') {
     const z = E.zone(to),
@@ -140,6 +141,7 @@ export function openMenu(m: Menu) {
   ui.tool = null;
   ui.scrub = 0;
   ui.floor = m.to.f;
+  reveal(m.to);
   Sound.play('tick', { dry: true });
   refresh();
 }
@@ -168,6 +170,14 @@ export function drawMenu() {
     officer: ui.scope === 'you' ? 'You' : cap(ui.scope),
   }[menu.kind];
   el.innerHTML = `<div class="cap">${esc(cap(ui.scope))}: ${esc(name || 'Doorway')}</div><div class="l">${all.slice(0, half).map(b).join('').replaceAll('SIDE', 'margin-right')}</div><div class="r">${all.slice(half).map(b).join('').replaceAll('SIDE', 'margin-left')}</div>`;
+  placeMenu();
+  if (wasFocus) el.querySelector('button')!.focus();
+}
+/** Puts the open menu beside what it is about. */
+export function placeMenu() {
+  const el = $('menu'),
+    menu = ui.menu;
+  if (!menu || !el.children[1]) return;
   const s = $('stage').getBoundingClientRect(),
     p = screen(menu.to.x + 0.5, menu.to.y + 0.5),
     k = view.k * C,
@@ -181,7 +191,6 @@ export function drawMenu() {
   if (top < p.y && top + h > p.y) left = p.x + k + w < s.width ? p.x + k : p.x - k - w; // no room above or below: open beside it
   el.style.left = Math.max(4, Math.min(s.width - w - 4, left)) + 'px';
   el.style.top = top + 'px';
-  if (wasFocus) el.querySelector('button')!.focus();
 }
 // ---- Input
 export function target() {

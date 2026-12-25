@@ -1,6 +1,13 @@
 /* What the house looks lived in with, and the traces of tonight. Decoration only: nothing here blocks
    movement, sight or shots. [floor, kind, x, y, width, height, turn in degrees]. Drawn by art.ts. */
+import { night, windowPane as win } from '../scene.ts';
 import type { Story } from '../story.ts';
+
+const picture = (lit: boolean) =>
+  night(
+    `<path d="M250 420L470 220H930L1130 420z" fill="#10161e"/><path d="M820 200h60v120h-60z" fill="#10161e"/><rect x="290" y="416" width="800" height="400" fill="#19222d"/><path d="M290 612h800" stroke="#222d3a" stroke-width="8"/>${win(350, 460, false)}${win(520, 460, false)}${win(690, 460, lit)}${win(900, 460, false)}${win(350, 660, false)}${win(480, 660, false)}<rect x="650" y="652" width="92" height="164" fill="#0d1218"/><rect x="658" y="660" width="76" height="156" fill="#3a2a22"/><circle cx="722" cy="742" r="4" fill="#d6b36a"/><rect x="820" y="664" width="230" height="152" fill="#222c38"/><path d="M820 694h230M820 724h230M820 754h230M820 784h230" stroke="#19222d" stroke-width="4"/>${lit ? '<path transform="translate(170)" d="M556 520a13 13 0 1 1 13 0c14 3 18 14 18 44h-50c0 -30 5 -41 19 -44z" fill="#1c130a"/>' : ''}`,
+    'M640 816l-90 84h260l-60 -84z',
+  );
 
 // prettier-ignore
 export const houseStory: Story = {
@@ -9,7 +16,16 @@ export const houseStory: Story = {
   clock: [2, 17],                       // time of the first turn
   brief: ['A birthday dinner was interrupted at about eleven last night. Neighbours heard shouting, then a single shot, then nothing.',
     'A man with a rifle is holding the family upstairs. Others are with him. He stopped answering the phone twenty minutes ago.'],
+  task: 'Secure every suspect and bring the family out alive. Shoot only if you must.',
+  opening: 'All units, you have the house.',
   intel: { suspects: '4 to 6', hostages: '3 to 5' },
+  ways: ['Faces the main stairs', 'Into the kitchen', 'Past the car, side door'],
+  ending: { won: 'House secured', lost: 'The house is lost.', quiet: 'The house is quiet.', people: 'the family', verb: 'is' },
+  surfaces: { Kitchen: 't', Bathroom: 't', Utility: 't', Garage: 'g', 'Teen bedroom': 'c', 'Small bedroom': 'c', 'Main bedroom': 'c', 'Spare bedroom': 'c' },
+  labels: { Hall: [13.5, 14.6], Landing: [13.4, 6.6], Utility: [21.4, 4.9], Cupboard: [15, 8.65], Study: [19.6, 9.9], Bathroom: [12.7, 4.85], 'Living room': [6.5, 13.8], Garage: [19.4, 13.6], 'Small bedroom': [18.9, 6.6], 'Back passage': [19.4, 10.6], 'Spare bedroom': [20.4, 13.9], 'Main bedroom': [6.8, 7.6], 'Dining room': [6.4, 7.6], Kitchen: [14.4, 6.6], 'Teen bedroom': [6.6, 13.7], 'Box room': [12.7, 15.7] },
+  paths: [[13, 17, 3, 2], [13, 0, 3, 2]],
+  beacons: [[8.25, 20.25], [19.75, 20.25]],
+  picture,
   decor: [
     [0, 'rug', 4, 11, 4, 3], [0, 'tv', 3, 10, 1, 3], [0, 'toys', 8, 13, 1, 1], [0, 'cushion', 6, 11, 1, 1, 20], [0, 'frames', 9, 9, 1, 1],
     [0, 'dinner', 5, 4, 3, 2], [0, 'balloons', 8, 3, 1, 1], [0, 'chair', 4, 4, 1, 1, 0], [0, 'chair', 4, 5, 1, 1, 0], [0, 'chair', 8, 4, 1, 1, 180], [0, 'chairdown', 8, 6, 1, 1, 40], [0, 'glass', 6, 6, 1, 1],

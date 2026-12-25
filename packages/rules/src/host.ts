@@ -108,7 +108,7 @@ export function createHost({ maps, storage, newSeed = () => Math.floor(Math.rand
           type: 'saves',
           saves: SLOTS.flatMap((slot): SaveInfo[] => {
             const save = readSave(storage.read(slot));
-            return save ? [{ slot, turn: save.state.turn, over: !!save.state.over }] : [];
+            return save ? [{ slot, map: save.state.map, turn: save.state.turn, over: !!save.state.over }] : [];
           }),
         };
     }

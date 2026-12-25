@@ -1,11 +1,11 @@
 /* Works out the grid, sight lines and steps of a map. No game rules or people here. */
-import type { DoorInfo, Furniture, MapData, Pose, Stairs, Tile } from './types.ts';
+import type { DoorInfo, Furniture, MapData, Pose, Stairs, Tile, Watcher } from './types.ts';
 
 export type GameMap = ReturnType<typeof createMap>;
 type OpenTest = (door: DoorInfo) => boolean;
 
 export function createMap(data: MapData) {
-  const { id, W, H, FOOT, ROOMS, STAIRS, SPAWNS } = data;
+  const { id, W, H, SHELL, ROOMS, STAIRS, SPAWNS, WINDOWS = [], WATCHERS = [], WOUNDED } = data;
   const DOORS: DoorInfo[] = data.DOORS.map(([f, x, y, name, kind], id) => ({ id, f, x, y, name, kind }));
   const FURNITURE: Furniture[] = data.FURNITURE.map(([f, kind, x, y, w, h]) => ({
     f,
@@ -15,15 +15,16 @@ export function createMap(data: MapData) {
     w,
     h,
     hard: data.HARD.includes(kind),
+    tall: !!data.TALL?.includes(kind),
   }));
 
-  // ---- Tiles: '#' wall, '.' floor, ',' outside, 'D' door, 'A' arch, '/' stairs, 'o' open stairwell, 's' light cover, 'c' strong cover
+  /** Whether a tile lies within the building on this floor, walls included. */
+  const inside = (f: number, x: number, y: number) =>
+    SHELL.some(([k, a, b, w, h]) => k === f && x >= a && x < a + w && y >= b && y < b + h);
+
+  // ---- Tiles: '#' wall, '.' floor, ',' outside, 'D' door, 'A' arch, '/' stairs, 'o' open stairwell, 's' light cover, 'c' strong cover, 'T' furniture too tall to see over
   const grid: string[][][] = [0, 1].map((f) =>
-    Array.from({ length: H }, (_, y) =>
-      Array.from({ length: W }, (_, x) =>
-        x >= FOOT.x && x < FOOT.x + FOOT.w && y >= FOOT.y && y < FOOT.y + FOOT.h ? '#' : f ? ' ' : ',',
-      ),
-    ),
+    Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (inside(f, x, y) ? '#' : f ? ' ' : ','))),
   );
   const roomOf: Record<string, string> = {};
   const fill = (f: number, x: number, y: number, w: number, h: number, c: string) => {
@@ -33,7 +34,7 @@ export function createMap(data: MapData) {
     fill(f, x, y, w, h, '.');
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) roomOf[f + ',' + i + ',' + j] = name;
   }
-  for (const o of FURNITURE) fill(o.f, o.x, o.y, o.w, o.h, o.hard ? 'c' : 's');
+  for (const o of FURNITURE) fill(o.f, o.x, o.y, o.w, o.h, o.tall ? 'T' : o.hard ? 'c' : 's');
   for (const d of DOORS) grid[d.f][d.y][d.x] = d.kind === 'arch' ? 'A' : 'D';
   for (const s of STAIRS)
     for (const x of s.x) {
@@ -44,8 +45,8 @@ export function createMap(data: MapData) {
       for (const y of s.high) grid[1][y][x] = '/';
     }
   const cell = (f: number, x: number, y: number) => (grid[f] && grid[f][y] && grid[f][y][x]) || ' ';
-  const wall = (f: number, x: number, y: number) => '# '.includes(cell(f, x, y));
-  const solid = (f: number, x: number, y: number) => '# osc'.includes(cell(f, x, y));
+  const wall = (f: number, x: number, y: number) => '# T'.includes(cell(f, x, y));
+  const solid = (f: number, x: number, y: number) => '# oscT'.includes(cell(f, x, y));
   const doorAt = (f: number, x: number, y: number) => DOORS.find((d) => d.f === f && d.x === x && d.y === y);
   const room = (p: Tile): string | null =>
     roomOf[p.f + ',' + p.x + ',' + p.y] ||
@@ -59,9 +60,11 @@ export function createMap(data: MapData) {
     floorAt: (y: number) => number,
     cross: ((px: number, py: number, x: number, y: number) => boolean) | null,
     open: OpenTest,
+    glass: ((f: number, x: number, y: number) => boolean) | null = null,
   ) {
     const stop = (x: number, y: number) => {
       const f = floorAt(y);
+      if (glass?.(f, x, y)) return false;
       if (wall(f, x, y)) return true;
       const d = cell(f, x, y) === 'D' && doorAt(f, x, y);
       return !!d && !open(d);
@@ -116,6 +119,15 @@ export function createMap(data: MapData) {
     }
     return null;
   }
+  /** What a watcher outside sees: through windows, and through doors when they are open. */
+  const glass = (f: number, x: number, y: number) =>
+    !inside(f, x, y) || WINDOWS.some(([k, a, b]) => k === f && a === x && b === y);
+  function watched(w: Watcher, p: Tile, open: OpenTest) {
+    const dx = p.x - w.x,
+      dy = p.y - w.y;
+    if (!inside(p.f, p.x, p.y) || !w.floors.includes(p.f) || dx * dx + dy * dy > w.range * w.range) return null;
+    return trace({ f: p.f, x: w.x, y: w.y }, p, () => p.f, null, open, glass);
+  }
   // 120 degrees ahead, plus the tiles beside you. Looking along a flight works the same way, as the grids line up.
   function inCone(e: Pose, p: Tile) {
     const dx = p.x - e.x,
@@ -124,6 +136,15 @@ export function createMap(data: MapData) {
     const dot = dx * e.fx + dy * e.fy;
     return dot > 0 && 4 * dot * dot >= (dx * dx + dy * dy) * (e.fx * e.fx + e.fy * e.fy);
   }
+
+  // A flight of stairs is stepped on and off only at its open end, never over the side
+  const overSide = (f: number, x: number, y: number, x2: number, y2: number) => {
+    const on = cell(f, x, y) === '/';
+    if (on === (cell(f, x2, y2) === '/')) return false;
+    const [sx, sy, ox, oy] = on ? [x, y, x2, y2] : [x2, y2, x, y],
+      s = STAIRS.find((s) => s.x.includes(sx) && (f ? s.high : s.low).includes(sy))!;
+    return !s.x.includes(ox) || oy !== (f ? s.high.at(-1)! + s.up : s.low[0] - s.up);
+  };
 
   // ---- Steps you can take from a tile: [tile, diagonal?]
   function steps(p: Tile) {
@@ -149,7 +170,7 @@ export function createMap(data: MapData) {
           continue;
         }
       }
-      if (solid(p.f, x, y)) continue;
+      if (solid(p.f, x, y) || overSide(p.f, p.x, p.y, x, y)) continue;
       if (dx && dy && (solid(p.f, x, p.y) || solid(p.f, p.x, y))) continue;
       out.push([{ f: p.f, x, y }, !!(dx && dy)]);
     }
@@ -192,12 +213,17 @@ export function createMap(data: MapData) {
     id,
     W,
     H,
-    FOOT,
+    SHELL,
+    inside,
     ROOMS,
     DOORS,
     STAIRS,
     FURNITURE,
     SPAWNS,
+    WINDOWS,
+    WATCHERS,
+    WOUNDED,
+    watched,
     grid,
     cell,
     wall,

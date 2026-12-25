@@ -6,6 +6,7 @@ import { createContext } from './context.ts';
 import { createEvents } from './events.ts';
 import { createMovement } from './movement.ts';
 import { createOfficers } from './officers.ts';
+import { createOutside } from './outside.ts';
 import { createSuspects } from './suspects.ts';
 import type { Turn } from './turn.ts';
 
@@ -18,7 +19,8 @@ export function createTurns(w: World, commands: Commands) {
   function resolveTurn(state: State, orders: Orders, preview = false): TurnResult {
     const ctx = createContext(w, state, preview) as Turn;
     Object.assign(ctx, createEvents(w, ctx), createOfficers(w, ctx), createSuspects(w, ctx), createMovement(w, ctx));
-    const { S, R, frames, log, say, people } = ctx;
+    const { S, R, frames, log, say, people } = ctx,
+      outside = createOutside(w, ctx);
 
     S.rolls = {};
     S.heard = [];
@@ -62,6 +64,7 @@ export function createTurns(w: World, commands: Commands) {
       for (const s of S.suspects) if (!out(s) && !s.stun && (s.mode === 'calm' || s.mode === 'wary')) ctx.intend(s);
     }
     ctx.snap();
+    if (!preview) outside.callOut();
     for (ctx.tick = 1; ctx.tick <= R.turnTicks; ctx.tick++) {
       const wants: Want[] = [],
         shots: Shot[] = [],
@@ -82,10 +85,12 @@ export function createTurns(w: World, commands: Commands) {
         if (++f.t >= R.fuse) ctx.flashAt(f, R.flashRadius, R.flashSuspect, R.flashOfficer, 'Flashbang', f.g);
       S.flying = S.flying.filter((f) => f.t < R.fuse);
       ctx.snap();
+      if (!preview) outside.report();
       if (!preview && (S.suspects.every(secured) || S.officers.every((o) => o.hp <= 0))) break;
     }
     delete S.fire;
     if (!preview) {
+      outside.clock();
       // The result is checked when the turn ends, and failure wins
       if (S.officers.every((o) => o.hp <= 0)) {
         S.over = 'lost';

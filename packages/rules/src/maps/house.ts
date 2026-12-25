@@ -7,8 +7,9 @@ export const house: MapData = {
   id: 'house',
   W: 26,
   H: 19,
-  // House walls included; the rest is garden and drive
-  FOOT: { x: 2, y: 2, w: 22, h: 15 },
+  // Outside walls included; the rest is garden and drive. [floor, x, y, w, h]
+  // prettier-ignore
+  SHELL: [[0, 2, 2, 22, 15], [1, 2, 2, 22, 15]],
   // [floor, name, x, y, w, h]. A room may be made of several rectangles.
   // prettier-ignore
   ROOMS: [

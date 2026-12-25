@@ -1,6 +1,6 @@
 /* Shared by the tests and the balance report: ways of writing orders, and a plain player who clears room by room. */
 import { house } from '../src/maps/house.ts';
-import { createRules } from '../src/rules.ts';
+import { createRules, type Rules } from '../src/rules.ts';
 import type { Command, CommandKind, Mode, Orders, State, Step, TurnResult } from '../src/types.ts';
 
 export const E = createRules(house);
@@ -21,7 +21,8 @@ export function orders(
   };
 }
 
-const ROUTE: [door: string | null, room: string][] = [
+type Route = [door: string | null, room: string][];
+const HOUSE: Route = [
   ['Front door', 'Hall'],
   ['Hall to living room', 'Living room'],
   ['Living room arch', 'Dining room'],
@@ -39,6 +40,31 @@ const ROUTE: [door: string | null, room: string][] = [
   ['Landing to teen bedroom', 'Teen bedroom'],
   ['Landing to box room', 'Box room'],
 ];
+/** Every room of a map, nearest to the first way in first, each through a door from a room already seen. */
+export function routeOf(R: Rules): Route {
+  const route: Route = [],
+    seen = new Set<string | null>(['Outside']);
+  const links: [string | null, string | null, string | null][] = [
+    ...R.DOORS.map((d): (typeof links)[number] => [d.name, R.zone(R.SIDES[d.id][0]), R.zone(R.SIDES[d.id][1])]),
+    ...R.M.STAIRS.map((s): (typeof links)[number] => [
+      null,
+      R.zone({ f: 0, x: s.x[0], y: s.low[0] - s.up }),
+      R.zone({ f: 1, x: s.x[0], y: s.high.at(-1)! + s.up }),
+    ]),
+  ];
+  for (let more = true; more;) {
+    more = false;
+    for (const [door, a, b] of links)
+      if (seen.has(a) !== seen.has(b)) {
+        const room = seen.has(a) ? b : a;
+        seen.add(room);
+        route.push([door, room!]);
+        more = true;
+        break;
+      }
+  }
+  return route;
+}
 export type Way = 'open' | 'bang' | 'kick' | 'blow';
 
 /** Sends the whole team into each room in turn, and goes round again for anything missed. */
@@ -48,9 +74,12 @@ export function play(
   mode: Mode,
   most = 160,
   watch?: (r: TurnResult, before: State, turn: number) => void,
+  R: Rules = E,
 ): State {
-  let S = E.newMission(seed),
+  const ROUTE = R === E ? HOUSE : routeOf(R);
+  let S = R.newMission(seed),
     step = -1,
+    round = 0,
     wait = 0;
   for (let t = 0; t < most && !S.over; t++) {
     let cmd: Command | null = null;
@@ -59,11 +88,13 @@ export function play(
     wait++;
     if (idle || wait > 14) {
       step = (step + 1) % ROUTE.length;
+      if (!step) round++;
       wait = 0;
       const [door, zone] = ROUTE[step];
-      if (!door) cmd = { k: 'sweep', zone };
+      // Behind a door already, going through it again would lead away from the room
+      if (!door || (R !== E && round > 1)) cmd = { k: 'sweep', zone };
       else {
-        const d = S.doors[doorId(door)],
+        const d = S.doors[R.DOORS.find((d) => d.name === door)!.id],
           flash = team.some((o) => o.flash),
           charge = team.some((o) => o.charge);
         let k: CommandKind = way;
@@ -73,7 +104,7 @@ export function play(
         cmd = { k, d: d.id };
       }
     }
-    const r = E.resolveTurn(S, orders(S, t ? null : [], cmd, mode));
+    const r = R.resolveTurn(S, orders(S, t ? null : [], cmd, mode));
     watch?.(r, S, t);
     S = r.state;
   }
