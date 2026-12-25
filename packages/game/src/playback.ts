@@ -235,7 +235,9 @@ export async function go() {
   ui.waiting = true;
   let r: TurnReport;
   try {
-    r = (await ask({ type: 'orders', turn: ui.view.turn, orders: given(), desk: desk(null) })).report;
+    const answer = await ask({ type: 'orders', turn: ui.view.turn, orders: given(), desk: desk(null) });
+    r = answer.report;
+    ui.won = answer.won || null;
   } catch (e) {
     return say((e as Error).message + '.');
   } finally {
