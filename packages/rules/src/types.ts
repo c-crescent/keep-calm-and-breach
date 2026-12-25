@@ -24,6 +24,8 @@ export interface Furniture extends Tile {
   w: number;
   h: number;
   hard: boolean;
+  /** Nobody can see or shoot over it. */
+  tall: boolean;
 }
 export interface Stairs {
   name: string;
@@ -51,6 +53,8 @@ export interface MapData {
   DOORS: [floor: number, x: number, y: number, name: string, kind: DoorKind][];
   STAIRS: Stairs[];
   HARD: string[];
+  /** Kinds of furniture that also block sight and shots, like a wall. */
+  TALL?: string[];
   FURNITURE: [floor: number, kind: string, x: number, y: number, w: number, h: number][];
   SPAWNS: Spawns;
 }

@@ -1,6 +1,7 @@
 import type { Frame, PersonFrame, Pose, Tile } from '@kcb/rules';
 import * as Art from './art.ts';
 import { E, M } from './rules.ts';
+import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { drawMenu } from './menu.ts';
@@ -9,7 +10,8 @@ import { plan, ui, type Scope } from './state.ts';
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
 export const SEL: Record<Scope, string> = { you: '#f5f5f2', team: '#ffe03a', blue: '#6ba1ff', green: '#35c79a' };
-export const base = [Art.floor(0), Art.floor(1)];
+/** The drawing of each floor, made when a map is opened. */
+let base: ReturnType<typeof Art.floor>[] = [];
 export let view = { k: 1, x: 0, y: 0 };
 $('map').innerHTML =
   Art.DEFS +
@@ -41,8 +43,14 @@ export function fit() {
   $('rain').height = b.height;
   if (ui.menu) drawMenu();
 }
+/** Draws the map that is open now. */
 export function resetMap() {
   drawn = -1;
+  base = [Art.floor(0), Art.floor(1)];
+  tilesOf = M.FURNITURE.flatMap((o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => ({ f: o.f, x: o.x + (i % o.w), y: o.y + ((i / o.w) | 0) })),
+  ).concat(E.TILES);
+  $('map').setAttribute('aria-label', 'Floor plan: ' + D.title);
   for (const id in units) {
     units[id].g.remove();
     delete units[id];
@@ -53,12 +61,12 @@ export function drawFloor() {
   drawn = ui.floor;
   L.floor.innerHTML = (ui.floor ? '' : Art.rect(-2000, -2000, 5000, 5000, '#15191c')) + base[ui.floor].floor;
   L.wall.innerHTML = base[ui.floor].wall;
-  L.names.innerHTML = Object.entries(Art.LABEL)
+  L.names.innerHTML = Art.labels()
     .filter(
       ([z]) => E.ZT[z][0].f === ui.floor || E.ZT[z].some((p) => p.f === ui.floor && M.cell(p.f, p.x, p.y) !== '/'),
     )
     .map(
-      ([z, [x, y]]) =>
+      ([z, x, y]) =>
         `<text data-z="${z}" x="${x * C}" y="${y * C}" text-anchor="middle" font-size="16" font-weight="600">${z}</text>`,
     )
     .join('');
@@ -68,9 +76,8 @@ export function drawFloor() {
   }
 }
 export const mid = (p: Tile) => [p.x * C + 20, p.y * C + 20];
-export const tilesOf = M.FURNITURE.flatMap((o) =>
-  Array.from({ length: o.w * o.h }, (_, i) => ({ f: o.f, x: o.x + (i % o.w), y: o.y + ((i / o.w) | 0) })),
-).concat(E.TILES);
+/** Every tile that can be lit or dark. */
+let tilesOf: Tile[] = [];
 export function unit(id: string, key: string, html: string, x: number, y: number, a: number, op = 1) {
   let u = units[id];
   if (!u) {
@@ -161,7 +168,12 @@ export function draw() {
       .join('') +
     (ui.floor
       ? ''
-      : '<g class="lr"><circle cx="330" cy="810" r="420" fill="url(#redg)"/></g><g class="lb"><circle cx="790" cy="810" r="420" fill="url(#blueg)"/></g>');
+      : D.beacons
+          .map(
+            ([x, y], i) =>
+              `<g class="${i ? 'lb' : 'lr'}"><circle cx="${x * C}" cy="${y * C}" r="420" fill="url(#${i ? 'blueg' : 'redg'})"/></g>`,
+          )
+          .join(''));
   L.door.innerHTML =
     E.DOORS.filter((d) => d.f === ui.floor)
       .map((d) => Art.door(d, F.doors[d.id], ui.menu?.kind === 'door' && ui.menu.d === d.id && SEL[ui.scope]))

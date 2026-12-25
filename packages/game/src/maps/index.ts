@@ -1,0 +1,16 @@
+/* Every map the game can load: its layout from the rules, and its story from this folder. */
+import { MAPS, type MapData } from '@kcb/rules';
+import { useRules } from '../rules.ts';
+import { useStory, type Story } from '../story.ts';
+import { houseStory } from './house.ts';
+
+/** One story for each map, by the map's id. */
+const STORIES: Record<string, Story> = { house: houseStory };
+
+export const maps: { data: MapData; story: Story }[] = MAPS.map((data) => ({ data, story: STORIES[data.id] }));
+/** Makes this the map that the whole screen works on. */
+export function openMap(id: string) {
+  const map = maps.find((m) => m.data.id === id) || maps[0];
+  useRules(map.data);
+  useStory(map.story);
+}

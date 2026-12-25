@@ -5,44 +5,43 @@ import type { Tables } from './world.ts';
 export function createSight(w: Tables) {
   const { DOORS, I, M, N, SHOWN, SIDES, dist, zone } = w;
 
-  // ---- Sight. LOS holds, for two tiles, which doors must be open (as bits), or -1 when a wall is in the way.
-  const LOS = new Int32Array(N * N).fill(-2);
+  // ---- Sight. LOS holds, for two tiles, which doors must be open (as an index into SETS), or -1 when a wall is in the way.
+  // Few lines cross the same doors, so there are far fewer sets than lines, and a map can have any number of doors.
+  const LOS = new Int32Array(N * N).fill(-2),
+    SETS: number[][] = [[]],
+    setOf = new Map<string, number>([['', 0]]);
   function los(a: Tile, b: Tile) {
     const k = I(a) * N + I(b);
     if (LOS[k] !== -2) return LOS[k];
-    let m = 0;
-    const t = M.sight(a, b, (d: { id: number }) => {
-      m |= 1 << d.id;
-      return true;
-    });
-    return (LOS[k] = LOS[I(b) * N + I(a)] = t ? m : -1);
+    const ids = new Set<number>(),
+      t = M.sight(a, b, (d: { id: number }) => !!ids.add(d.id));
+    let set = -1;
+    if (t) {
+      const list = [...ids].sort((x, y) => x - y),
+        name = list.join();
+      set = setOf.get(name) ?? SETS.push(list) - 1;
+      setOf.set(name, set);
+    }
+    return (LOS[k] = LOS[I(b) * N + I(a)] = set);
   }
   const inSight = (S: State, from: Tile) => {
-    const m = openMask(S),
-      out: Tile[] = [];
-    for (const p of SHOWN) {
-      const l = los(from, p);
-      if (l >= 0 && !(l & ~m)) out.push(p);
-    }
-    return out;
+    const clear = passable(S);
+    return SHOWN.filter((p) => clear(los(from, p)));
   };
-  const openMask = (S: State) => {
-    let m = 0;
-    for (const d of S.doors) if (d.open) m |= 1 << d.id;
-    return m;
+  /** For many lines at once: tells whether every door on a line is open now. */
+  const passable = (S: State) => {
+    const known: boolean[] = [true];
+    return (set: number) => set >= 0 && (known[set] ??= SETS[set].every((d) => S.doors[d].open));
   };
   const clearLine = (S: State, a: Tile, b: Tile) => {
     const m = los(a, b);
-    return m >= 0 && S.doors.every((d) => d.open || !((m >> d.id) & 1));
+    return m >= 0 && SETS[m].every((d) => S.doors[d].open);
   };
+  /** Whether the line is clear once the doors in ids are open. */
   const lineIf = (a: Tile, b: Tile, ids: number[]) => {
     const m = los(a, b);
-    let ok = 0;
-    for (const i of ids) ok |= 1 << i;
-    return m >= 0 && !(m & ~ok & ~ARCH);
+    return m >= 0 && SETS[m].every((d) => ids.includes(d) || DOORS[d].kind === 'arch');
   };
-  let ARCH = 0;
-  for (const d of DOORS) if (d.kind === 'arch') ARCH |= 1 << d.id;
   const tilesTo = (a: Tile, b: Tile) => M.sight(a, b, () => true) || [];
   const sees = (S: State, e: Pose, p: Tile) => M.inCone(e, p) && clearLine(S, e, p);
   const camSees = (S: State, o: Officer, p: Tile) => {
@@ -58,7 +57,7 @@ export function createSight(w: Tables) {
   const squadSees = (S: State, p: Tile) => S.officers.some((o) => eyesOn(S, o, p));
   function visible(S: State) {
     const out = new Uint8Array(N),
-      m = openMask(S);
+      clear = passable(S);
     for (const o of S.officers) {
       if (!able(o)) continue;
       const k = I(o) * N;
@@ -67,11 +66,11 @@ export function createSight(w: Tables) {
         if (out[i]) continue;
         let l = LOS[k + i];
         if (l === -2) l = los(o, p);
-        if (l >= 0 && !(l & ~m) && M.inCone(o, p)) out[i] = 1;
+        if (clear(l) && M.inCone(o, p)) out[i] = 1;
         else if (o.cam && camSees(S, o, p)) out[i] = 1;
       }
     }
     return out;
   }
-  return { LOS, los, openMask, clearLine, lineIf, ARCH, tilesTo, sees, camSees, eyesOn, squadSees, visible, inSight };
+  return { los, clearLine, lineIf, tilesTo, sees, camSees, eyesOn, squadSees, visible, inSight };
 }

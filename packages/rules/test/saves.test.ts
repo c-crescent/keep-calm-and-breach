@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createHost } from '../src/host.ts';
-import { house } from '../src/index.ts';
+import { house } from '../src/maps/house.ts';
 import { readSave } from '../src/saves.ts';
 import { hash } from '../tools/fingerprint.ts';
 

@@ -21,6 +21,7 @@ export type ToHost =
 
 export interface SaveInfo {
   slot: Slot;
+  map: string;
   turn: number;
   over: boolean;
 }

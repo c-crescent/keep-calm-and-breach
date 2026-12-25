@@ -15,9 +15,10 @@ export function createMap(data: MapData) {
     w,
     h,
     hard: data.HARD.includes(kind),
+    tall: !!data.TALL?.includes(kind),
   }));
 
-  // ---- Tiles: '#' wall, '.' floor, ',' outside, 'D' door, 'A' arch, '/' stairs, 'o' open stairwell, 's' light cover, 'c' strong cover
+  // ---- Tiles: '#' wall, '.' floor, ',' outside, 'D' door, 'A' arch, '/' stairs, 'o' open stairwell, 's' light cover, 'c' strong cover, 'T' furniture too tall to see over
   const grid: string[][][] = [0, 1].map((f) =>
     Array.from({ length: H }, (_, y) =>
       Array.from({ length: W }, (_, x) =>
@@ -33,7 +34,7 @@ export function createMap(data: MapData) {
     fill(f, x, y, w, h, '.');
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) roomOf[f + ',' + i + ',' + j] = name;
   }
-  for (const o of FURNITURE) fill(o.f, o.x, o.y, o.w, o.h, o.hard ? 'c' : 's');
+  for (const o of FURNITURE) fill(o.f, o.x, o.y, o.w, o.h, o.tall ? 'T' : o.hard ? 'c' : 's');
   for (const d of DOORS) grid[d.f][d.y][d.x] = d.kind === 'arch' ? 'A' : 'D';
   for (const s of STAIRS)
     for (const x of s.x) {
@@ -44,8 +45,8 @@ export function createMap(data: MapData) {
       for (const y of s.high) grid[1][y][x] = '/';
     }
   const cell = (f: number, x: number, y: number) => (grid[f] && grid[f][y] && grid[f][y][x]) || ' ';
-  const wall = (f: number, x: number, y: number) => '# '.includes(cell(f, x, y));
-  const solid = (f: number, x: number, y: number) => '# osc'.includes(cell(f, x, y));
+  const wall = (f: number, x: number, y: number) => '# T'.includes(cell(f, x, y));
+  const solid = (f: number, x: number, y: number) => '# oscT'.includes(cell(f, x, y));
   const doorAt = (f: number, x: number, y: number) => DOORS.find((d) => d.f === f && d.x === x && d.y === y);
   const room = (p: Tile): string | null =>
     roomOf[p.f + ',' + p.x + ',' + p.y] ||
@@ -125,6 +126,15 @@ export function createMap(data: MapData) {
     return dot > 0 && 4 * dot * dot >= (dx * dx + dy * dy) * (e.fx * e.fx + e.fy * e.fy);
   }
 
+  // A flight of stairs is stepped on and off only at its open end, never over the side
+  const overSide = (f: number, x: number, y: number, x2: number, y2: number) => {
+    const on = cell(f, x, y) === '/';
+    if (on === (cell(f, x2, y2) === '/')) return false;
+    const [sx, sy, ox, oy] = on ? [x, y, x2, y2] : [x2, y2, x, y],
+      s = STAIRS.find((s) => s.x.includes(sx) && (f ? s.high : s.low).includes(sy))!;
+    return !s.x.includes(ox) || oy !== (f ? s.high.at(-1)! + s.up : s.low[0] - s.up);
+  };
+
   // ---- Steps you can take from a tile: [tile, diagonal?]
   function steps(p: Tile) {
     const out: [to: Tile, diagonal: boolean][] = [];
@@ -149,7 +159,7 @@ export function createMap(data: MapData) {
           continue;
         }
       }
-      if (solid(p.f, x, y)) continue;
+      if (solid(p.f, x, y) || overSide(p.f, p.x, p.y, x, y)) continue;
       if (dx && dy && (solid(p.f, x, p.y) || solid(p.f, p.x, y))) continue;
       out.push([{ f: p.f, x, y }, !!(dx && dy)]);
     }

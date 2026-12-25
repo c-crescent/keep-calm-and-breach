@@ -1,7 +1,7 @@
 /* Everything drawn on the map, as SVG text. No state and no rules: each function takes plain values. */
 import type { DoorInfo, DoorLook, Furniture, Look, OfficerFrame, Tile, WeaponId, Element as Unit } from '@kcb/rules';
 import { E, M } from './rules.ts';
-import { D } from './story.ts';
+import { D, type Surface } from './story.ts';
 
 /** Size of a tile on the drawing. */
 export const C = 40;
@@ -65,6 +65,99 @@ const FURN: Record<string, (o: Box) => string> = {
         rect(x + 4, y + 7, 33, 33, '#0000002e') +
         rect(x + 3, y + 3, 33, 33, i % 2 ? '#a9895f' : '#b59468', 1) +
         path(`M${x + 19} ${y + 4}v31`, '#d8bd90', 5)
+      );
+    }).join(''),
+  seats: (o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => {
+      const x = (o.x + (o.w > 1 ? i : 0)) * C,
+        y = (o.y + (o.w > 1 ? 0 : i)) * C;
+      return (
+        rect(x + 4, y + 8, 32, 30, '#0000002e', 6) +
+        rect(x + 4, y + 4, 32, 32, '#3f6a78', 6) +
+        rect(x + 8, y + 8, 24, 24, '#5a8a99', 4)
+      );
+    }).join(''),
+  desk: (o) => slab(o, '#8f7a5e', 3) + rect(...box(o, 6), '#a28d6f', 2),
+  couch: (o) => {
+    const [x, y, w] = box(o);
+    return slab(o, '#5d7f86', 6) + rect(...box(o, 7), '#8fb3b9', 4) + rect(x + 6, y + 5, w - 12, 16, '#f1f3f1', 4);
+  },
+  trolley: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#9aa3a8', 5) +
+      rect(...box(o, 7), '#eef1f0', 4) +
+      (w > h ? rect(x + 6, y + 7, 18, h - 14, '#c7d6da', 4) : rect(x + 7, y + 6, w - 14, 18, '#c7d6da', 4))
+    );
+  },
+  // Taller than a person, so it is drawn dark, close to a wall
+  shelf: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      long = Math.max(o.w, o.h) * 3,
+      tins = ['#8d5148', '#6b7f58', '#a98d52', '#54708a'];
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#2b2f36', 1) +
+      Array.from({ length: long }, (_, i) =>
+        [0, 1]
+          .map((s) => {
+            const a = 4 + i * 13,
+              c = tins[(i * 7 + s * 3 + o.x + o.y) % 4];
+            return o.h >= o.w ? rect(x + 4 + s * 18, y + a, 12, 9, c, 1) : rect(x + a, y + 4 + s * 18, 9, 12, c, 1);
+          })
+          .join(''),
+      ).join('') +
+      rect(x, y, w, h, 'none', 1, 'stroke="#14171b" stroke-width="2"')
+    );
+  },
+  locker: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      up = o.h >= o.w,
+      n = Math.max(o.w, o.h) * 2;
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#2f3c47', 1) +
+      Array.from({ length: n }, (_, i) =>
+        up
+          ? rect(x + 4, y + 3 + (i * h) / n, w - 8, h / n - 5, '#46596a', 1)
+          : rect(x + 3 + (i * w) / n, y + 4, w / n - 5, h - 8, '#46596a', 1),
+      ).join('')
+    );
+  },
+  scanner: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#b9c0c4', 6) +
+      rect(x + 6, y + 8, w - 12, h - 16, '#e6eaea', 4) +
+      circ(x + w / 2, y + h / 2, 13, '#7d868c') +
+      circ(x + w / 2, y + h / 2, 7, '#2f3a42')
+    );
+  },
+  boiler: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#6d7378', 10) +
+      circ(x + w / 2, y + h / 2, w / 2 - 8, '#868d92') +
+      circ(x + w / 2, y + h / 2, 11, '#4b5055') +
+      circ(x + w / 2 + 3, y + h / 2 - 3, 3, '#ff8a4c')
+    );
+  },
+  freezer: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#c4ccd0', 4) +
+      rect(x + 5, y + 5, w - 10, h - 10, '#8fc0d4', 2) +
+      path(`M${x + 9} ${y + h / 3}h${w - 18}M${x + 9} ${y + (h * 2) / 3}h${w - 18}`, '#e6f2f6', 3)
+    );
+  },
+  crates: (o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => {
+      const x = (o.x + (i % o.w)) * C,
+        y = (o.y + ((i / o.w) | 0)) * C;
+      return (
+        rect(x + 4, y + 7, 33, 33, '#0000002e') +
+        rect(x + 3, y + 3, 33, 33, i % 2 ? '#7a6248' : '#8a7052', 1) +
+        path(`M${x + 6} ${y + 13}h27M${x + 6} ${y + 25}h27`, '#5b4733', 2)
       );
     }).join(''),
   car: (o) => {
@@ -176,6 +269,66 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
   laptop: () => rect(-12, -2, 24, 13, '#2b2f35', 2) + rect(-12, -14, 24, 11, '#a8d0ff', 1),
   tools: () => path('M-26 -4h16M-4 6h20', '#d7dade', 4) + rect(-12, -7, 7, 7, '#b0483c'),
   oil: () => `<ellipse rx="13" ry="8" fill="#2b2d31" opacity=".5"/>`,
+  poster: () => rect(-13, -17, 26, 8, '#d7dfe0', 1) + rect(-10, -15, 9, 4, '#4fa587') + rect(1, -15, 9, 3, '#9aa6aa'),
+  plant: () =>
+    circ(0, 0, 9, '#7a5a44') +
+    [0, 60, 120, 180, 240, 300]
+      .map((a) => `<ellipse cx="9" rx="9" ry="4" fill="${a % 120 ? '#4d7a55' : '#3e6547'}" transform="rotate(${a})"/>`)
+      .join(''),
+  monitor: () =>
+    rect(-13, -12, 26, 6, '#1d2126', 2) + rect(-11, -6, 22, 3, '#9ed0ff', 1) + rect(-10, 3, 20, 8, '#d5d9db', 2),
+  heartline: () => rect(-14, -11, 28, 20, '#14191d', 3) + path('M-11 0h7l3 -6l4 11l3 -5h6', '#5fe08c', 2),
+  lightbox: () =>
+    circ(0, 0, 32, 'url(#lampg)') +
+    rect(-14, -15, 28, 16, '#eaf6ff', 1) +
+    path('M-6 -12v10M0 -13v11M6 -12v10', '#5d7487', 2),
+  gloves: () =>
+    [
+      [-7, -4],
+      [5, 5],
+      [8, -8],
+    ]
+      .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.5" fill="#7fb4cf"/>`)
+      .join(''),
+  blood: () =>
+    '<g fill="#7d2a26" opacity=".7"><ellipse cx="2" cy="3" rx="9" ry="6"/><circle cx="-9" cy="-4" r="3"/><circle cx="12" cy="-7" r="2.5"/><circle cx="-5" cy="-12" r="2"/></g>',
+  pills: () =>
+    ['#f3f1ea', '#d9574a', '#f3f1ea', '#e4b343', '#8fc0d4', '#f3f1ea', '#d9574a']
+      .map((c, i) => circ(((i * 11) % 28) - 14, ((i * 17) % 24) - 12, 2.6, c, 'stroke="#00000030"'))
+      .join('') + rect(-3, -4, 9, 14, '#e6ded0', 2),
+  holdall: () =>
+    rect(-15, -9, 30, 19, '#27323a', 6) +
+    path('M-7 -9q7 -9 14 0M-15 0h30', '#4d5f6b', 2.5) +
+    rect(-6, -5, 7, 9, '#f3f1ea', 1),
+  exit: () => rect(-15, -17, 30, 9, '#1c7a4c', 2) + path('M-9 -12.5h15M2 -15.5l4 3l-4 3', '#e9fff2', 1.5),
+  pipes: () => path('M-38 -6h76M-38 6h50v14', '#9a6b4a', 5),
+  dinnerbox: () => rect(-9, -6, 18, 13, '#4d82c4', 3) + rect(-6, -3, 12, 7, '#e9e2cf', 1),
+  phonedown: () =>
+    rect(-10, -8, 14, 13, '#22252a', 2) +
+    path('M4 -2q12 0 6 10t-10 5', '#22252a', 2) +
+    rect(-12, 11, 16, 6, '#22252a', 3),
+  bread: () =>
+    rect(-14, -11, 28, 23, '#6d8a5b', 3) + [-7, 0, 7].map((x) => rect(x - 3, -8, 6, 17, '#cfa063', 3)).join(''),
+  till: () =>
+    rect(-12, -11, 24, 21, '#23272d', 3) +
+    rect(-9, -8, 18, 6, '#8df0b0', 1) +
+    [-6, 0, 6].map((x) => circ(x, 4, 2, '#9aa0a8')).join(''),
+  sweets: (w) =>
+    Array.from({ length: 6 }, (_, i) =>
+      circ(-w / 2 + 14 + i * ((w - 28) / 5), 0, 5, ['#d9574a', '#e4b343', '#5aa27a'][i % 3]),
+    ).join(''),
+  news: () =>
+    rect(-12, -10, 20, 15, '#e9e6dc') +
+    rect(-8, -5, 20, 15, '#f7f5ee', 0, 'stroke="#c9c1b0"') +
+    path('M-5 -1h14M-5 3h14', '#8d8d8d', 1.5),
+  bottles: () =>
+    circ(-6, -5, 4, '#4e7a58') + circ(4, -7, 4, '#7a5a34') + `<ellipse cx="3" cy="7" rx="9" ry="3.5" fill="#4e7a58"/>`,
+  tins: () =>
+    circ(-6, 5, 5, '#8d5148') +
+    circ(5, 7, 5, '#a98d52') +
+    circ(2, -6, 5, '#54708a') +
+    circ(-6, 5, 3, '#c9c6bd') +
+    circ(2, -6, 3, '#c9c6bd'),
   bike: () =>
     circ(0, -11, 7, 'none', 'stroke="#2b2f35" stroke-width="2.5"') +
     circ(0, 10, 7, 'none', 'stroke="#2b2f35" stroke-width="2.5"') +
@@ -198,19 +351,9 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
     `<path d="M-13 -6q9 -9 16 0t9 8q-8 8 -17 5t-8 -13z" fill="#5c6680"/>` + rect(1, 4, 11, 7, '#a65f52', 3),
 };
 
-const FLOOR: Record<string, string> = {
-  Kitchen: 't',
-  Bathroom: 't',
-  Utility: 't',
-  Garage: 'g',
-  Outside: 'x',
-  'Teen bedroom': 'c',
-  'Small bedroom': 'c',
-  'Main bedroom': 'c',
-  'Spare bedroom': 'c',
-};
-const TONE: Record<string, string> = { w: '#ddd6c8', t: '#d9dad5', g: '#c6c5bf', c: '#d8d2ca', x: '#20262a' };
-const roomKind = (p: Tile) => FLOOR[E.zone(p)!] || 'w';
+const TONE: Record<Surface, string> = { w: '#ddd6c8', t: '#d9dad5', g: '#c6c5bf', c: '#d8d2ca', x: '#20262a' };
+const surface = (p: Tile): Surface => (E.zone(p) === 'Outside' ? 'x' : D.surfaces[E.zone(p)!] || 'w');
+const onPath = (x: number, y: number) => D.paths.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
 export function floor(f: number) {
   let g = '',
     lines = '',
@@ -232,14 +375,8 @@ export function floor(f: number) {
         g += rect(X, Y, C, C, '#0a0b0d');
         continue;
       }
-      const k = 'DA'.includes(c) ? 'd' : roomKind({ f, x, y });
-      g += rect(
-        X,
-        Y,
-        C + 0.5,
-        C + 0.5,
-        k === 'd' ? '#c9c1b0' : k === 'x' && (y > 16 || y < 2) && x > 12 && x < 16 ? '#30353a' : TONE[k],
-      );
+      const k = 'DA'.includes(c) ? 'd' : surface({ f, x, y });
+      g += rect(X, Y, C + 0.5, C + 0.5, k === 'd' ? '#c9c1b0' : k === 'x' && onPath(x, y) ? '#30353a' : TONE[k]);
       lines += `M${X} ${Y}h${C}M${X} ${Y}v${C}`;
       if (k === 'w')
         lines += `M${X} ${Y + 13}h${C}M${X} ${Y + 26}h${C}M${X + ((y * 17 + x * 23) % 34)} ${Y + ((x + y) % 3) * 13}v13`;
@@ -271,26 +408,15 @@ export function floor(f: number) {
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind !== 'rug') g += decor(kind, x, y, w, h, a, f);
   return { floor: g, wall: `<path d="${wall}" fill="#3a3e45"/>` };
 }
+// data-z: the room it belongs to. It shows once the team has seen into that room.
 const decor = (k: string, x: number, y: number, w: number, h: number, a: number, f?: number) =>
-  `<g ${k === 'rug' ? '' : `data-z="${Object.keys(D.notes).find((z) => M.ROOMS.some(([g, n, a, b, c, d]) => g === f && n === z && x >= a && x < a + c && y >= b && y < b + d)) || 'Hall'}"`} transform="translate(${(x + w / 2) * C},${(y + h / 2) * C})${a ? ` rotate(${a})` : ''}">${DECOR[k](w * C, h * C)}</g>`;
-export const LABEL: Record<string, [x: number, y: number]> = {
-  Hall: [13.5, 14.6],
-  Landing: [13.4, 6.6],
-  Utility: [21.4, 4.9],
-  Cupboard: [15, 8.65],
-  Study: [19.6, 9.9],
-  Bathroom: [12.7, 4.85],
-  'Living room': [6.5, 13.8],
-  Garage: [19.4, 13.6],
-  'Small bedroom': [18.9, 6.6],
-  'Back passage': [19.4, 10.6],
-  'Spare bedroom': [20.4, 13.9],
-  'Main bedroom': [6.8, 7.6],
-  'Dining room': [6.4, 7.6],
-  Kitchen: [14.4, 6.6],
-  'Teen bedroom': [6.6, 13.7],
-  'Box room': [12.7, 15.7],
-};
+  `<g ${f === undefined ? '' : `data-z="${M.room({ f, x, y })}"`} transform="translate(${(x + w / 2) * C},${(y + h / 2) * C})${a ? ` rotate(${a})` : ''}">${DECOR[k](w * C, h * C)}</g>`;
+/** Where each room's name stands: where the map's story puts it, or the middle of the room. */
+export const labels = (): [room: string, x: number, y: number][] =>
+  [...new Set(M.ROOMS.map(([, name]) => name))].map((name) => {
+    const [, , x, y, w, h] = M.ROOMS.find((r) => r[1] === name)!;
+    return [name, ...(D.labels[name] || [x + w / 2, y + h / 2 + 0.15])];
+  });
 
 // ---- People
 const text = (y: number, t: string, s = 14) =>

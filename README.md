@@ -30,19 +30,20 @@ The rules and the screen are two packages, and only messages pass between them.
 **`packages/game`** is the screen: map, menus, sound and look.
 
 - `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
-- `src/story.ts`, `src/maps/`: each map's briefing, furniture details and room notes
+- `src/maps/`: each map's briefing, wording, furniture details and room notes. `src/story.ts` says what a story holds.
 - `public/audio/rain.mp3`: the rain. All other sounds are made in the browser.
-- `maps/house/index.html`: a page that shows the house's layout and what can be seen from where
+- `maps/index.html`: a page that shows any map's layout and what can be seen from where
 
 `prototype/` is the first one-room prototype, kept for reference.
 
 ### Adding a map
 
-1. Describe the layout in `packages/rules/src/maps/`, export it from `src/index.ts`, and add it to `MAPS` in `test/map.test.ts`.
-2. Describe its story in `packages/game/src/maps/`.
-3. Give it to the host in `packages/game/src/local-host.ts`.
+A new map needs only map files:
 
-The screen still shows only one map. Choosing between maps comes with the second one.
+1. Describe the layout in `packages/rules/src/maps/`, and add it to the list in `index.ts` there.
+2. Describe its story in `packages/game/src/maps/`, and add it to the list in `index.ts` there.
+
+Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
 
 ## Tests
 

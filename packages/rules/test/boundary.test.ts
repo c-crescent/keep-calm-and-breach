@@ -1,7 +1,8 @@
 /* What crosses the line between the host and a player. */
 import { expect, test } from 'vitest';
 import { createHost } from '../src/host.ts';
-import { house, previewTurn } from '../src/index.ts';
+import { previewTurn } from '../src/index.ts';
+import { house } from '../src/maps/house.ts';
 import type { Orders, State, TeamView, ToHost, ToPlayer } from '../src/index.ts';
 import { checkOrders } from '../src/orders.ts';
 import type { Save } from '../src/saves.ts';

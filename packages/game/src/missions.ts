@@ -1,5 +1,6 @@
 import type { Orders, Slot, ToHost } from '@kcb/rules';
 import { D } from './story.ts';
+import { openMap } from './maps/index.ts';
 import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
 import { $ } from './dom.ts';
@@ -31,6 +32,7 @@ export const save = () => ask({ type: 'save', slot: 'auto', desk: desk() });
 export async function load(slot: Slot) {
   const r = await ask({ type: 'load', slot });
   const d = (r.desk || {}) as Partial<Desk>;
+  openMap(r.view.map);
   clear();
   show(r.view);
   ui.log = r.log;
@@ -46,6 +48,7 @@ export async function load(slot: Slot) {
 }
 export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>) {
   const r = await ask(message);
+  openMap(r.view.map);
   clear();
   show(r.view);
   ui.log = [];
@@ -58,12 +61,7 @@ export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>)
     {
       turn: 1,
       t: 0,
-      text:
-        'All units, you have the house. ' +
-        D.intel.suspects +
-        ' armed, ' +
-        D.intel.hostages +
-        ' hostages. Go when ready.',
+      text: D.opening + ' ' + D.intel.suspects + ' armed, ' + D.intel.hostages + ' hostages. Go when ready.',
       from: 'Control',
       v: '',
     },
