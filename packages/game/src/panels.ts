@@ -9,6 +9,7 @@ import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
+import { profile } from './squad.ts';
 import { drawStatus } from './status.ts';
 import { FLOORS, SCOPES, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
 
@@ -144,13 +145,16 @@ export function panels() {
     hurt = (l: Officer[]) =>
       l
         .filter((o) => o.hp > 0 && o.hp < o.max)
-        .map((o) => `${o.id === ui.view.player ? 'You are' : callsign(o) + ' is'} wounded, ${o.hp} of ${o.max} left`)
+        .map(
+          (o) =>
+            `${o.id === ui.view.player ? 'You are' : `${profile(o.id).name} (${callsign(o)}) is`} wounded, ${o.hp} of ${o.max} left`,
+        )
         .join('. ');
   const card = (w: Group, name: string, l: Officer[], task: string) => {
     const up = l.filter((o) => o.hp > 0),
       h = hurt(l);
     return l.length
-      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
+      ? `<div class="crew ${w} ${ui.scope === w || (ui.scope === 'team' && w !== 'you') ? 'on' : ''}"><div class="row">${l.map((o) => `<i class="num ${o.hp > 0 ? '' : 'out'}" title="${esc(profile(o.id).name)}" style="font-style:normal">${o.id === ui.view.player ? Art.starBadge() : callsign(o)}</i>`).join('')}<button class="name" data-scope="${w}" ${busy || !up.length ? 'disabled' : ''}>${name}</button>${mode(up, w)}</div><div class="task" title="${esc(task)}">${up.length ? esc(task) : 'Down'}</div>${
           up.length
             ? `<div class="togs">${(w === 'you'
                 ? [

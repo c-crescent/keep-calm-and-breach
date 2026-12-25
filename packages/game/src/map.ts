@@ -1,5 +1,6 @@
 import { callsign, type Frame, type PersonFrame, type Pose, type Tile } from '@kcb/rules';
 import * as Art from './art.ts';
+import { LOOKS, profile } from './squad.ts';
 import { E, M } from './rules.ts';
 import { D } from './story.ts';
 import { C } from './art.ts';
@@ -209,7 +210,14 @@ export function people(F: Frame, G: Frame, t: number) {
     unit(
       o.id,
       [o.hp, !!o.stun, ring, s.el, o.id === ui.view.player].join(),
-      Art.officer(o, o.id === ui.view.player ? 'lead' : s.el, callsign(s), s.weapon, o.hp > 0 && ring),
+      Art.officer(
+        o,
+        o.id === ui.view.player ? 'lead' : s.el,
+        callsign(s),
+        s.weapon,
+        o.hp > 0 && ring,
+        LOOKS.uniform.of[profile(o.id).look.uniform],
+      ),
       x,
       y,
       a,

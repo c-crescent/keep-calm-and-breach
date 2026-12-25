@@ -802,17 +802,24 @@ const STAR = (r: number, fill: string) =>
   }).join('')}z"/>`;
 export const starBadge = () =>
   `<svg viewBox="-12 -12 24 24" width="20" height="20" aria-label="You">${STAR(11, '#0c0d0f')}</svg>`;
-export function officer(o: OfficerFrame, el: Unit, mark: string, weapon: WeaponId, ring: string | false) {
+export function officer(
+  o: Pick<OfficerFrame, 'hp' | 'max' | 'stun'>,
+  el: Unit,
+  mark: string,
+  weapon: WeaponId,
+  ring: string | false,
+  uniform = '#24272c',
+) {
   if (o.hp <= 0)
     return (
-      `<g opacity=".8"><ellipse rx="21" ry="11" fill="#24272c"/>${circ(-6, 0, 12, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${path('M-10 -4l8 8M-2 -4l-8 8', el === 'lead' ? '#101215' : '#fff', 2.5)}</g>` +
+      `<g opacity=".8"><ellipse rx="21" ry="11" fill="${uniform}"/>${circ(-6, 0, 12, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${path('M-10 -4l8 8M-2 -4l-8 8', el === 'lead' ? '#101215' : '#fff', 2.5)}</g>` +
       text(28, 'down')
     );
   return (
     (ring
       ? `<circle r="25" fill="none" stroke="#0c0d0f" stroke-width="7" opacity=".6"/><circle r="25" fill="none" stroke="${ring}" stroke-width="3.5"/>`
       : '') +
-    `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="#24272c"/>${rect(-13, -9, 8, 18, '#15171a', 3)}</g>` +
+    `<g class="turn">${gun(weapon)}<ellipse cx="-2" rx="11" ry="20" fill="${uniform}"/>${rect(-13, -9, 8, 18, '#15171a', 3)}</g>` +
     circ(0, 0, 14, COL[el], 'stroke="#0c0d0f" stroke-width="2"') +
     (el === 'lead'
       ? STAR(11, '#101215')

@@ -348,6 +348,19 @@ export interface Orders {
   officers: Record<string, OfficerOrders>;
 }
 
+// ---- Progress between missions
+/** The best result on a map: the score, and how many turns that attempt took. */
+export interface Best {
+  score: number;
+  turns: number;
+}
+/** What the player has completed. It outlives every mission and every version of the game. */
+export interface Completed {
+  v: 1;
+  /** By the map's id. A map that is in here has been completed. */
+  done: Record<string, Best>;
+}
+
 // ---- The mission, as the host holds it. Never send this to a player: see view.ts.
 export interface Setup {
   start: number;

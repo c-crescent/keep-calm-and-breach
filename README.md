@@ -23,7 +23,8 @@ The rules and the screen are two packages, and only messages pass between them.
 
 - `src/turn/`: what happens in a turn. `resolveTurn(state, orders)` has no side effects and always gives the same result for the same orders. The numbers to tune are in `src/numbers.ts`.
 - `src/maps/`: each map is plain data, meant to be edited by hand. `src/map.ts` works out the rest.
-- `src/host.ts`: holds a mission. It takes orders in, checks them, plays the turn and answers only with what the team can see.
+- `src/host.ts`: holds a mission. It takes orders in, checks them, plays the turn and answers only with what the team can see. It also records completed missions and refuses ones that are not open yet.
+- `src/campaign.ts`: the order of the missions and the equipment each one gives. `CAMPAIGN` is the only place to change either.
 - `src/view.ts`: the line that hidden facts must not cross. Anything new in the state stays hidden until it is added here.
 - `src/protocol.ts`: the messages. They are plain JSON.
 
@@ -33,6 +34,7 @@ The rules and the screen are two packages, and only messages pass between them.
 - `src/maps/`: each map's briefing, wording, furniture details, light and room notes. `src/story.ts` says what a story holds.
 - `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
 - `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
+- `src/select.ts` and `src/team.ts`: the mission select, and the officers' names and looks (the choices are in `src/squad.ts`). Looks are only for show, so the rules never hear of them.
 - `maps/index.html`: a page that shows any map's layout and what can be seen from where
 
 `prototype/` is the first one-room prototype, kept for reference.
@@ -43,6 +45,10 @@ A new map needs only map files:
 
 1. Describe the layout in `packages/rules/src/maps/`, and add it to the list in `index.ts` there.
 2. Describe its story in `packages/game/src/maps/`, and add it to the list in `index.ts` there.
+
+3. Give it a place in `CAMPAIGN` in `packages/rules/src/campaign.ts`.
+
+To try a map without completing the ones before it, add `?all` to the game's address. Every mission is then open, and nothing is recorded as completed.
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
 
