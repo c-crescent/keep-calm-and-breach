@@ -21,7 +21,7 @@ export const court: MapData = {
     [0, 'Jury room', 32, 7, 5, 8], [0, 'Robing room', 38, 7, 6, 4], [0, 'Back stairs', 38, 12, 6, 4],
     [0, 'East corridor', 32, 17, 13, 2], [0, 'Court office', 32, 20, 6, 5], [0, 'Witness room', 39, 20, 6, 5],
     [1, 'Public gallery', 17, 4, 14, 11], [1, 'Upper landing', 17, 16, 10, 5], [1, 'Press room', 8, 16, 8, 6],
-    [1, 'Library', 28, 16, 8, 9], [1, "Judges' passage", 37, 17, 8, 2], [1, "Judge's chambers", 37, 20, 8, 5], [1, 'Records room', 32, 9, 10, 7]],
+    [1, 'Library', 28, 16, 8, 9], [1, "Judges' passage", 37, 17, 8, 2], [1, "Judge's chambers", 37, 20, 8, 5], [1, 'Records room', 32, 9, 10, 6], [1, 'Records room', 36, 15, 6, 1]],
   // prettier-ignore
   DOORS: [
     [0, 22, 25, 'Front door, left', 'outside'], [0, 25, 25, 'Front door, right', 'outside'], [0, 45, 18, "Judges' entrance", 'outside'], [0, 13, 3, 'Custody yard door', 'outside'],

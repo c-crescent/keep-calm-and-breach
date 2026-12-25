@@ -280,7 +280,7 @@ export function drawMenu() {
     door: menu.kind === 'door' && E.DOORS[menu.d].name,
     tile: E.zone(menu.to),
     music: 'The decks',
-    release: 'Security desk',
+    release: 'Door controls',
     suspect: known('id' in menu ? menu.id : '')?.name || 'Suspect',
     hostage: known('id' in menu ? menu.id : '')?.name || 'Hostage',
     bomb: thingName(menu),

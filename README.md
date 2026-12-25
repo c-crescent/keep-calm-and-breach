@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.4 ([what's in it](CHANGELOG.md)). Seven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, and a bank with steel ones around the vault. Made for a desktop browser with a mouse and keyboard.
+Version 0.4 ([what's in it](CHANGELOG.md)). Nine missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, and a courthouse with a witness to bring out. Made for a desktop browser with a mouse and keyboard.
 
 ## Play
 
@@ -44,16 +44,19 @@ The rules and the screen are two packages, and only messages pass between them.
 
 Each officer carries a weapon, light or heavy armour, and three item slots. Items add options, never raw power, and everyone can use whatever they brought, on your order.
 
-| Item             | One slot holds | What it does                                                                  |
-| ---------------- | -------------- | ----------------------------------------------------------------------------- |
-| Door ram         | 1              | Opens a locked or wedged door at the first blow, as loudly as a kick          |
-| Pepper spray     | 3              | Stuns one person within two steps, never misses                               |
-| Taser            | 2              | Stuns one person within five steps, but it can miss and armour stops it       |
-| Door sensor      | 2              | Radios you when someone opens the door it is on                               |
-| Ballistic shield | 1              | Stops pistol and shotgun rounds from the front. Pistol only, and slower       |
-| Tear gas         | 1              | Fills a room for ten seconds: suspects lose heart, everybody in it aims badly |
+| Item              | One slot holds | What it does                                                                  |
+| ----------------- | -------------- | ----------------------------------------------------------------------------- |
+| Door ram          | 1              | Opens a locked or wedged door at the first blow, as loudly as a kick          |
+| Pepper spray      | 3              | Stuns one person within two steps, never misses                               |
+| Taser             | 2              | Stuns one person within five steps, but it can miss and armour stops it       |
+| Door sensor       | 2              | Radios you when someone opens the door it is on                               |
+| Ballistic shield  | 1              | Stops pistol and shotgun rounds from the front. Pistol only, and slower       |
+| Tear gas          | 1              | Fills a room for ten seconds: suspects lose heart, everybody in it aims badly |
+| Bomb disposal kit | 1              | Makes a bomb safe, and disarms a trapped door in a third of the time          |
+| Wall microphone   | 1              | Hears exactly who is within eight metres behind any wall, steel doors or not  |
+| First aid kit     | 1              | Gets one wounded officer back to full strength, and treats hostages faster    |
 
-The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it.
+The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it. The pepper-ball gun works the same way: it blinds people for a shorter time, armoured or not, and wears down their will to fight.
 
 Everyone also carries light sticks, which take no slot and never run out. `T` drops one to mark a room: you leave it where your plan ends, and a pair drops it on top of whatever else it is doing. Blue and Green also mark every room they clear. Its glow stays on the map when nobody is there to see it, but it does not show who walks in. Suspects take no notice.
 
@@ -74,7 +77,7 @@ To try a map without completing the ones before it, add `?all` to the game's add
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
 
-A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) `VOID` (an opening upstairs that people see and shoot down through), `THIN` (inside doors give at the first kick, and let sound through) and `RELEASE` (the desk that unlocks every door of the kind `steel`). `BASEMENT` puts the second floor underground. `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
+A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) `VOID` (an opening upstairs that people see and shoot down through), `THIN` (inside doors give at the first kick, and let sound through) and `RELEASE` (the desk that unlocks every door of the kind `steel`). `LENDS` gives every officer an item for that mission without taking a slot. Furniture of the kind `glass` stands in for a glass wall: people see and shoot through it, and nobody can walk through. `BASEMENT` puts the second floor underground. `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
 
 ### Objectives
 
