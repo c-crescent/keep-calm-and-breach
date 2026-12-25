@@ -21,6 +21,7 @@ export const clinicStory: Story = {
   opening: 'All units, the health centre is yours. The car park camera still works.',
   intel: { suspects: '6 to 8', hostages: '4 to 6' },
   wounded: 'the nurse',
+  goals: ['One pistol shot the nurse. Whoever fired it has thrown it away somewhere inside. Find it and bag it.'],
   ways: ['Glass front, waiting room', 'Straight into a consulting room', 'Pharmacy wing, back stairs'],
   ending: { won: 'Health centre secured', lost: 'The health centre is lost.', quiet: 'The corridors are quiet.', people: 'the staff and patients', verb: 'are' },
   surfaces: { 'Waiting room': 't', 'Long corridor': 't', Courtyard: 'x', 'Consulting room 1': 't', 'Consulting room 2': 't', 'Consulting room 3': 't', 'Treatment room': 't', 'Minor injuries': 't', 'Stair hall': 't', Pharmacy: 't', 'Drug store': 'g', 'Service corridor': 'g', 'X-ray room': 'g', 'Ambulance bay': 'g', 'Back stairs': 'g', 'Records office': 'c',

@@ -228,7 +228,7 @@ export function impact(e: GameEvent): number {
   } else if (e.type === 'sensor') {
     within = [];
     ring(f, x, y, 0.3, 2, 900, 0.12, '#7fe3ff');
-  } else if (e.type === 'blast') {
+  } else if (e.type === 'blast' || e.type === 'bomb') {
     burst(e, 9, '#ff9a4d', 1, 800);
     dust(f, x, y, 0, TAU, 18, 2.6);
     bits(f, x, y, 0, TAU, 26, 3.6, '#ffb35c');

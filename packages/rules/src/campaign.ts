@@ -73,7 +73,8 @@ export function readProgress(raw: unknown): Completed | null {
         return /^[a-z][\w-]{0,30}$/.test(map) &&
           Number.isInteger(score) &&
           score! >= 0 &&
-          score! <= 100 &&
+          // Optional goals add to the 100
+          score! <= 1000 &&
           Number.isInteger(turns) &&
           turns! > 0
           ? [[map, { score: score!, turns: turns! }]]

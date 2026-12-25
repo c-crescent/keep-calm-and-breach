@@ -1,4 +1,4 @@
-import { believed } from './people.ts';
+import { believed, hasKit } from './people.ts';
 import { hyp } from './tables.ts';
 import type {
   Command,
@@ -44,6 +44,8 @@ export const COMMANDS: Record<CommandKind, string> = {
   arrest: 'Challenge and arrest',
   check: 'Check the body',
   secure: 'Secure',
+  bag: 'Bag the evidence',
+  defuse: 'Make the bomb safe',
   stick: 'Drop a light stick',
   follow: 'Follow',
   hold: 'Hold here',
@@ -52,7 +54,7 @@ export const COMMANDS: Record<CommandKind, string> = {
 export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'blow', 'clear', 'bangin'];
 export type Commands = ReturnType<typeof createCommands>;
 export function createCommands(w: World) {
-  const { CHOKE, DOORS, I, M, SIDES, TILES, ZT, at, dist, far, field, lineIf, near, same, sideOf, zone } = w;
+  const { CHOKE, DOORS, I, M, SIDES, TILES, ZT, at, clearLine, dist, far, field, lineIf, near, same, sideOf, zone } = w;
 
   const doing = (c: Command, room: string | null): string =>
     (
@@ -78,6 +80,8 @@ export function createCommands(w: World) {
         arrest: 'Making an arrest',
         check: 'Checking a suspect',
         secure: 'Securing a hostage',
+        bag: 'Bagging the evidence',
+        defuse: 'Making the bomb safe',
       }) as Partial<Record<CommandKind, string>>
     )[c.k] || (room ? 'Clearing the ' + room[0].toLowerCase() + room.slice(1) : COMMANDS[c.k]);
   // Why a group cannot do something, or null
@@ -86,6 +90,7 @@ export function createCommands(w: World) {
     const D: DoorState | undefined = S.doors[d!];
     if (['bang', 'bangin', 'flash'].includes(k) && !men.some((o) => o.flash)) return 'No flashbangs left';
     if (k === 'blow' && !men.some((o) => o.charge) && !(D && D.charge)) return 'No breaching charge';
+    if (k === 'defuse' && !men.some(hasKit)) return 'No bomb disposal kit';
     if (k === 'cut' && S.music !== 'on') return 'The music is off';
     if (k === 'release' && S.steel !== 'locked') return 'Already released';
     const steel = D && !D.open && refusal(D, k);
@@ -119,6 +124,13 @@ export function createCommands(w: World) {
   const decks = (S: State, from: Tile, what: Tile | null = M.MUSIC || M.RELEASE) => {
     const F = field(S, from, 'o');
     return TILES.filter((t) => what && near(t, what)).sort((a, b) => F.D[I(a)] - F.D[I(b)]);
+  };
+  /** The nearest place to work on something from, which may stand on furniture. */
+  const beside = (S: State, from: Tile, what: Tile, free: (t: Tile) => boolean = () => true): Tile | undefined => {
+    const F = field(S, from, 'o');
+    return TILES.filter((t) => near(t, what) && clearLine(S, t, what) && F.D[I(t)] < 1e9 && free(t)).sort(
+      (a, b) => F.D[I(a)] - F.D[I(b)],
+    )[0];
   };
   // Where a door's group stands: beside it, not in front of it. lat = offset along the wall, dep = distance from it.
   function frame(d: number, i: number) {
@@ -277,6 +289,14 @@ export function createCommands(w: World) {
           l = by(S.known[id] || me);
         set(l[0], [{ k: c.k, id, quiet: q }, { k: 'guard' }]);
         if (l[1]) set(l[1], [...(c.k === 'arrest' ? [{ k: 'cover', id, quiet: q } as const] : []), { k: 'guard' }]);
+        continue;
+      }
+      if (c.k === 'bag' || c.k === 'defuse') {
+        const k = c.k,
+          id = c.id!,
+          at = S.goals?.find((g) => g.id === id)?.at || me,
+          l = men.filter((o) => k === 'bag' || hasKit(o)).sort((a, b) => dist(a, at) - dist(b, at) || a.n - b.n);
+        for (const o of men) set(o, [...(o === l[0] ? [{ k, id, quiet: q } as const] : []), { k: 'guard' }]);
         continue;
       }
       if (c.k === 'sweep') {
@@ -491,5 +511,5 @@ export function createCommands(w: World) {
     if (holder && ear && !l) holder.plan = [{ k: 'listen', d }];
     return true;
   }
-  return { doing, cannot, refusal, decks, frame, posts, beats, compile, scout };
+  return { doing, cannot, refusal, decks, beside, frame, posts, beats, compile, scout };
 }

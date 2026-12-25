@@ -6,7 +6,7 @@ import type { World } from '../world.ts';
 import type { Turn } from './turn.ts';
 
 /** Turns left when the radio gives a warning: two minutes, one minute, half a minute. */
-const WARNINGS: Record<number, string> = { 24: 'Two minutes', 12: 'One minute', 6: 'Thirty seconds' };
+export const WARNINGS: Record<number, string> = { 24: 'Two minutes', 12: 'One minute', 6: 'Thirty seconds' };
 
 export function createOutside(w: World, ctx: Turn) {
   const { CHOKE, I, WATCH, ZT, dist, eyesOn, field, watcherOf, zone } = w,

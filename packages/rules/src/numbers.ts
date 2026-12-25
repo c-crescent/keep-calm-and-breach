@@ -87,6 +87,14 @@ export const WOUND = {
   /** How often, out of 100, they call out in a turn when an officer is near enough to hear. */
   callOut: 35,
 };
+/** For the maps with goals of their own. Times are in tenths of a second. */
+export const TASK = {
+  bag: 15,
+  /** Stays done if someone else carries on. */
+  defuse: 60,
+  /** Points for an optional goal. */
+  bonus: 10,
+};
 /** The items that came with version 0.4. Kept apart from RULES for the same reason. Times are in tenths of a second. */
 export const GEAR = {
   /** Time for a blow, and how long whoever stands right behind the door reels. */

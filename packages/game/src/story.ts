@@ -44,6 +44,8 @@ export interface Story {
   intel: { suspects: string; hostages: string };
   /** Who the wounded hostage is, on a map that has one: "the nurse". */
   wounded?: string;
+  /** What each of the map's own goals is about, in the order of GOALS, in a sentence or two. */
+  goals?: string[];
   /** A few words about each way in, in the order of SPAWNS.squad. */
   ways: string[];
   /** Words for the debrief. people: who was held, such as "the family". */

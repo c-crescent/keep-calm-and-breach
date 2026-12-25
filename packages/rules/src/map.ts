@@ -18,6 +18,7 @@ export function createMap(data: MapData) {
     WOUNDED,
     VOID = [],
     CARRY = 1,
+    GOALS = [],
     BASEMENT = false,
     THIN = false,
   } = data;
@@ -252,6 +253,7 @@ export function createMap(data: MapData) {
     WINDOWS,
     WATCHERS,
     WOUNDED,
+    GOALS,
     MUSIC,
     RELEASE,
     THIN,

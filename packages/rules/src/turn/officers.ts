@@ -1,5 +1,5 @@
-import { able, civOut, danger, handsUp, out } from '../people.ts';
-import { GEAR, MUSIC, STEEL, WEAPON, WOUND } from '../numbers.ts';
+import { able, capital, civOut, danger, handsUp, hasKit, out, reached } from '../people.ts';
+import { GEAR, MUSIC, STEEL, TASK, WEAPON, WOUND } from '../numbers.ts';
 import { roll } from '../random.ts';
 import type { Civilian, DoorState, Officer, Person, Shot, Step, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
@@ -8,7 +8,7 @@ import type { Officers, Turn } from './turn.ts';
 
 type Facing = { fx: number; fy: number };
 
-export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']): Officers {
+export function createOfficers(w: World, ctx: Turn, commands: Pick<Commands, 'refusal' | 'beside'>): Officers {
   const {
     CHOKE,
     DIRS,
@@ -103,7 +103,7 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
     return false;
   }
   const passable = (e: Person) => off(e) || civ(e) || handsUp(e) || e.stun > 0;
-  const busy = (id: string, k: 'arrest' | 'check' | 'secure') =>
+  const busy = (id: string, k: 'arrest' | 'check' | 'secure' | 'bag' | 'defuse') =>
     S.officers.some((q) => {
       const st = q.hp > 0 && q.plan[0];
       return st && (st.k === k || (k === 'arrest' && (st.k === 'pepper' || st.k === 'taser'))) && st.id === id;
@@ -251,7 +251,7 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
       o.act = 'cover';
       return;
     }
-    const job = (id: string, k: 'arrest' | 'check' | 'secure') => {
+    const job = (id: string, k: 'arrest' | 'check' | 'secure' | 'bag') => {
       o.plan.unshift({ k, id, auto: 1, quiet: st.quiet });
       o.path = null;
     };
@@ -348,15 +348,27 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
       return;
     }
     const c = mineOf(
-      S.civs.filter((c) => !civOut(c) && zone(c) === z && !c.goal && seenBy(c) && !busy(c.id, 'secure')),
+      S.civs.filter((c) => !reached(c) && zone(c) === z && !c.goal && seenBy(c) && !busy(c.id, 'secure')),
     );
     if (c) {
       job(c.id, 'secure');
       return;
     }
+    const thing = S.goals?.find(
+      (g) => g.kind === 'evidence' && g.found && !g.end && zone(g.at!) === z && !busy(g.id, 'bag'),
+    );
+    if (thing) {
+      const l = team
+        .filter((q) => !q.mv || q === o)
+        .sort((a, b) => dist(a, thing.at!) - dist(b, thing.at!) || a.n - b.n);
+      if (l[0] === o) {
+        job(thing.id, 'bag');
+        return;
+      }
+    }
     if (
       !team.some((q) => q.mv) &&
-      !S.officers.some((q) => q.g === o.g && q.plan[0] && ['arrest', 'check', 'secure'].includes(q.plan[0].k)) &&
+      !S.officers.some((q) => q.g === o.g && q.plan[0] && ['arrest', 'check', 'secure', 'bag'].includes(q.plan[0].k)) &&
       !up.length
     ) {
       let marks: Officer | undefined;
@@ -804,7 +816,7 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
         const list: (Suspect | Civilian)[] = st.k === 'secure' ? S.civs : S.suspects,
           s = list.find((q) => q.id === st.id),
           k = S.known[st.id];
-        if (!s || (st.k === 'arrest' ? out(s) : st.k === 'check' ? s.hp > 0 || wasChecked(s) : civ(s) && civOut(s))) {
+        if (!s || (st.k === 'arrest' ? out(s) : st.k === 'check' ? s.hp > 0 || wasChecked(s) : civ(s) && reached(s))) {
           if (s && st.k === 'arrest' && s.hp <= 0 && !wasChecked(s)) {
             o.plan[0] = { ...st, k: 'check', t: 0 };
             continue;
@@ -871,11 +883,15 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
             s.checked = 1;
             if (!preview) say('cuff', s, name(s) + ' is checked and secured');
           } else if (civ(s)) {
-            s.mode = 'secured';
+            s.mode = s.name ? 'leaving' : 'secured';
             s.stun = 0;
             s.goal = null;
             if (!preview) {
-              say('safe', s, name(s) + (wounded ? ' is bandaged and safe' : ' is secured'));
+              say(
+                'safe',
+                s,
+                name(s) + (wounded ? ' is bandaged and safe' : s.name ? ' is ready to walk out' : ' is secured'),
+              );
               if (wounded) {
                 delete s.wounded;
                 if (S.clock) S.clock.end = 'safe';
@@ -891,13 +907,41 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
         }
         return;
       }
+      if (st.k === 'bag' || st.k === 'defuse') {
+        const g = S.goals?.find((q) => q.id === st.id),
+          to = g?.at;
+        if (!g || !to || g.end || (st.k === 'defuse' && !hasKit(o))) {
+          next();
+          continue;
+        }
+        if (!near(o, to) || !clearLine(S, o, to)) {
+          const spot = commands.beside(S, o, to, (t) => !whoAt(t, o));
+          if (spot) walkTo(o, spot, st.quiet, wants);
+          else {
+            o.act = 'queue';
+            if ((st.no2 = (st.no2 || 0) + 1) > 40) next();
+          }
+          return;
+        }
+        face(o, to);
+        if (st.k === 'defuse') {
+          o.act = 'defuse';
+          g.t = (g.t || 0) + 1;
+          if (g.t < TASK.defuse) return;
+        } else if (!run(TASK.bag, 'bag')) return;
+        g.end = 'done';
+        if (!preview)
+          say('goal', to, capital(g.name) + (st.k === 'defuse' ? ' has been made safe' : ' is bagged'), true, o);
+        next();
+        return;
+      }
       // Door work
       const D = S.doors[st.d];
       if (!D || D.arch || !near(o, D) || (D.open && !['listen', 'wedge', 'knock'].includes(st.k))) {
         next();
         continue;
       }
-      const no = !D.open && refusal(D, st.k);
+      const no = !D.open && commands.refusal(D, st.k);
       if (no) {
         say('cant', o, no);
         next();

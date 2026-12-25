@@ -8,7 +8,7 @@ export const able = (o: Officer) => o.hp > 0 && !o.stun;
 /** Work that takes both hands, so that the shield is down for as long as it lasts. */
 const HANDS = [
   ...['open', 'pick', 'disarm', 'kick', 'ram', 'charge', 'blow', 'camera', 'listen', 'knock', 'wedge', 'sensor'],
-  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut'],
+  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse'],
 ];
 /** Whether an officer holds up a shield at this moment. */
 export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>
@@ -18,6 +18,11 @@ export const out = (s: Suspect | Civilian) => s.hp <= 0 || s.mode === 'cuffed';
 export const handsUp = (s: Person): boolean => s.mode === 'up' || s.mode === 'fake';
 export const danger = (s: Suspect) => !out(s) && !s.stun && (s.mode === 'fight' || s.mode === 'threat');
 export const civOut = (c: Civilian) => c.hp <= 0 || c.mode === 'secured';
+/** Nothing is left for an officer to do for them. */
+export const reached = (c: Civilian) => civOut(c) || c.mode === 'leaving';
+/** Whether an officer can make a bomb safe. */
+export const hasKit = (o: Officer) => ((o as { bombkit?: number }).bombkit || 0) > 0;
+export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** What the team thinks of a door's state. It may be wrong until someone looks. */
 export const believed = (d: DoorState) =>
   d.thought || { charge: d.charge, wedged: d.wedged, locked: d.knowLock && d.locked, trapped: d.knowTrap && d.trapped };
@@ -26,11 +31,13 @@ export const callsign = (o: { n: number }) => ['Lead', 'B1', 'B2', 'G1', 'G2'][o
 export const nameOf = (e: Person, player: string) =>
   isOfficer(e)
     ? (e.n > 1 ? 'Officer ' + callsign(e) : 'The lead officer') + (e.id === player ? ' (you)' : '')
-    : isCivilian(e)
-      ? 'Hostage ' + e.n
-      : e.leader
-        ? 'The leader'
-        : 'Suspect ' + 'ABCDEFG'[e.n - 1];
+    : e.name
+      ? capital(e.name)
+      : isCivilian(e)
+        ? 'Hostage ' + e.n
+        : e.leader
+          ? 'The leader'
+          : 'Suspect ' + String.fromCharCode(64 + e.n);
 /** How this person looks to someone who sees them. */
 export function look(s: Suspect | Civilian): Look {
   if (isCivilian(s))
@@ -38,13 +45,15 @@ export function look(s: Suspect | Civilian): Look {
       ? 'down'
       : s.mode === 'secured'
         ? 'secured'
-        : s.wounded
-          ? 'wounded'
-          : s.goal
-            ? 'panic'
-            : s.comply
-              ? 'comply'
-              : 'scared';
+        : s.mode === 'leaving' && !s.goal
+          ? 'leaving'
+          : s.wounded
+            ? 'wounded'
+            : s.goal
+              ? 'panic'
+              : s.comply
+                ? 'comply'
+                : 'scared';
   if (s.hp <= 0) return s.checked ? 'checked' : 'down';
   if (s.mode === 'cuffed') return 'cuffed';
   if (s.stun) return 'stunned';

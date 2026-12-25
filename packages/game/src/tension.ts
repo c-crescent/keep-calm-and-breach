@@ -17,4 +17,4 @@ export function tension(view: Seen): number {
 }
 /** What an event that the team noticed does to it. */
 export const jolt = (e: Pick<GameEvent, 'type' | 'seen'>): number =>
-  !e.seen ? 0 : ['shot', 'aim', 'threat', 'hit', 'blast'].includes(e.type) ? 1 : e.type === 'spot' ? 0.7 : 0;
+  !e.seen ? 0 : ['shot', 'aim', 'threat', 'hit', 'blast', 'bomb'].includes(e.type) ? 1 : e.type === 'spot' ? 0.7 : 0;

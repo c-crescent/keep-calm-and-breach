@@ -29,6 +29,7 @@ export const lodgeStory: Story = {
     'The owners and their guests are cut off with whoever was in it. The road is gone, so nobody else is coming tonight.'],
   opening: 'All units, the lodge is yours. There are no cameras up here, and no backup until the plough gets through.',
   intel: { suspects: '7 to 10', hostages: '4 to 6' },
+  goals: ['Two rifles are gone from the gun room, and we can only account for one. Find the other and bag it.'],
   ways: ['Great room, facing the fire', 'Games room, stairs beside you', 'Snowcat shed, near the cabin'],
   ending: { won: 'Lodge secured', lost: 'The lodge is lost.', quiet: 'The snow is still falling.', people: 'the guests', verb: 'are' },
   surfaces: { Kitchen: 't', Larder: 'g', Pantry: 'g', 'Boot room': 'g', 'Snowcat shed': 'g', Sauna: 'w', Bathroom: 't', 'Long corridor': 'c', Balcony: 'n', "Owners' room": 'c' },
