@@ -62,6 +62,15 @@ test('whoever clears a room marks it, once', () => {
   expect(S.sticks).toHaveLength(1);
 });
 
+test('the team still knows where one lies when nobody can see it', () => {
+  const S = start(),
+    dark = E.ZT['Kitchen'][0];
+  S.sticks = [spot(dark)];
+  const V = teamView(E, S);
+  expect(previewTurn(E, V, orders(S)).frames[0].vis[E.I(dark)]).toBeFalsy();
+  expect(V.sticks).toEqual([spot(dark)]);
+});
+
 test('equipment of later versions is listed, and nobody can take it', () => {
   const usual = usualGear()[0];
   expect(LATER_IDS).toHaveLength(16);

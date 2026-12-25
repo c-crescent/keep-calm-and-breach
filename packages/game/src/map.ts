@@ -6,7 +6,18 @@ import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { pushOf, settle } from './impact.ts';
-import { aimTorches, around, beat, layLights, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
+import {
+  afterglow,
+  aimTorches,
+  around,
+  beat,
+  layLights,
+  lookAt,
+  makeLight,
+  nightDefs,
+  paintLight,
+  switchLamps,
+} from './light.ts';
 import { placeMenu } from './menu.ts';
 import { music, plan, steel, sticks, ui, type Scope } from './state.ts';
 
@@ -19,9 +30,9 @@ export let view = { k: 1, x: 0, y: 0 };
 $('map').innerHTML = Art.DEFS + '<g id="scene"><g id="L-floor"></g></g>';
 // The light lies between the two drawings: the floor below takes it on, and everything above stays clear
 $('over').innerHTML =
-  '<defs id="night"></defs><g id="scene2"><path id="L-fog" fill="url(#hat)" opacity=".8"/><g id="L-wall"></g><g id="L-door"></g><g id="L-names"></g><g id="L-paths"></g><g id="L-people"></g><g id="L-fx"></g></g>';
+  '<defs id="night"></defs><clipPath id="unseen"><use href="#L-fog"/></clipPath><g id="scene2"><path id="L-fog" fill="url(#hat)" opacity=".8"/><g id="L-glow" clip-path="url(#unseen)"></g><g id="L-wall"></g><g id="L-door"></g><g id="L-names"></g><g id="L-paths"></g><g id="L-people"></g><g id="L-fx"></g></g>';
 export const L = Object.fromEntries(
-  ['floor', 'fog', 'wall', 'door', 'names', 'paths', 'people', 'fx'].map((k) => [k, $('L-' + k)]),
+  ['floor', 'fog', 'glow', 'wall', 'door', 'names', 'paths', 'people', 'fx'].map((k) => [k, $('L-' + k)]),
 );
 export let drawn = -1;
 /** Someone drawn on the map. key says what they look like, so they are only redrawn when that changes. */
@@ -136,6 +147,8 @@ function piece(id: string, html: string) {
   if (p.html !== html) p.g.innerHTML = p.html = html;
 }
 export const mid = (p: Tile) => [p.x * C + 20, p.y * C + 20];
+/** What the glow layer holds now. */
+let glowing = '';
 /** Every tile that can be lit or dark. */
 let tilesOf: Tile[] = [];
 export function unit(id: string, key: string, html: string, x: number, y: number, a: number, op = 1) {
@@ -281,6 +294,9 @@ export function draw() {
         .join(''),
   );
   layLights(down);
+  // Light sticks mark where the team has been, so they glow through the dark too
+  const glow = afterglow(ui.floor);
+  if (glow !== glowing) L.glow.innerHTML = glowing = glow;
   L.names.querySelectorAll('text').forEach((t) => {
     const z = t.dataset.z!,
       lit = E.ZT[z].filter((p) => F.vis[E.I(p)]).length > E.ZT[z].length * 0.4;

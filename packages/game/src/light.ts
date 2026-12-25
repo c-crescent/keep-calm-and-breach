@@ -33,7 +33,7 @@ let still: Made[] = [],
   live: Live[][] = [[], []],
   cars: Live[] = [],
   /** Light sticks, by the tile they lie on. */
-  sticks: Record<string, Live> = {};
+  sticks: Record<string, Live & { url: string }> = {};
 /** Lamps that are out, by the name of their group. */
 const out = new Set<string>();
 
@@ -151,9 +151,22 @@ export function layLights(at: Tile[]) {
   sticks = {};
   for (const { f, x, y } of at) {
     const k = [f, x, y].join();
-    sticks[k] = old[k] || alone([f, x + 0.5, y + 0.5, 3, STICK], blocksOn(f));
+    if (old[k]) sticks[k] = old[k];
+    else {
+      const l = alone([f, x + 0.5, y + 0.5, 3, STICK], blocksOn(f));
+      sticks[k] = { ...l, url: l.picture.toDataURL() };
+    }
   }
 }
+/** The same light as a drawing, for the part of a floor that nobody sees: the dark there lies over the light. */
+export const afterglow = (floor: number) =>
+  Object.values(sticks)
+    .filter((l) => l.lamp![0] === floor)
+    .map((l) => {
+      const [x, y, w, h] = [l.x, l.y, l.picture.width / R, l.picture.height / R].map((n) => n * C);
+      return `<image href="${l.url}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+    })
+    .join('');
 /** Puts out, or lights again, every lamp of a group. */
 export function switchLamps(group: string, on: boolean) {
   if (on === !out.has(group)) return;
