@@ -11,7 +11,7 @@ The first playable version: one complete mission in a two-storey house, from bri
 - **Doors.** Look under, listen, open quietly, kick, blow or wedge them. Some are locked or trapped.
 - **Line of sight.** You see only what your team can see, and suspects can set ambushes and lures.
 - **Restraint.** Rules of engagement for each group, suspects who can surrender or fake it, and a score that rewards arrests over shots.
-- **A different house each time.** 5 or 6 suspects and 4 hostages in new places, with three ways in.
+- **No two missions alike.** 5 or 6 suspects and 4 hostages start in new places each time, and there are three ways in.
 - **Saves, replay of the last turn, and keys you can change.**
 
 ### Not in it yet
