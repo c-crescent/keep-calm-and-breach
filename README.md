@@ -6,7 +6,7 @@ Version 0.5 ([what's in it](CHANGELOG.md)). Nine missions so far: a family held 
 
 ## Play
 
-Play the latest version at https://c-crescent.github.io/keep-calm-and-breach/. Press `?` in the game for the keys, which you can change.
+Play the latest version at https://c-crescent.github.io/keep-calm-and-breach/. Press `?` in the game for the keys, which you can change, and `Esc` for the settings: sound, motion and flashing.
 
 On a phone, hold a finger on a door, a person or a spot to fan out the orders, slide to one and let go. Tap the floor to walk there, and use two fingers to move and zoom the map.
 
@@ -119,7 +119,7 @@ Each map describes its own light in its story, under `light`. It is only for sho
 
 Positions are in tiles, and the middle of tile (6, 5) is 6.5, 5.5. The floor is multiplied by the ambient colour and lamps add to it, so keep the ambient dark enough for lamps to show. Walls and shut doors stop light, and glass lets it through. `switchLamps(group, on)` in `light.ts` puts a group out or lights it again.
 
-The flash, dust and shake of big moments are in `impact.ts`. Players can turn flashing and shaking off, in the briefing and under `?`. Anything new that flashes or shakes must ask `effects.on` first, and must never flash more than three times a second.
+The flash, dust and shake of big moments are in `impact.ts`. Players can turn flashing and shaking off, in the briefing and in the settings. Anything new that flashes or shakes must ask `effects.on` first, and must never flash more than three times a second. Anything new that moves by itself must ask `motion.less`, also in the settings. Animations in CSS stop by themselves.
 
 ## Tests
 

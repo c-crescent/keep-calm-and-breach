@@ -56,6 +56,8 @@ export interface Playing {
 export type Bubble = Omit<GameEvent, 'at'> & { at: number; cap?: string | null; lift: number };
 export type Aim = Extract<Step, { k: 'flash' } | { k: 'gas' }>;
 
+/** The pages of the settings menu. */
+export type Panel = 'settings' | 'log' | 'keys';
 interface Ui {
   view: TeamView;
   /** The world as the team believes it to be, for the rules' planning functions. */
@@ -85,7 +87,7 @@ interface Ui {
   hot: number[];
   /** How each objective and modifier stood when the last turn began. Nothing before the first. */
   before: Record<string, string> | null;
-  panel: 'log' | 'keys' | null;
+  panel: Panel | null;
   seenRooms: string[];
   asking: KeyName | null;
   /** What the mission just won has changed: nothing for one that was loaded. */

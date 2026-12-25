@@ -2,7 +2,7 @@ import * as Sound from './sound.ts';
 import * as Art from './art.ts';
 import { E } from './rules.ts';
 import { COMMANDS, WEAPON, callsign, type ItemId, type Officer, type Pair, type Step } from '@kcb/rules';
-import { $, effectsSwitch, esc, hand, phone } from './dom.ts';
+import { $, effects, esc, hand, motion, phone } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
@@ -11,7 +11,7 @@ import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
 import { profile } from './squad.ts';
 import { drawStatus } from './status.ts';
-import { floors, SCOPES, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
+import { floors, SCOPES, locked, me, men, plan, scopesUp, ui, type Group, type Panel } from './state.ts';
 
 // ---- Panels
 export const ACT: Record<string, string> = {
@@ -308,7 +308,7 @@ export function panels() {
     same(Tg('stop', 'Stop on contact', isOn('stop'))) +
     (small ? find : '');
   $('side').innerHTML = small
-    ? `<button data-panel="1">${ui.panel ? 'Close' : 'Menu'}</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
+    ? `<button data-panel="toggle">${ui.panel ? 'Close' : 'Settings'}</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
     : '';
   const i = ui.view.officers.findIndex((o) => o.id === ui.view.player),
     segs: { a: string; s: number; e: number }[] = [];
@@ -338,35 +338,51 @@ export function panels() {
   $('replay').disabled = !!ui.playing || !ui.canReplay;
   $('scrub').max = String(N);
   $('scrub').disabled = !!ui.playing;
-  for (const [id, a] of [
-    ['saveB', 'save'],
-    ['soundB', 'sound'],
-    ['logB', 'log'],
-    ['keysB', 'keys'],
-    ['replay', 'replay'],
-  ] as const)
-    $(id).querySelector('kbd')!.textContent = label(KEYS[a]);
-  $('soundB').firstChild!.textContent = Sound.on ? 'Sound on' : 'Sound off';
+  $('replay').querySelector('kbd')!.textContent = label(KEYS.replay);
   drawStatus();
   drawPanel();
   drawMenu();
   clock();
 }
 export const feed = () => (ui.playing ? ui.playing.said : lines()).slice(0, 4).map(li).join('');
+// ---- The settings menu, and the pages it leads to
+const top = (title: string, back = true) =>
+  `<div class="top">${back ? '<button data-panel="settings">Back</button>' : ''}<h2>${title}</h2><button data-panel="close">Close</button></div>`;
+const toggle = (name: string, text: string, on: boolean, key = '') =>
+  `<button class="tg ${on ? 'yes' : ''}" data-set="${name}" aria-pressed="${on}">${text}${key}</button>`;
+const slider = (kind: Sound.Kind, text: string) => {
+  const v = Math.round(Sound.levels[kind] * 100);
+  return `<label class="vol"><span>${text}</span><input type="range" data-volume="${kind}" min="0" max="100" value="${v}"><output>${v}</output></label>`;
+};
+/** Only a mission can be left or saved, and only a mission has a log and keys. */
+const missionTiles = () =>
+  `<div class="tiles"><button data-leave="1">Leave</button><button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button><button data-panel="log">Radio log${k('log')}</button><button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
+const PAGES: Record<Panel, () => string> = {
+  settings: () => {
+    const playing = !$('game').hidden;
+    return `${top('Settings', false)}${playing ? missionTiles() : ''}<h2>Sound</h2>${toggle('sound', 'All sound', Sound.levels.on, playing ? k('sound') : '')}${slider('effects', 'Effects')}${slider('background', 'Background')}${slider('music', 'Music')}<p class="note">Background is the weather and the hum of the room.</p><h2>Motion and light</h2>${toggle('motion', 'Reduced motion', motion.less)}${toggle('effects', 'Flashing lights and shaking', effects.on)}`;
+  },
+  log: () => `${top('Radio log')}<ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`,
+  keys: () =>
+    phone.matches
+      ? `${top('Touch')}<ul><li><b>Hold</b> a finger on a door, a person, an officer or the floor to fan out the orders. Slide to one and let go.</li><li><b>Tap</b> the floor to walk there. Tap a door or a person for its orders.</li><li><b>Two fingers</b> move and zoom the map. One finger drags it.</li><li><b>Tap a group</b> on the left to give it orders.</li></ul>`
+      : `${top('Keys')}<p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go, Enter finishes a mission when only optional objectives are left, and Esc closes what is open or opens the settings. Right-click a spot for every order there. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button>`,
+};
 export function drawPanel() {
-  const el = $('panel');
+  const el = $('panel'),
+    at = document.activeElement;
+  $('settingsB').setAttribute('aria-expanded', String(!!ui.panel));
   el.hidden = !ui.panel;
   if (!ui.panel) return;
-  const top = el.scrollTop,
-    volumes = `<h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
-  if (phone.matches && ui.panel === 'keys')
-    el.innerHTML = `<div class="tiles"><button data-leave="1">Leave</button><button data-do="save" ${locked() ? 'disabled' : ''}>Save</button><button data-do="log">Radio log</button><button data-do="sound">${Sound.on ? 'Sound on' : 'Sound off'}</button>${document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div><h2>Touch</h2><ul><li><b>Hold</b> a finger on a door, a person, an officer or the floor to fan out the orders. Slide to one and let go.</li><li><b>Tap</b> the floor to walk there. Tap a door or a person for its orders.</li><li><b>Two fingers</b> move and zoom the map. One finger drags it.</li><li><b>Tap a group</b> on the left to give it orders.</li></ul>${volumes}`;
-  else
-    el.innerHTML =
-      ui.panel === 'log'
-        ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-        : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go, Enter finishes a mission when only optional objectives are left, and Esc closes. Right-click a spot for every order there. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button>${volumes}`;
-  el.scrollTop = top;
+  const inside = el.contains(at) && at !== el;
+  // A slider in the player's hand stays there
+  if (inside && at!.matches('input:active') && el.dataset.page === ui.panel) return;
+  const mark = inside && [...at!.attributes].find((a) => a.name.startsWith('data-')),
+    scroll = el.dataset.page === ui.panel ? el.scrollTop : 0;
+  el.dataset.page = ui.panel;
+  el.innerHTML = PAGES[ui.panel]();
+  el.scrollTop = scroll;
+  if (mark) el.querySelector<HTMLElement>(`[${mark.name}="${mark.value}"]`)?.focus({ preventScroll: true });
 }
 export const say = (t: string) => {
   $('msg').textContent = t;

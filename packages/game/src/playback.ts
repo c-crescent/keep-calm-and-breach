@@ -5,7 +5,7 @@ import { openFrame, type Frame, type GameEvent, type TurnReport } from '@kcb/rul
 import { timing } from './light.ts';
 import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
-import { $, calmMotion, esc } from './dom.ts';
+import { $, motion, esc } from './dom.ts';
 import { CAP, draw, people, reveal } from './map.ts';
 import { impact, settle } from './impact.ts';
 import { desk } from './missions.ts';
@@ -29,7 +29,7 @@ export function play(fr: Frame[], turn: number, done: (() => void) | null, opts:
     i: 0,
     turn,
     done,
-    hush: !calmMotion && !opts.quick,
+    hush: !motion.less && !opts.quick,
     last: performance.now(),
     said: old,
     zones: fr[0].officers.map((o) => E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) })),
@@ -80,7 +80,7 @@ export function step(now: number) {
   if (moved) draw();
   const F = P.frames[P.i],
     G = P.frames[Math.min(P.i + 1, P.frames.length - 1)];
-  const t = calmMotion ? 0 : Math.max(0, Math.min(1, (now - P.last) / 100)), // below 0 while a blow makes time stand still
+  const t = motion.less ? 0 : Math.max(0, Math.min(1, (now - P.last) / 100)), // below 0 while a blow makes time stand still
     [a, b] = [F, G].map((q) => q.officers.find((o) => o.id === ui.view.player)!);
   if (!ui.looked && a.f === ui.floor) reveal(a.f === b.f ? { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t } : a);
   people(F, G, t);
@@ -245,7 +245,7 @@ export function finish() {
   ui.floor = me().f;
   if (!ui.looked) reveal(me());
   refresh();
-  if (ui.view.over && !P.replay) setTimeout(debrief, calmMotion ? 0 : 900);
+  if (ui.view.over && !P.replay) setTimeout(debrief, motion.less ? 0 : 900);
 }
 export async function go() {
   if (ui.playing) return finish();

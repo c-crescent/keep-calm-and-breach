@@ -3,9 +3,8 @@ import { E, M } from './rules.ts';
 import { C } from './art.ts';
 import { missionSelect } from './select.ts';
 import { ask } from './connection.ts';
-import { $, button, effects, hand, phone, store } from './dom.ts';
+import { $, button, hand, phone, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
-import { paintLight } from './light.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
 import {
   choose,
@@ -35,9 +34,10 @@ import {
   undo,
   whole,
 } from './orders.ts';
-import { drawPanel, panels, say } from './panels.ts';
+import { panels, say } from './panels.ts';
 import { complete, finish, go, replay } from './playback.ts';
 import { refresh } from './refresh.ts';
+import { openPanel } from './settings.ts';
 import { toggleStatus } from './status.ts';
 import { floors, SCOPES, locked, plan, scopesUp, things, ui, type Group, type Scope, type Toggle } from './state.ts';
 
@@ -192,16 +192,9 @@ export const DO: Record<KeyName, () => void> = {
     Sound.toggle();
     panels();
   },
-  log: () => {
-    ui.panel = ui.panel === 'log' ? null : 'log';
-    drawPanel();
-  },
+  log: () => openPanel(ui.panel === 'log' ? null : 'log'),
   status: toggleStatus,
-  keys: () => {
-    ui.panel = ui.panel === 'keys' ? null : 'keys';
-    ui.asking = null;
-    drawPanel();
-  },
+  keys: () => openPanel(ui.panel === 'keys' ? null : 'keys'),
 };
 /** What works while a turn plays too. */
 const ANYTIME: string[] = ['floor', 'sound', 'log', 'keys', 'replay', 'status'];
@@ -211,11 +204,6 @@ document.addEventListener('click', (ev) => {
   Sound.start();
   const d = b.dataset;
   if (ev.detail) b.blur();
-  if (d.effects) {
-    effects.set(!effects.on);
-    paintLight(performance.now(), true);
-    return drawPanel();
-  }
   if (d.complete) return void complete();
   if (d.leave) return leave();
   if (d.cancel) {
@@ -227,11 +215,6 @@ document.addEventListener('click', (ev) => {
       ? document.exitFullscreen()
       : document.documentElement.requestFullscreen().catch(() => {});
     return;
-  }
-  if (d.panel) {
-    ui.panel = ui.panel ? null : 'keys';
-    ui.asking = null;
-    return panels();
   }
   if (d.scope) return setScope(d.scope as Scope);
   if (d.item) return choose(d.item === 'x' ? 'x' : +d.item);
@@ -250,7 +233,7 @@ document.addEventListener('click', (ev) => {
       panels();
     } else {
       ui.asking = d.key as KeyName;
-      drawPanel();
+      panels();
     }
     return;
   }
@@ -267,20 +250,12 @@ document.addEventListener('click', (ev) => {
 phone.addEventListener('change', () => {
   if (!$('game').hidden) refresh();
 });
-for (const [id, a] of [
-  ['saveB', 'save'],
-  ['soundB', 'sound'],
-  ['logB', 'log'],
-  ['keysB', 'keys'],
-  ['replay', 'replay'],
-] as const)
-  $(id).addEventListener('click', () => DO[a]());
+$('replay').addEventListener('click', () => replay());
 $('go').addEventListener('click', go);
 function leave() {
   if (ui.playing) finish();
   missionSelect();
 }
-$('menuB').addEventListener('click', leave);
 $('scrub').addEventListener('input', () => {
   ui.scrub = +$('scrub').value;
   ui.menu = null;
@@ -288,18 +263,6 @@ $('scrub').addEventListener('input', () => {
   draw();
 });
 $('scrub').addEventListener('pointerup', () => $('scrub').blur());
-document.addEventListener('input', (ev) => {
-  const el = ev.target as HTMLInputElement;
-  if (el.id === 'musicVol') {
-    Sound.start();
-    Sound.musicVolume(+el.value / 100);
-  }
-  if (el.id === 'vol') {
-    Sound.start();
-    Sound.volume(+el.value / 100);
-    $('soundB').firstChild!.textContent = Sound.on ? 'Sound on' : 'Sound off';
-  }
-});
 const ARROWS: Record<string, [x: number, y: number]> = {
   arrowup: [0, -1],
   arrowdown: [0, 1],
@@ -338,10 +301,8 @@ document.addEventListener('keydown', (ev) => {
     return;
   }
   if (q === 'escape') {
-    if (ui.panel) {
-      ui.panel = null;
-      return drawPanel();
-    }
+    if (ui.panel) return openPanel(null);
+    if (!ui.tool && !ui.menu) return openPanel('settings');
     ui.tool = ui.menu = null;
     return refresh();
   }

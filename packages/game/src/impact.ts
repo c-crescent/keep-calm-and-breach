@@ -2,7 +2,7 @@
    last and then gone. Only events that the team noticed get here, so nothing gives away what is out of sight. */
 import type { GameEvent } from '@kcb/rules';
 import { C } from './art.ts';
-import { $, calmMotion, effects } from './dom.ts';
+import { $, motion, effects } from './dom.ts';
 import { around, burst, darken, shape } from './light.ts';
 import { view } from './map.ts';
 import { M } from './rules.ts';
@@ -114,7 +114,7 @@ const spotlight = (f: number, x: number, y: number, life: number, dark: number) 
   });
 };
 function jolt(size: number, life: number) {
-  if (!effects.on || calmMotion) return;
+  if (!effects.on || motion.less) return;
   const now = performance.now(),
     left = shake.size * Math.max(0, 1 - (now - shake.born) / shake.life);
   if (size >= left) shake = { size, life, born: now };
@@ -122,7 +122,7 @@ function jolt(size: number, life: number) {
 /** Pushes someone away from a spot for a moment. */
 function push(id: string | undefined, from: { x: number; y: number }, at: { x: number; y: number }, far: number) {
   const d = Math.hypot(at.x - from.x, at.y - from.y);
-  if (id && d && !calmMotion)
+  if (id && d && !motion.less)
     pushed[id] = { x: ((at.x - from.x) / d) * far, y: ((at.y - from.y) / d) * far, born: performance.now() };
 }
 export function pushOf(id: string): Point {
@@ -291,7 +291,7 @@ export function impact(e: GameEvent): number {
     requestAnimationFrame(frame);
   }
   const now = performance.now();
-  if (!stop || !here || !effects.on || calmMotion || now - held < 500) return 0;
+  if (!stop || !here || !effects.on || motion.less || now - held < 500) return 0;
   held = now;
   return stop;
 }
