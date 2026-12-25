@@ -5,7 +5,7 @@ export type GameMap = ReturnType<typeof createMap>;
 type OpenTest = (door: DoorInfo) => boolean;
 
 export function createMap(data: MapData) {
-  const { id, W, H, SHELL, ROOMS, STAIRS, SPAWNS, WINDOWS = [], WATCHERS = [], WOUNDED, VOID = [], CARRY = 1 } = data;
+  const { id, W, H, SHELL, ROOMS, STAIRS, SPAWNS, WINDOWS = [], WATCHERS = [], WOUNDED, VOID = [], CARRY = 1, BASEMENT = false } = data;
   const MUSIC: Tile | null = data.MUSIC ? { f: data.MUSIC[0], x: data.MUSIC[1], y: data.MUSIC[2] } : null;
   const DOORS: DoorInfo[] = data.DOORS.map(([f, x, y, name, kind], id) => ({ id, f, x, y, name, kind }));
   const FURNITURE: Furniture[] = data.FURNITURE.map(([f, kind, x, y, w, h]) => ({
@@ -239,6 +239,7 @@ export function createMap(data: MapData) {
     MUSIC,
     CARRY,
     VOID,
+    BASEMENT,
     hole,
     watched,
     grid,

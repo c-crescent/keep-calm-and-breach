@@ -13,7 +13,7 @@ export interface Pose extends Tile {
 }
 
 // ---- Maps
-export type DoorKind = 'door' | 'arch' | 'outside';
+export type DoorKind = 'door' | 'arch' | 'outside' | 'steel';
 export interface DoorInfo extends Tile {
   id: number;
   name: string;
@@ -64,6 +64,8 @@ export interface MapData {
   /** The building's outline on each floor, outside walls included, as one or more rectangles: floor, x, y, w, h.
       Floors may differ. Where a floor lies over a lower one's roof, the roof is drawn. */
   SHELL: [floor: number, x: number, y: number, w: number, h: number][];
+  /** Floor 1 lies under the street instead of over it. */
+  BASEMENT?: boolean;
   ROOMS: RoomRect[];
   /** Openings in the upper floor: x, y, w, h. People upstairs see across them, and those at the edge see down through them. */
   VOID?: [x: number, y: number, w: number, h: number][];

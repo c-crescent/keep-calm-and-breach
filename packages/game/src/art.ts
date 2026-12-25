@@ -313,6 +313,32 @@ const FURN: Record<string, (o: Box) => string> = {
       )
     );
   },
+  // Cash machines, side by side
+  machine: (o) => {
+    const [x, y, w, h] = box(o, 2);
+    return (
+      slab(o, '#2c3f58', 3, 2) +
+      rect(x + 5, y + 6, w - 10, 11, '#8fd0ff', 1) +
+      rect(x + 7, y + 20, w - 14, 7, '#9aa7b5', 1) +
+      rect(x + 9, y + h - 7, w - 18, 3, '#0d131b', 1)
+    );
+  },
+  // Doors, drawers and a mattress, piled to the ceiling
+  barricade: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      plank = (cx: number, cy: number, l: number, t: number, a: number, c: string) =>
+        `<g transform="translate(${x + cx * w},${y + cy * h}) rotate(${a})">${rect(-l / 2, -t / 2, l, t, c, 2, 'stroke="#14171b" stroke-width="2"')}</g>`;
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 2) +
+      rect(x, y, w, h, '#23201d', 2) +
+      plank(0.3, 0.3, 40, 30, 12, '#7c6a53') +
+      plank(0.72, 0.28, 34, 34, -18, '#6b5a48') +
+      plank(0.32, 0.74, 46, 26, -10, '#9aa3b1') +
+      plank(0.74, 0.72, 34, 28, 24, '#8a7052') +
+      plank(0.5, 0.5, 86, 12, 38, '#b59468') +
+      plank(0.5, 0.52, 80, 11, -34, '#a08058')
+    );
+  },
   freezer: (o) => {
     const [x, y, w, h] = box(o);
     return (
@@ -687,7 +713,7 @@ export function floor(f: number) {
         Y = y * C;
       if (c === ' ') {
         // The roof of a wider floor below
-        if (f && M.inside(0, x, y)) {
+        if (f && !M.BASEMENT && M.inside(0, x, y)) {
           roof += `M${X} ${Y}h${C}v${C}h-${C}z`;
           if (!M.inside(0, x, y + 1)) eaves += `M${X} ${Y + C - 5}h${C}v5h-${C}z`;
         }
