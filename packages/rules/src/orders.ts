@@ -161,7 +161,8 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
     officers[o.id] = {
       mode: g.mode === 'aggressive' || g.mode === 'justified' ? g.mode : o.mode,
       ...(typeof g.quiet === 'boolean' ? { quiet: g.quiet } : {}),
-      ...(own ? { stop: !!g.stop, plan: 'plan' in g ? plan(o, g.plan) : o.plan } : {}),
+      ...(own || typeof g.stop === 'boolean' ? { stop: !!g.stop } : {}),
+      ...(own ? { plan: 'plan' in g ? plan(o, g.plan) : o.plan } : {}),
     };
   }
   return { cmd: { ...(blue ? { blue } : {}), ...(green ? { green } : {}) }, officers };

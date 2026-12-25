@@ -245,7 +245,7 @@ export function createCommands(w: World) {
         continue;
       }
       const code: Step = { k: 'hold', code: g },
-        mark: Step[] = c.mark ? [{ k: 'hold', code: 'M', base: S.marks }] : [];
+        mark: Step[] = c.mark ? [{ k: 'hold', code: 'M', base: S.marks, d }] : [];
       if (c.k === 'draw') {
         men.forEach((o) => set(o, [go(o), code, ...(o === w ? [{ k: 'knock', d } as const] : []), face]));
         continue;

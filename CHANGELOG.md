@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-The game plays and looks the same as 0.1, on new foundations. Saves from 0.1 still open.
+Work towards 0.2. Saves from 0.1 still open.
+
+- **Your door, your mark.** Pairs waiting for your mark at a door go in as soon as you open it. Pairs at other doors keep waiting.
+- **Stop on contact for Blue and Green.** Each pair has the switch, off at first. When one of the two meets a new armed suspect, both stop until the next turn.
+- **Teammates are called B1, B2, G1 and G2.** A star marks you, also after you take over from a fallen officer.
+- **Aggressive mode is more dangerous to hostages.** An officer's missed shot now hits a hostage near the line of fire far more often.
+
+New foundations:
 
 - The rules and the screen are now separate packages, written in TypeScript. The screen sends orders and gets back only what the team can see.
 - Orders are checked before they are carried out.

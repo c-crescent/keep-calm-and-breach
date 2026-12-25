@@ -227,7 +227,8 @@ export type StepOf =
   | ({ k: 'secure' } & Handling)
   | { k: 'cover'; id: string; quiet?: boolean }
   | { k: DoorWork; d: number }
-  | { k: 'hold'; code: string; base?: number }
+  /** code M waits for the player's mark. d = the door it is for, go = that door was opened, which counts as the mark. */
+  | { k: 'hold'; code: string; base?: number; d?: number; go?: number }
   | { k: 'until'; n: number; d?: number; bang?: string; gone?: number }
   | { k: 'guard'; post?: number }
   | { k: 'sweep'; g: string; quiet?: boolean; to?: number; off?: number; alone?: number; jam?: number };
@@ -330,6 +331,8 @@ export interface State {
   marks: number;
   bangs: Record<string, number>;
   sweeps: Record<string, Sweep>;
+  /** When each pair last saw each armed suspect, for Stop on contact: 'blue:s1' and the turn. */
+  spotted?: Record<string, number>;
   quiet: number;
   knocks: number;
   cmdN: number;

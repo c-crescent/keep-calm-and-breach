@@ -1,7 +1,8 @@
 import * as Sound from './sound.ts';
 import { M } from './rules.ts';
+import * as Art from './art.ts';
 import { D } from './story.ts';
-import { ARMOUR, DEFAULT_KITS, KITS, type KitId, type Setup, type Slot } from '@kcb/rules';
+import { ARMOUR, callsign, DEFAULT_KITS, KITS, type KitId, type Setup, type Slot } from '@kcb/rules';
 import { ask } from './connection.ts';
 import { $, TITLE, button, esc, store } from './dom.ts';
 import { load, start } from './missions.ts';
@@ -40,7 +41,7 @@ export async function briefing() {
     <section><h2 style="margin-bottom:8px">Equipment</h2>${setup.kits
       .map(
         (q, i) =>
-          `<div class="kit ${['', 'blue', 'blue', 'green', 'green'][i]}"><i class="num" style="font-style:normal">${i + 1}</i><b>${['You', 'Blue', 'Blue', 'Green', 'Green'][i]}</b><div class="pick">${Object.entries(
+          `<div class="kit ${['', 'blue', 'blue', 'green', 'green'][i]}"><i class="num" style="font-style:normal">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${['You', 'Blue', 'Blue', 'Green', 'Green'][i]}</b><div class="pick">${Object.entries(
             KITS,
           )
             .map(
