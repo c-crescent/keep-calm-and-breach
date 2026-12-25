@@ -125,6 +125,8 @@ export function myEnd() {
   let p: Tile = o.mv ? o.mv : o;
   for (const s of plan()) {
     if (s.k === 'move') p = s.to;
+    const g = (s.k === 'bag' || s.k === 'defuse') && ui.view.goals.find((q) => q.id === s.id);
+    if (g && g.at) p = E.beside(ui.world, p, g.at) || p;
     if ((s.k === 'arrest' || s.k === 'check' || s.k === 'secure') && ui.view.known[s.id]) p = ui.view.known[s.id];
   }
   return { f: p.f, x: p.x, y: p.y };

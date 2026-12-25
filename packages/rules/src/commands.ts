@@ -1,4 +1,4 @@
-import { believed } from './people.ts';
+import { believed, hasKit } from './people.ts';
 import { hyp } from './tables.ts';
 import type {
   Command,
@@ -41,9 +41,13 @@ export const COMMANDS: Record<CommandKind, string> = {
   release: 'Release the steel doors',
   pepper: 'Pepper spray and arrest',
   taser: 'Taser and arrest',
+  aid: 'First aid',
+  mic: 'Listen through the wall',
   arrest: 'Challenge and arrest',
   check: 'Check the body',
   secure: 'Secure',
+  bag: 'Bag the evidence',
+  defuse: 'Make the bomb safe',
   stick: 'Drop a light stick',
   follow: 'Follow',
   hold: 'Hold here',
@@ -52,7 +56,7 @@ export const COMMANDS: Record<CommandKind, string> = {
 export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'blow', 'clear', 'bangin'];
 export type Commands = ReturnType<typeof createCommands>;
 export function createCommands(w: World) {
-  const { CHOKE, DOORS, I, M, SIDES, TILES, ZT, at, dist, far, field, lineIf, near, same, sideOf, zone } = w;
+  const { CHOKE, DOORS, I, M, SIDES, TILES, ZT, at, clearLine, dist, far, field, lineIf, near, same, sideOf, zone } = w;
 
   const doing = (c: Command, room: string | null): string =>
     (
@@ -73,11 +77,15 @@ export function createCommands(w: World) {
         gas: 'Throwing tear gas',
         pepper: 'Closing in with pepper spray',
         taser: 'Closing in with the taser',
+        aid: 'Giving first aid',
+        mic: 'Listening through the wall',
         cut: 'Cutting the music',
         release: 'Releasing the steel doors',
         arrest: 'Making an arrest',
         check: 'Checking a suspect',
         secure: 'Securing a hostage',
+        bag: 'Bagging the evidence',
+        defuse: 'Making the bomb safe',
       }) as Partial<Record<CommandKind, string>>
     )[c.k] || (room ? 'Clearing the ' + room[0].toLowerCase() + room.slice(1) : COMMANDS[c.k]);
   // Why a group cannot do something, or null
@@ -86,15 +94,18 @@ export function createCommands(w: World) {
     const D: DoorState | undefined = S.doors[d!];
     if (['bang', 'bangin', 'flash'].includes(k) && !men.some((o) => o.flash)) return 'No flashbangs left';
     if (k === 'blow' && !men.some((o) => o.charge) && !(D && D.charge)) return 'No breaching charge';
+    if (k === 'defuse' && !men.some(hasKit)) return 'No bomb disposal kit';
     if (k === 'cut' && S.music !== 'on') return 'The music is off';
     if (k === 'release' && S.steel !== 'locked') return 'Already released';
     const steel = D && !D.open && refusal(D, k);
     if (steel) return steel;
-    if (k === 'listen' && S.music === 'on') return 'The music is too loud';
+    if ((k === 'listen' || k === 'mic') && S.music === 'on') return 'The music is too loud';
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
     if ((k === 'gas' || k === 'gasin') && !men.some((o) => o.gas)) return 'No tear gas left';
     if (k === 'ram' && !men.some((o) => o.ram)) return 'No ram';
     if (k === 'pepper' && !men.some((o) => o.pepper)) return 'No pepper spray left';
+    if (k === 'aid' && !men.some((o) => o.firstaid)) return 'No first aid kit left';
+    if (k === 'mic' && !men.some((o) => o.wallmic)) return 'No wall microphone';
     if (k === 'taser' && !men.some((o) => o.taser)) return 'No taser cartridges left';
     if (k === 'sensor' && D && (D.sensor || D.arch || D.seen))
       return D.sensor ? 'Already has a sensor' : 'It only works on a shut door';
@@ -115,10 +126,25 @@ export function createCommands(w: World) {
           : k === 'camera'
             ? 'No gap under steel'
             : null;
+  /** Whether there is a wall right beside this spot to put a microphone on. */
+  const byWall = (p: Tile) =>
+    [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+    ].some(([x, y]) => M.cell(p.f, p.x + x, p.y + y) === '#');
   /** Where to stand to work the decks or the panel that releases the doors, nearest first. */
   const decks = (S: State, from: Tile, what: Tile | null = M.MUSIC || M.RELEASE) => {
     const F = field(S, from, 'o');
     return TILES.filter((t) => what && near(t, what)).sort((a, b) => F.D[I(a)] - F.D[I(b)]);
+  };
+  /** The nearest place to work on something from, which may stand on furniture. */
+  const beside = (S: State, from: Tile, what: Tile, free: (t: Tile) => boolean = () => true): Tile | undefined => {
+    const F = field(S, from, 'o');
+    return TILES.filter((t) => near(t, what) && clearLine(S, t, what) && F.D[I(t)] < 1e9 && free(t)).sort(
+      (a, b) => F.D[I(a)] - F.D[I(b)],
+    )[0];
   };
   // Where a door's group stands: beside it, not in front of it. lat = offset along the wall, dep = distance from it.
   function frame(d: number, i: number) {
@@ -272,11 +298,40 @@ export function createCommands(w: World) {
           else if (p === l.find((p) => p !== o)) set(p, [{ k: 'cover', id, quiet: q }, { k: 'guard' }]);
         continue;
       }
+      if (c.k === 'aid') {
+        const id = c.id!,
+          patient = S.officers.find((o) => o.id === id)!,
+          o = by(patient).find((o) => o.firstaid)!;
+        for (const p of men) set(p, [...(p === o ? [{ k: 'aid', id, quiet: q } as const] : []), { k: 'guard' }]);
+        continue;
+      }
+      if (c.k === 'mic') {
+        const F = field(S, to, 'o'),
+          spots = TILES.filter((t) => F.D[I(t)] < 22 && zone(t) === zone(to) && (same(t, to) || CHOKE[I(t)] < 2)).sort(
+            (a, b) => F.D[I(a)] - F.D[I(b)],
+          ),
+          o = by(to).find((o) => o.wallmic)!;
+        for (const p of [o, ...men.filter((p) => p !== o)])
+          set(p, [
+            { k: 'move', to: take(p === o ? spots.filter(byWall) : spots) || to, quiet: q, must: p === o ? 1 : 0 },
+            ...(p === o ? [{ k: 'mic' } as const] : []),
+            { k: 'guard' },
+          ]);
+        continue;
+      }
       if (c.k === 'arrest' || c.k === 'check' || c.k === 'secure') {
         const id = c.id!,
           l = by(S.known[id] || me);
         set(l[0], [{ k: c.k, id, quiet: q }, { k: 'guard' }]);
         if (l[1]) set(l[1], [...(c.k === 'arrest' ? [{ k: 'cover', id, quiet: q } as const] : []), { k: 'guard' }]);
+        continue;
+      }
+      if (c.k === 'bag' || c.k === 'defuse') {
+        const k = c.k,
+          id = c.id!,
+          at = S.goals?.find((g) => g.id === id)?.at || me,
+          l = men.filter((o) => k === 'bag' || hasKit(o)).sort((a, b) => dist(a, at) - dist(b, at) || a.n - b.n);
+        for (const o of men) set(o, [...(o === l[0] ? [{ k, id, quiet: q } as const] : []), { k: 'guard' }]);
         continue;
       }
       if (c.k === 'sweep') {
@@ -491,5 +546,5 @@ export function createCommands(w: World) {
     if (holder && ear && !l) holder.plan = [{ k: 'listen', d }];
     return true;
   }
-  return { doing, cannot, refusal, decks, frame, posts, beats, compile, scout };
+  return { doing, cannot, refusal, byWall, decks, beside, frame, posts, beats, compile, scout };
 }

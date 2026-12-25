@@ -7,7 +7,18 @@ import { $, button, effects, hand, phone, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
 import { paintLight } from './light.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
-import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, PICKS, target } from './menu.ts';
+import {
+  choose,
+  doorMenu,
+  menuFor,
+  nextDoor,
+  officerMenu,
+  openMenu,
+  personAt,
+  PICKS,
+  target,
+  thingMenu,
+} from './menu.ts';
 import { desk } from './missions.ts';
 import {
   add,
@@ -25,10 +36,10 @@ import {
   whole,
 } from './orders.ts';
 import { drawPanel, panels, say } from './panels.ts';
-import { finish, go, replay } from './playback.ts';
+import { complete, finish, go, replay } from './playback.ts';
 import { refresh } from './refresh.ts';
 import { toggleStatus } from './status.ts';
-import { floors, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, type Toggle } from './state.ts';
+import { floors, SCOPES, locked, plan, scopesUp, things, ui, type Group, type Scope, type Toggle } from './state.ts';
 
 // ---- Dragging a map that is bigger than the screen. A press that moves is a drag, and never also a click.
 let held: { id: number; x: number; y: number } | null = null,
@@ -85,6 +96,8 @@ export function pickAt(cx: number, cy: number, held = false) {
   if (d) return doorMenu(d.id);
   const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));
   if (p) return openMenu(menuFor(p));
+  const found = things().find((g) => E.same(g.at!, to));
+  if (found) return openMenu(thingMenu(found));
   const decks = M.MUSIC && E.near(M.MUSIC, to) && M.solid(ui.floor, x, y);
   if (decks) return openMenu({ kind: 'music', to: M.MUSIC! });
   if (M.RELEASE && E.near(M.RELEASE, to) && M.solid(ui.floor, x, y))
@@ -201,6 +214,7 @@ document.addEventListener('click', (ev) => {
     paintLight(performance.now(), true);
     return drawPanel();
   }
+  if (d.complete) return void complete();
   if (d.leave) return leave();
   if (d.cancel) {
     ui.tool = null;
@@ -310,6 +324,11 @@ document.addEventListener('keydown', (ev) => {
     return panels();
   }
   if (at.tagName === 'INPUT' && q.startsWith('arrow')) return;
+  if (q === 'enter' && ui.view.clear && at.tagName !== 'BUTTON' && !locked()) {
+    ev.preventDefault();
+    if (!ev.repeat) complete();
+    return;
+  }
   if (q === ' ') {
     if (at.tagName === 'BUTTON' && at.id !== 'go') return;
     ev.preventDefault();

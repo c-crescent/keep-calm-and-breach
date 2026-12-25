@@ -46,4 +46,6 @@ export const shop: MapData = {
   WINDOWS: [[0, 7, 20], [0, 8, 20], [0, 10, 20], [0, 11, 20], [0, 13, 20], [0, 14, 20], [0, 16, 20], [0, 17, 20], [1, 11, 20], [1, 12, 20], [1, 16, 20], [1, 17, 20], [1, 20, 20], [1, 21, 20]],
   // Across the street, high enough to see into both floors
   WATCHERS: [{ name: 'Sniper team', kind: 'sniper', x: 15, y: 39, floors: [0, 1], range: 32 }],
+  // prettier-ignore
+  GOALS: [{ kind: 'evidence', name: 'the ledger', at: [[0, 15, 9], [0, 4, 5], [0, 13, 4], [0, 19, 14], [1, 16, 17], [1, 13, 19], [1, 18, 10]] }],
 };

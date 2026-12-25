@@ -63,4 +63,6 @@ export const clinic: MapData = {
   // The nurse. Five minutes
   // prettier-ignore
   WOUNDED: { turns: 60, at: [[0, 10, 5], [0, 4, 5], [0, 7, 13], [0, 23, 22], [0, 31, 7], [0, 19, 19]] },
+  // prettier-ignore
+  GOALS: [{ kind: 'evidence', name: 'the pistol', optional: true, at: [[0, 27, 14], [0, 14, 12], [0, 21, 6], [0, 3, 3], [0, 15, 18], [1, 13, 18], [1, 22, 21], [1, 33, 13]] }],
 };

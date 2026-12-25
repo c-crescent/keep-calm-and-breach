@@ -5,6 +5,7 @@ import {
   type CommandKind,
   type Command,
   type DoorWork,
+  type GoalState,
   type ItemId,
   type Officer,
   type Tile,
@@ -18,7 +19,7 @@ import { add, change, command, doorStep, dropStick, flip, low, myEnd, the } from
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
 import { refresh } from './refresh.ts';
-import { els, everyone, known, locked, me, plan, team, ui, type Menu } from './state.ts';
+import { els, everyone, known, locked, me, men, plan, team, things, ui, type Menu } from './state.ts';
 
 export const otherEnd = (p: Tile): Tile | undefined =>
   M.STAIRS.filter((s) => s.x.includes(p.x) && (p.f ? s.high : s.low).includes(p.y)).map((s) => ({
@@ -47,6 +48,20 @@ export function items(): Item[] {
     mine = (k: DoorWork, label: string, d: number) => can(k, label, () => doorStep(k, d), d);
   if (kind === 'officer') {
     const agg = T.every((o) => ui.orders.officers[o.id].mode === 'aggressive'),
+      // Whoever has a first aid kit can see to this officer, from any group
+      patient = ui.view.officers.find((o) => o.id === menu.id && o.hp > 0 && o.hp < o.max),
+      medics: Item[] = patient
+        ? (['you', 'blue', 'green'] as const)
+            .filter((q) => (q === 'you' ? [me()] : men(q)).some((o) => o.firstaid))
+            .map((q) => [
+              q === 'you' ? 'First aid by you' : `First aid by ${cap(q)}`,
+              () => {
+                ui.scope = q;
+                if (q === 'you') add({ k: 'aid', id: patient.id });
+                else command({ k: 'aid', id: patient.id });
+              },
+            ])
+        : [],
       m: Item = [agg ? 'Switch to justified' : 'Switch to aggressive', () => flip(ui.scope)];
     return you
       ? [
@@ -73,8 +88,9 @@ export function items(): Item[] {
                 }),
               ]
             : []),
+          ...medics,
         ]
-      : [c('follow'), c('hold'), ['Drop a light stick', dropStick], m];
+      : [c('follow'), c('hold'), ['Drop a light stick', dropStick], m, ...medics];
   }
   if (kind === 'suspect') {
     const { id } = menu,
@@ -111,6 +127,13 @@ export function items(): Item[] {
         ]
       : [c('secure', { id }, help), c('look', { to })];
   }
+  if (kind === 'bomb' || kind === 'evidence') {
+    const { id } = menu,
+      k = kind === 'bomb' ? 'defuse' : 'bag';
+    return you
+      ? [can(k, COMMANDS[k], () => add({ k, id, quiet: low() })), ['Look at', () => add({ k: 'face', to })]]
+      : [c(k, { id }), c('look', { to })];
+  }
   if (kind === 'music' || kind === 'release') {
     const k = kind === 'music' ? 'cut' : 'release';
     return you
@@ -137,6 +160,16 @@ export function items(): Item[] {
             ['Look at', () => add({ k: 'face', to })],
             can('flash', 'Flashbang here', () => add({ k: 'flash', to })),
             ...(has('gas') ? [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))] : []),
+            ...(has('wallmic') && E.byWall(to)
+              ? [
+                  can('mic', COMMANDS.mic, () =>
+                    change(() => {
+                      if (!E.same(myEnd(), to)) plan().push({ k: 'move', to, quiet: low() });
+                      plan().push({ k: 'mic' });
+                    }),
+                  ),
+                ]
+              : []),
           ]
         : [c('move', { to })];
     if (!you) {
@@ -150,6 +183,7 @@ export function items(): Item[] {
           ),
         );
       l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
+      if (has('wallmic') && E.byWall(to)) l.push(c('mic', { to }));
       l.push(c('stick', { to }, 'Light stick here'));
     }
     return l;
@@ -214,6 +248,8 @@ export function items(): Item[] {
         ] as const
       ).map((k) => c(k, x));
 }
+const thingName = (m: Menu) => ui.view.goals?.find((g) => 'id' in m && g.id === m.id)?.name;
+export const thingMenu = (g: GoalState): Menu => ({ kind: g.kind as 'bomb' | 'evidence', id: g.id, to: g.at! });
 export function openMenu(m: Menu) {
   if (locked()) return;
   ui.menu = m;
@@ -247,12 +283,14 @@ export function drawMenu() {
     door: menu.kind === 'door' && E.DOORS[menu.d].name,
     tile: E.zone(menu.to),
     music: 'The decks',
-    release: 'Security desk',
-    suspect: 'Suspect',
-    hostage: 'Hostage',
+    release: 'Door controls',
+    suspect: known('id' in menu ? menu.id : '')?.name || 'Suspect',
+    hostage: known('id' in menu ? menu.id : '')?.name || 'Hostage',
+    bomb: thingName(menu),
+    evidence: thingName(menu),
     officer: ui.scope === 'you' ? 'You' : cap(ui.scope),
   }[menu.kind];
-  el.innerHTML = `<div class="cap">${esc(cap(ui.scope))}: ${esc(name || 'Doorway')}</div><div class="l">${all.slice(0, half).map(b).join('').replaceAll('SIDE', 'margin-right')}</div><div class="r">${all.slice(half).map(b).join('').replaceAll('SIDE', 'margin-left')}</div>`;
+  el.innerHTML = `<div class="cap">${esc(cap(ui.scope))}: ${esc(cap(name || 'Doorway'))}</div><div class="l">${all.slice(0, half).map(b).join('').replaceAll('SIDE', 'margin-right')}</div><div class="r">${all.slice(half).map(b).join('').replaceAll('SIDE', 'margin-left')}</div>`;
   placeMenu();
   if (wasFocus) el.querySelector('button')!.focus();
 }
@@ -310,17 +348,22 @@ export function target() {
     l = everyone()
       .filter(
         (id) =>
-          !['cuffed', 'checked', 'secured'].includes(known(id)!.look) && !(id[0] === 'c' && known(id)!.look === 'down'),
+          !['cuffed', 'checked', 'secured', 'leaving'].includes(known(id)!.look) &&
+          !(id[0] === 'c' && known(id)!.look === 'down'),
       )
       .sort((x, y) => (x[0] < y[0] ? 6 : x[0] > y[0] ? -6 : 0) + E.dist(known(x)!, a) - E.dist(known(y)!, a));
-  return l[0] && menuFor(l[0]);
+  if (l[0]) return menuFor(l[0]);
+  const g = things().sort((x, y) => E.dist(x.at!, a) - E.dist(y.at!, a))[0];
+  return g && thingMenu(g);
 }
 export const menuFor = (id: string): Menu => {
   const p = known(id)!;
   return { kind: id[0] === 'c' ? 'hostage' : 'suspect', id, to: { f: p.f, x: p.x, y: p.y } };
 };
 export const personAt = (to: Tile) =>
-  everyone().find((id) => E.same(known(id)!, to) && !['cuffed', 'checked', 'secured'].includes(known(id)!.look));
+  everyone().find(
+    (id) => E.same(known(id)!, to) && !['cuffed', 'checked', 'secured', 'leaving'].includes(known(id)!.look),
+  );
 export function doorMenu(d: number) {
   const D0 = E.DOORS[d],
     to = { f: D0.f, x: D0.x, y: D0.y };

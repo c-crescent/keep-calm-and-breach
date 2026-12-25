@@ -19,7 +19,7 @@ import {
   switchLamps,
 } from './light.ts';
 import { placeMenu } from './menu.ts';
-import { music, plan, steel, sticks, ui, type Scope } from './state.ts';
+import { foundThings, music, plan, steel, sticks, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
@@ -216,6 +216,7 @@ export function people(F: Frame, G: Frame, t: number) {
       const p = s.vis ? s : s.last;
       if (!p || !shown(p)) return;
       const old = !s.vis && !['down', 'cuffed', 'checked', 'secured'].includes(p.look),
+        name = s.name || ui.view.known[s.id]?.name || '',
         l = s.vis ? s.look : p.look,
         [x, y, a] = s.vis
           ? mix(
@@ -225,8 +226,8 @@ export function people(F: Frame, G: Frame, t: number) {
           : [p.x, p.y, 90];
       unit(
         s.id,
-        l + old,
-        Art.person(l, old, s.weapon || ui.view.known[s.id]?.weapon || 'pistol'),
+        l + old + name,
+        Art.person(l, old, s.weapon || ui.view.known[s.id]?.weapon || 'pistol', name),
         x,
         y,
         a,
@@ -307,6 +308,15 @@ export function draw() {
     'release',
     M.RELEASE && M.RELEASE.f === ui.floor ? Art.note(M.RELEASE, steel() === 'locked' ? 'steel' : 'released') : '',
   );
+  const found = foundThings();
+  for (const g of ui.view.goals || [])
+    if (g.kind === 'bomb' || g.kind === 'evidence') {
+      const q = found.find((f) => f.id === g.id);
+      piece(
+        'thing' + g.id,
+        q && q.at.f === ui.floor && !(q.done && g.kind === 'evidence') ? Art.thing(q.at, g.kind, q.done) : '',
+      );
+    }
   const { down, planned } = sticks(),
     here = (q: Tile) => q.f === ui.floor;
   piece(
@@ -422,6 +432,8 @@ export const CAP: Record<string, string> = {
   cuff: 'In custody',
   safe: 'Safe',
   up: 'Hands up',
+  found: 'Found',
+  bomb: 'Bomb!',
   aim: 'Aiming!',
   threat: 'Hostage!',
   dither: 'Hesitates',
@@ -434,6 +446,7 @@ export const CAP: Record<string, string> = {
   cough: 'Coughing',
   block: 'Shield holds',
   bean: 'Knocked over',
+  aid: 'Patched up',
   pepper: 'Sprayed',
   taser: 'Tased',
   ajar: 'Was shut before',

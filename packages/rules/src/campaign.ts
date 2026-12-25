@@ -13,13 +13,13 @@ export const CAMPAIGN: { map: string; gives: Unlock[] }[] = [
   { map: 'lodge', gives: ['sensor'] },
   { map: 'flats', gives: ['shield'] },
   { map: 'bank', gives: ['gas'] },
+  { map: 'office', gives: ['bombkit', 'wallmic'] },
+  { map: 'court', gives: ['firstaid', 'pepperball'] },
 ];
 
 /** The missions planned for later versions, and the equipment each is meant to give. Only a plan, to tell players what is
     coming: it opens and unlocks nothing. When a mission is built, its line moves to CAMPAIGN. */
 export const COMING: { version: string; mission: string; gives: LaterGear[] }[] = [
-  { version: '0.5', mission: 'Office floor', gives: ['bombkit', 'wallmic'] },
-  { version: '0.5', mission: 'Courthouse', gives: ['firstaid', 'pepperball'] },
   { version: '0.6', mission: 'Police training house', gives: ['mirror'] },
   { version: '0.6', mission: 'Roadside motel', gives: ['breachgun', 'ammo'] },
   { version: '0.7', mission: 'Metro station', gives: ['smoke', 'mask'] },
@@ -73,7 +73,8 @@ export function readProgress(raw: unknown): Completed | null {
         return /^[a-z][\w-]{0,30}$/.test(map) &&
           Number.isInteger(score) &&
           score! >= 0 &&
-          score! <= 100 &&
+          // Optional goals add to the 100
+          score! <= 1000 &&
           Number.isInteger(turns) &&
           turns! > 0
           ? [[map, { score: score!, turns: turns! }]]

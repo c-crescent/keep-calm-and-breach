@@ -18,8 +18,8 @@ export {
   VESTS,
   WEAPON_TEXT,
 } from './gear.ts';
-export { ARMOUR, GEAR, WEAPON } from './numbers.ts';
-export { callsign, shielding } from './people.ts';
+export { ARMOUR, GEAR, TASK, WEAPON } from './numbers.ts';
+export { callsign, capital, hasKit, shielding } from './people.ts';
 export { createMap, type GameMap } from './map.ts';
 export { MAPS } from './maps/index.ts';
 export { createRules, type Rules } from './rules.ts';

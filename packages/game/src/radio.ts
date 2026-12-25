@@ -15,7 +15,8 @@ export const CALL: Record<string, string> = {
 };
 export const who = (id: string | undefined | null) =>
   !id ? null : id === ui.view.player ? 'You' : CALL[id] === 'You' ? 'Lead' : CALL[id];
-export const sus = (id: string | undefined) => (id === 's1' ? 'the leader' : 'a suspect');
+export const sus = (id: string | undefined) =>
+  (id && ui.view.known[id]?.name) || (id === 's1' ? 'the leader' : 'a suspect');
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 export const roomOf = (e: Tile) => {
   const z = E.zone(e);
@@ -75,9 +76,11 @@ export function report(e: GameEvent): Said | null {
       return say(/checked/.test(e.text!) ? 'Checked. No threat.' : 'One in custody, ' + r + '.');
     case 'safe':
       return say(
-        /bandaged/.test(e.text!)
-          ? cap(D.wounded!) + ' is bandaged and safe with us.'
-          : 'Hostage is safe with us, ' + r + '.',
+        /walk out/.test(e.text!)
+          ? e.text! + '.'
+          : /bandaged/.test(e.text!)
+            ? cap(D.wounded!) + ' is bandaged and safe with us.'
+            : 'Hostage is safe with us, ' + r + '.',
       );
     case 'info':
       return them(e.text!, true);
@@ -134,6 +137,14 @@ export function report(e: GameEvent): Said | null {
       };
     case 'ajar':
       return say('This door was shut before. Someone has been here.');
+    case 'found':
+      return say(e.text! + ', ' + r + '.');
+    case 'goal':
+      return say(e.text! + '.', o || near);
+    case 'witness':
+      return say(e.text! + '.');
+    case 'bomb':
+      return { from: 'Control', v: 'v-sus', text: e.text! + '!' };
     case 'blast':
       return { from: 'Control', v: 'v-sus', text: 'Trap! That door was rigged.' };
     case 'takeover':
@@ -145,7 +156,10 @@ export function report(e: GameEvent): Said | null {
     case 'cant':
       return say(e.text!.replace(/^\w+ can't do that: /, "Can't do that: ") + '.', o);
     case 'alert':
-      return them(cap(e.text!.replace(/^(The leader|Suspect \w) /, '')) + '.');
+      return them(
+        cap(e.text!.replace(/^(The leader|Suspect \w) /, '').replace((e.who && ui.view.known[e.who]?.name) + ' ', '')) +
+          '.',
+      );
     case 'sensor':
       return { from: 'Sensor', v: 'v-sus', text: cap(e.text!.replace('Sensor: ', '')) + '.' };
     case 'gas':
@@ -164,8 +178,12 @@ export function report(e: GameEvent): Said | null {
         o,
       );
     }
+    case 'aid':
+      return say(o === ui.view.player ? 'All patched up. Good as new.' : 'Patched up. Back to full strength.', o);
     case 'bean':
-      return e.who?.[0] === 's' ? them('Knocked over, ' + r + '.') : say(e.text! + '.');
+      return e.who?.[0] === 's'
+        ? them(/blinded/.test(e.text!) ? 'Blinded by the powder, ' + r + '.' : 'Knocked over, ' + r + '.')
+        : say(e.text! + '.');
     case 'block':
       return say('Shield took one!', o);
     case 'flash':

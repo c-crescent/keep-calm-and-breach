@@ -88,8 +88,10 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
         } else if (z < 0.52) plan.push({ k: 'face', to: tile() });
         else if (z < 0.6 && (me.flash || me.gas))
           plan.push({ k: me.gas && (!me.flash || r() < 0.5) ? 'gas' : 'flash', to: tile() });
-        else if (z < 0.65) plan.push({ k: 'wait', n: 10 });
-        else if (z < 0.75 && known.length) {
+        else if (z < 0.65) {
+          const hurt = S.officers.find((o) => o.hp > 0 && o.hp < o.max);
+          plan.push(me.firstaid && hurt ? { k: 'aid', id: hurt.id } : me.wallmic ? { k: 'mic' } : { k: 'wait', n: 10 });
+        } else if (z < 0.75 && known.length) {
           const [id, k] = pick(known);
           const does = handle(id, k.look),
             soft = me.taser ? 'taser' : 'pepper';
@@ -154,7 +156,7 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
       } else if (z < 0.7) c = { k: 'follow' };
       else if (z < 0.74) c = { k: 'hold' };
       else if (z < 0.8) c = { k: 'move', to: tile() };
-      else if (z < 0.84) c = { k: 'look', to: tile() };
+      else if (z < 0.84) c = { k: men.some((o) => o.wallmic) ? 'mic' : 'look', to: tile() };
       else if (z < 0.88) c = { k: men.some((o) => o.gas) ? 'gas' : 'flash', to: tile() };
       else if (z < 0.94 || !known.length) {
         const zone = E.zone(men[0]);

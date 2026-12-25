@@ -57,6 +57,20 @@ export interface Watcher {
   floors: number[];
   range: number;
 }
+/** Something a map asks for besides securing every suspect. Without optional, the mission can't be completed until it is
+    done, and fails if it no longer can be. An optional one gives bonus points and costs nothing when missed.
+    name: as in the middle of a sentence, such as "the ledger" or "Dale Pike". */
+export type Goal = { name: string; optional?: boolean } & (
+  | /** Goes off after this many turns unless someone with a kit makes it safe. at: open floor or low furniture. */
+    { kind: 'bomb'; turns: number; at: Spot[] }
+    /** One of the hostages. Once an officer has reached them, they walk out alone when the way is clear.
+      exits: where they count as out. Any tile outside a street door, unless the map says otherwise. */
+  | { kind: 'witness'; at: Spot[]; exits?: Spot[] }
+  /** A suspect who has to be taken alive. */
+  | { kind: 'arrest'; who: 'leader' | 'other' }
+  /** Something to find and bag. at: open floor or low furniture. */
+  | { kind: 'evidence'; at: Spot[] }
+);
 /** A map as written by hand. createMap() works out the rest. */
 export interface MapData {
   id: string;
@@ -86,35 +100,58 @@ export interface MapData {
   RELEASE?: Spot;
   /** Doors inside are thin: a locked one gives at the first kick, and sound goes straight through. */
   THIN?: boolean;
+  /** Items that everyone has on this map, on top of their own. They take no slot. */
+  LENDS?: ItemId[];
   /** How far footsteps carry, compared with an ordinary building. */
   CARRY?: number;
   /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
   WOUNDED?: { turns: number; at: Spot[] };
+  GOALS?: Goal[];
 }
 
 // ---- Equipment
-export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag';
+export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag' | 'pepperball';
 export type ArmourId = 'none' | 'light' | 'heavy';
 export type KitId = 'assault' | 'breacher' | 'scout';
-export type ItemId = 'flash' | 'charge' | 'wedge' | 'camera' | 'ram' | 'pepper' | 'taser' | 'sensor' | 'shield' | 'gas';
+export type ItemId =
+  | 'flash'
+  | 'charge'
+  | 'wedge'
+  | 'camera'
+  | 'ram'
+  | 'pepper'
+  | 'taser'
+  | 'sensor'
+  | 'shield'
+  | 'gas'
+  | 'bombkit'
+  | 'wallmic'
+  | 'firstaid';
 /** What missions can unlock. */
-export type NewGear = 'ram' | 'pepper' | 'taser' | 'beanbag' | 'sensor' | 'shield' | 'gas';
+export type NewGear =
+  | 'ram'
+  | 'pepper'
+  | 'taser'
+  | 'beanbag'
+  | 'sensor'
+  | 'shield'
+  | 'gas'
+  | 'bombkit'
+  | 'wallmic'
+  | 'firstaid'
+  | 'pepperball';
 /** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
 export type LaterGear =
-  | 'pepperball'
   | 'breachgun'
   | 'quietsmg'
   | 'launcher'
   | 'ammo'
   | 'mirror'
-  | 'wallmic'
   | 'throwcam'
   | 'smoke'
   | 'sting'
   | 'decoy'
-  | 'firstaid'
   | 'mask'
-  | 'bombkit'
   | 'barricade'
   | 'pouch';
 /** What one officer takes along. */
@@ -182,6 +219,8 @@ export interface Officer extends Body, Carried {
 }
 export type SuspectMode = 'calm' | 'wary' | 'contact' | 'fight' | 'threat' | 'up' | 'fake' | 'cuffed';
 export interface Suspect extends Body {
+  /** Someone the team was sent to arrest. */
+  name?: string;
   leader?: boolean;
   weapon: WeaponId;
   mode: SuspectMode;
@@ -219,7 +258,10 @@ export interface Suspect extends Body {
   gassed?: number;
 }
 export interface Civilian extends Body {
-  mode: 'scared' | 'secured';
+  /** leaving: the witness, on their own way out of the building. */
+  mode: 'scared' | 'secured' | 'leaving';
+  /** The witness, and what they are called. */
+  name?: string;
   nerve: number;
   calls: number;
   /** Bleeding, and unable to move, until an officer sees to them. */
@@ -248,6 +290,7 @@ export type Look =
   | 'comply'
   | 'panic'
   | 'wounded'
+  | 'leaving'
   | 'secured';
 /** Where the team last saw someone. gone = they looked again and nobody was there. */
 export interface Sighting extends Tile {
@@ -312,6 +355,13 @@ export type StepOf =
   | ({ k: 'secure' } & Handling)
   | ({ k: 'pepper' } & Handling)
   | ({ k: 'taser' } & Handling)
+  /** First aid for an officer. */
+  | ({ k: 'aid' } & Handling)
+  /** Listens through the wall they stand at. */
+  | { k: 'mic' }
+  /** id: a goal's. */
+  | ({ k: 'bag' } & Handling)
+  | ({ k: 'defuse' } & Handling)
   | { k: 'cover'; id: string; quiet?: boolean }
   | { k: 'cut' }
   | { k: 'release' }
@@ -349,9 +399,13 @@ export type CommandKind =
   | 'release'
   | 'pepper'
   | 'taser'
+  | 'aid'
+  | 'mic'
   | 'arrest'
   | 'check'
   | 'secure'
+  | 'bag'
+  | 'defuse'
   | 'stick'
   | 'follow'
   | 'hold';
@@ -434,6 +488,27 @@ export interface Stats {
   civBySquad: number;
 }
 export type Outcome = 'won' | 'lost' | null;
+/** How one of the map's goals stands. */
+export interface GoalState {
+  /** g1 for the map's first goal. */
+  id: string;
+  kind: Goal['kind'];
+  name: string;
+  optional?: boolean;
+  /** The bomb or the evidence. */
+  at?: Tile;
+  /** The suspect or the witness. */
+  who?: string;
+  /** Bombs: the last turn before it goes off, and how long someone has worked on it. */
+  last?: number;
+  t?: number;
+  /** The team knows where it is, or has reached the witness. */
+  found?: number;
+  /** Witness: whether there is a safe way out, and if not, the room that has to be cleared first. */
+  way?: boolean;
+  needs?: string;
+  end?: 'done' | 'lost';
+}
 /** The mission clock. last: the last turn that the wounded hostage survives. end: how it ended. */
 export interface Clock {
   last: number;
@@ -476,6 +551,12 @@ export interface State {
   radio?: number;
   fire?: Record<string, number> | null;
   clock?: Clock;
+  /** Only on maps that ask for more than securing every suspect. */
+  goals?: GoalState[];
+  /** Only on maps with a witness: what the team has not looked at yet, by room. A room that is not in it has been cleared. */
+  unlooked?: Record<string, number[]>;
+  /** All that has to be done is done, and the player may end the mission or go on looking for the rest. */
+  clear?: number;
   /** Only on maps with music. */
   music?: 'on' | 'cut';
   /** Only on maps with steel doors that can be released together. */
@@ -518,6 +599,8 @@ export interface PersonFrame extends Pose {
   last: Sighting | null;
   /** Suspects only. Filled in for the team's view. */
   weapon?: WeaponId;
+  /** Somebody the mission is about. Filled in for the team's view. */
+  name?: string;
 }
 /** 0 shut, 1 open, 2 charge set, 3 wedged, 4 sensor on it */
 export type DoorLook = 0 | 1 | 2 | 3 | 4;

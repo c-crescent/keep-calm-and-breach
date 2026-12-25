@@ -1,7 +1,8 @@
 import { hash } from './random.ts';
+import { looks } from './goals.ts';
 import { countItems, usualGear } from './gear.ts';
 import { ARMOUR, RULES } from './numbers.ts';
-import type { ArmourId, Civilian, DoorState, Officer, Setup, Spot, State, Suspect, Tile } from './types.ts';
+import type { ArmourId, Civilian, DoorState, GoalState, Officer, Setup, Spot, State, Suspect, Tile } from './types.ts';
 import type { World } from './world.ts';
 
 export function createMission(w: World) {
@@ -55,7 +56,7 @@ export function createMission(w: World) {
         armour: k.armour,
         hp: ARMOUR[k.armour].hits,
         max: ARMOUR[k.armour].hits,
-        ...countItems(k.items),
+        ...countItems(k.items.concat((M.LENDS || []).filter((id) => !k.items.includes(id)))),
         mode: 'justified',
         stop: false,
         stun: 0,
@@ -134,7 +135,33 @@ export function createMission(w: World) {
       used.push(hurt);
       S.clock = { last: WOUNDED.turns };
     }
-    const first = [...(mate ? [mate] : []), ...(hurt ? [hurt] : [])];
+    // The map's own goals. A thing never lies under somebody, nor two in one place
+    const placed: Tile[] = [],
+      spot = (at: Spot[], n: string) => {
+        const free = at.filter((p) => ![...used, ...placed].some((q) => same(q, T(p)))),
+          p = T(take((free.length ? free : at).slice(), n));
+        placed.push(p);
+        return p;
+      };
+    let witness: Tile | undefined;
+    const goals = M.GOALS.map((g, i): GoalState => {
+      const id = 'g' + (i + 1),
+        base = { id, kind: g.kind, name: g.name, ...(g.optional ? { optional: true } : {}) };
+      switch (g.kind) {
+        case 'arrest': {
+          const s = S.suspects[g.who === 'leader' ? 0 : 1 + (((r(id) * (S.suspects.length - 1)) / 100) | 0)];
+          s.name = g.name;
+          return { ...base, who: s.id };
+        }
+        case 'witness':
+          witness = spot(g.at, id);
+          used.push(witness);
+          return base;
+        default:
+          return { ...base, at: spot(g.at, id), ...(g.kind === 'bomb' ? { last: g.turns } : {}) };
+      }
+    });
+    const first = [...(mate ? [mate] : []), ...(hurt ? [hurt] : []), ...(witness ? [witness] : [])];
     S.civs = [
       ...first,
       ...spread(M.SPAWNS.civilians, 'civ', [(M.SPAWNS.hostages || 4) - first.length, 2], () => false),
@@ -155,6 +182,14 @@ export function createMission(w: World) {
       goal: null,
       unseen: 0,
     }));
+    if (goals.length) S.goals = goals;
+    const asked = goals.find((g) => g.kind === 'witness');
+    if (asked) {
+      const c = S.civs[first.indexOf(witness!)];
+      c.name = asked.name;
+      asked.who = c.id;
+      S.unlooked = looks(w);
+    }
     if (M.MUSIC) S.music = 'on';
     if (M.RELEASE) S.steel = 'locked';
     const lead = ZD[zone(L)!];

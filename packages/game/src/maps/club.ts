@@ -22,6 +22,7 @@ export const clubStory: Story = {
     'The music never stopped. It runs from the decks at the back of the dance floor, in plain view of the gallery above.'],
   opening: 'All units, the club is yours. The music is still on, so trust your eyes.',
   intel: { suspects: '7 to 10', hostages: '7 to 9' },
+  goals: ['Dean Marlow told them when the takings are counted. He is in there with a gun like the rest. Take him alive and he will talk.'],
   ways: ['Foyer, onto the dance floor', 'Bottle store, behind the bar', 'Kitchens, or up the back stairs'],
   ending: { won: 'Nightclub secured', lost: 'The nightclub is lost.', quiet: 'The dance floor is empty.', people: 'the crowd', verb: 'is' },
   surfaces: { 'Dance floor': 'd', 'Main bar': 'p', 'Bottle store': 'g', 'Dressing room': 'c', Backstage: 'g', 'Toilet lobby': 't', Ladies: 't', Gents: 't', Foyer: 'p', Cloakroom: 'c', 'Service corridor': 'g', Cellar: 'g', Kitchen: 't', 'Loading bay': 'g',

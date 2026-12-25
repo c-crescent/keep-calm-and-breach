@@ -22,6 +22,7 @@ export const bankStory: Story = {
     'The doors behind the counter and around the vault are steel. The robbers have the codes, and we do not. The desk in the security room releases every one of them.'],
   opening: 'All units, the bank is yours. Steel doors stay locked until you deal with them.',
   intel: { suspects: '10 to 13', hostages: '8 to 10' },
+  goals: ['Victor Hale planned this one, and others before it. Take him alive.', 'Somebody gave them the door codes. Find the code list and bag it, and we will know who.'],
   ways: ['Lobby, then the banking hall', 'Van bay, next to the vault stairs', 'Through the robbers\' own tunnel'],
   ending: { won: 'Bank secured', lost: 'The bank is lost.', quiet: 'The vault is quiet.', people: 'the staff and customers', verb: 'are' },
   surfaces: { 'Banking hall': 't', 'Entrance lobby': 't', 'Cash machines': 't', 'Loans office': 'c', "Manager's office": 'c', 'Staff corridor': 'g', 'Staff room': 'c', 'Security room': 'g', 'Cash office': 'g', 'Vault stairs': 'g', Archive: 'g', 'Van bay': 'g', 'Customer lobby': 'p', 'Viewing room': 'p', 'Deposit boxes': 't', Vault: 'g', 'Vault passage': 'g', 'Lower lobby': 'g', 'Coin store': 'g', 'Boiler room': 'g', Tunnel: 'g' },

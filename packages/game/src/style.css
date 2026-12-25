@@ -530,6 +530,24 @@ header,
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+#goals .finish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--white);
+  color: #101215;
+  font-weight: 700;
+}
+#goals .finish kbd {
+  color: #101215;
+  background: #0002;
+}
 /* The whole sentence, beside the row */
 #goals .tip {
   position: absolute;

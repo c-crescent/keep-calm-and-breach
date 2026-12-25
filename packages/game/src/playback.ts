@@ -102,6 +102,8 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   release: () => 'bolts',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
   blast: () => 'blast',
+  bomb: () => 'blast',
+  goal: () => 'latch',
   shout: () => 'shout',
   knock: () => 'knock',
   cuff: () => 'cuff',
@@ -126,7 +128,8 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   cough: () => 'cough',
   pepper: () => 'spray',
   taser: () => 'taser',
-  bean: () => 'body',
+  bean: (e) => (/blinded/.test(e.text!) ? 'cough' : 'body'),
+  aid: () => 'bandage',
   block: () => 'clang',
 };
 /** Who speaks over the radio. The player is not on their own. */
@@ -154,13 +157,15 @@ export function tick(F: Frame) {
           : 'Hit'
         : e.type === 'door' && /Locked|holds/.test(e.text!)
           ? 'Locked'
-          : e.type === 'scout' || e.type === 'call'
-            ? e.text
-            : /^(The .* misses|Armour stops)/.test(e.text || '')
-              ? /misses/.test(e.text!)
-                ? 'Missed'
-                : 'Armour stops it'
-              : CAP[e.type];
+          : e.type === 'bean' && /blinded/.test(e.text!)
+            ? 'Blinded'
+            : e.type === 'scout' || e.type === 'call'
+              ? e.text
+              : /^(The .* misses|Armour stops)/.test(e.text || '')
+                ? /misses/.test(e.text!)
+                  ? 'Missed'
+                  : 'Armour stops it'
+                : CAP[e.type];
     ui.bubbles.push({
       ...e,
       at: P.i,
@@ -268,6 +273,21 @@ export async function go() {
     freshOrders();
     if (!scopesUp().includes(ui.scope)) ui.scope = 'you';
   });
+}
+/** Ends a mission in which only optional objectives are left. */
+export async function complete() {
+  if (ui.playing || ui.waiting || ui.view.over || !ui.view.clear) return;
+  ui.waiting = true;
+  try {
+    const r = await ask({ type: 'finish', desk: desk(null) });
+    ui.won = r.won;
+    show(r.view);
+  } catch (e) {
+    return say((e as Error).message + '.');
+  } finally {
+    ui.waiting = false;
+  }
+  debrief();
 }
 export async function replay() {
   if (!ui.canReplay || ui.playing || ui.waiting) return;

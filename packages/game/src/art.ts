@@ -339,6 +339,97 @@ const FURN: Record<string, (o: Box) => string> = {
       plank(0.5, 0.52, 80, 11, -34, '#a08058')
     );
   },
+  // A wall of glass, thin in the middle of its tiles. People see and shoot through it, and nobody can pass
+  glass: (o) => {
+    const { f } = o as Furniture,
+      across = o.w > o.h || (o.w === o.h && M.wall(f, o.x - 1, o.y) && M.wall(f, o.x + o.w, o.y)),
+      [x, y, w, h] = [o.x * C, o.y * C, o.w * C, o.h * C],
+      n = Math.max(o.w, o.h);
+    return (
+      (across ? rect(x, y + 14, w, 12, '#8fc0d4') : rect(x + 14, y, 12, h, '#8fc0d4')) +
+      (across ? rect(x, y + 17, w, 5, '#e4f4fa') : rect(x + 17, y, 5, h, '#e4f4fa')) +
+      Array.from({ length: n + 1 }, (_, i) =>
+        across ? rect(x + i * C - 2, y + 12, 4, 16, '#3c4650') : rect(x + 12, y + i * C - 2, 16, 4, '#3c4650'),
+      ).join('')
+    );
+  },
+  // Desks back to back, with a low screen between them
+  cubicle: (o) => {
+    const [x, y, w, h] = box(o),
+      half = h / 2;
+    return (
+      slab(o, '#8c8576', 3) +
+      rect(x + 3, y + 3, w - 6, half - 6, '#b5ad9b', 2) +
+      rect(x + 3, y + half + 3, w - 6, half - 6, '#b5ad9b', 2) +
+      Array.from({ length: Math.floor(o.w / 2) + 1 }, (_, i) =>
+        rect(Math.min(x + w - 5, x + i * 2 * C - (i ? 3 : 0)), y, 5, h, '#4f6d7a', 1),
+      ).join('') +
+      rect(x, y + half - 3, w, 6, '#4f6d7a', 1) +
+      Array.from({ length: Math.floor(o.w / 2) }, (_, i) =>
+        [y + half - 13, y + half + 7].map((t) => rect(x + 24 + i * 2 * C, t, 26, 6, '#23282e', 1)).join(''),
+      ).join('')
+    );
+  },
+  // Servers, taller than a person
+  rack: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      n = Math.max(o.w, o.h) * 2;
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#14181d', 2) +
+      Array.from({ length: n }, (_, i) =>
+        o.w >= o.h
+          ? rect(x + 3 + (i * w) / n, y + 4, w / n - 5, h - 8, '#252c35', 1) +
+            circ(x + 8 + (i * w) / n, y + h - 9, 2.2, i % 3 ? '#5fe08c' : '#6fb2ff')
+          : rect(x + 4, y + 3 + (i * h) / n, w - 8, h / n - 5, '#252c35', 1) +
+            circ(x + w - 9, y + 9 + (i * h) / n, 2.2, i % 3 ? '#5fe08c' : '#6fb2ff'),
+      ).join('')
+    );
+  },
+  copier: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#aab1b6', 4) +
+      rect(x + 5, y + 5, w - 10, h - 16, '#dfe4e6', 2) +
+      rect(x + 7, y + h - 9, 14, 4, '#3b7f96', 1) +
+      rect(x + w - 11, y + h - 9, 4, 4, '#5fe08c', 1)
+    );
+  },
+  // Dark panelled wood: the judge's bench, the dock and the public seats
+  judge: (o) => {
+    const [x, y, w, h] = box(o, 2);
+    return (
+      slab(o, '#4e2f1f', 3, 2) +
+      rect(x + 4, y + 4, w - 8, h - 8, '#74482f', 2) +
+      path(o.w >= o.h ? `M${x + 8} ${y + h - 10}h${w - 16}` : `M${x + w - 10} ${y + 8}v${h - 16}`, '#c79a4e', 2.5) +
+      circ(x + w / 2, y + h / 2 - (o.w >= o.h ? 3 : 0), 5, '#c79a4e')
+    );
+  },
+  dock: (o) =>
+    slab(o, '#4e2f1f', 2) +
+    rect(...box(o, 8), '#8a5c3d', 1) +
+    rect(...box(o, 5), 'none', 2, 'stroke="#c79a4e" stroke-width="1.5"'),
+  pew: (o) => {
+    const [x, y, w, h] = box(o, 4);
+    return (
+      slab(o, '#5a3a27', 3, 4) +
+      (o.w >= o.h ? rect(x + 2, y + 3, w - 4, 15, '#8a5c3d', 2) : rect(x + 3, y + 2, 15, h - 4, '#8a5c3d', 2)) +
+      (o.w >= o.h
+        ? path(`M${x + 3} ${y + h - 6}h${w - 6}`, '#74482f', 5)
+        : path(`M${x + w - 6} ${y + 3}v${h - 6}`, '#74482f', 5))
+    );
+  },
+  // A metal detector to walk through, off for the night
+  detector: (o) => {
+    const [x, y, w, h] = box(o, 2);
+    return (
+      rect(x + 2, y + 5, w, h, '#0000002e', 3) +
+      rect(x, y, 9, h, '#59636c', 3) +
+      rect(x + w - 9, y, 9, h, '#59636c', 3) +
+      rect(x + 9, y + h / 2 - 4, w - 18, 8, '#3b444c') +
+      circ(x + 4.5, y + 7, 2.4, '#ff5a48')
+    );
+  },
   freezer: (o) => {
     const [x, y, w, h] = box(o);
     return (
@@ -836,11 +927,15 @@ const GUN: Record<WeaponId, [x: number, length: number, thickness: number]> = {
   shotgun: [6, 25, 7],
   pistol: [9, 11, 5],
   beanbag: [6, 25, 7],
+  pepperball: [6, 21, 6],
 };
 const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];
-  // Beanbag shotguns are marked in orange, so that nobody mistakes them
-  return rect(x, 7, l, t, '#08090a', 1) + (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : '');
+  // Guns that never wound are marked, so that nobody mistakes them: orange for beanbags, a red ball hopper for pepper
+  return (
+    rect(x, 7, l, t, '#08090a', 1) +
+    (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : w === 'pepperball' ? circ(x + 9, 10, 5, '#d9473a') : '')
+  );
 };
 /** A five-pointed star, r across: your own officer. */
 const STAR = (r: number, fill: string) =>
@@ -895,6 +990,7 @@ const WORD: Record<Look, string> = {
   wounded: 'wounded',
   comply: 'hostage',
   panic: 'running',
+  leaving: 'on the way out',
   secured: 'safe',
 };
 const skin = '#d9a27c';
@@ -903,8 +999,8 @@ const HEAD = (c: string) =>
   `<rect x="-10.5" y="-10.5" width="21" height="21" rx="3.5" fill="${c}" stroke="#0c0d0f" stroke-width="2" transform="rotate(45)"/>`;
 /** Beside a gun that is pointed at someone. */
 const ALARM = `<g transform="translate(19,-19)"><path d="M0 -11L11 8H-11z" fill="#ff5b45" stroke="#0c0d0f" stroke-width="2.5" stroke-linejoin="round"/>${path('M0 -4.5v6', '#fff', 2.8)}${circ(0, 5, 1.6, '#fff')}</g>`;
-export function person(l: Look, old: boolean, weapon: WeaponId) {
-  const civ = ['scared', 'comply', 'panic', 'secured', 'wounded'].includes(l),
+export function person(l: Look, old: boolean, weapon: WeaponId, name = '') {
+  const civ = ['scared', 'comply', 'panic', 'secured', 'wounded', 'leaving'].includes(l),
     gone = ['cuffed', 'checked'].includes(l),
     c = civ ? '#c79be8' : gone || l === 'down' ? '#8b8f96' : '#ff5b45';
   const arms = (
@@ -923,13 +1019,15 @@ export function person(l: Look, old: boolean, weapon: WeaponId) {
       comply: path('M0 -12L-7 -6M0 12L-7 6', skin, 5),
       secured: '',
       panic: path('M2 -14L14 -14M-2 14L-14 14', skin, 5),
+      leaving: '',
       checked: '',
       down: '',
     } satisfies Record<Look, string>
   )[l];
   return (
     `<g ${old ? 'opacity=".5"' : ''}><g class="turn">${arms}<ellipse rx="10" ry="19" fill="#24272c"/></g>${civ ? circ(0, 0, 12, c, 'stroke="#0c0d0f" stroke-width="2"') : HEAD(c)}${l === 'secured' || l === 'cuffed' || l === 'checked' ? path('M-5 0l4 4l7 -8', '#0c0d0f', 3) : ''}${l === 'aim' || l === 'threat' ? ALARM : ''}</g>` +
-    text(32, old ? 'last seen' : WORD[l], 13)
+    text(32, old ? 'last seen' : WORD[l], 13) +
+    (name ? text(48, name[0].toUpperCase() + name.slice(1), 13) : '')
   );
 }
 // state: 0 shut, 1 open, 2 charge set, 3 wedged, 4 with a sensor. swung: it opened during this turn
@@ -972,6 +1070,9 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swun
 /** Where the music can be cut: a note over the decks, struck through once it is off. */
 export const note = (p: Tile, sign: 'music' | 'muted' | 'steel' | 'released') =>
   `<g transform="translate(${p.x * C + 20},${p.y * C - 14})" opacity="${sign === 'music' || sign === 'steel' ? 1 : 0.6}"><circle r="15" fill="#0c0d0f" opacity=".85"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[sign]}"/></g></g>`;
+/** Something the team has found: a bomb, or evidence. */
+export const thing = (p: Tile, kind: 'bomb' | 'evidence', done: boolean) =>
+  `<g transform="translate(${p.x * C + 20},${p.y * C + 20})" opacity="${done ? 0.6 : 1}"><circle r="15" fill="${kind === 'bomb' && !done ? '#ff5b45' : '#f3f3f0'}" stroke="#0c0d0f" stroke-width="2.5"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#0c0d0f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${done ? ICON.done : ICON[kind]}"/></g></g>`;
 /** The colour of light sticks: none of the teams', and not a warning either. */
 export const STICK = '#c6ff3d';
 /** A light stick on the floor. planned: not dropped yet. */
