@@ -55,7 +55,7 @@ export interface Story {
   /** Doorways, by name, that somebody knocked through a wall. */
   holes?: string[];
   /** Machines that can be heard around the building: a loop from sounds.ts, and where it stands. */
-  machines?: [loop: 'washer' | 'boiler', at: Tile][];
+  machines?: [loop: 'washer' | 'boiler' | 'servers' | 'clock', at: Tile][];
   /** Where a room's name stands, for rooms whose middle is taken. In tiles. */
   labels: Record<string, [x: number, y: number]>;
   /** Paved strips outside: x, y, width, height. */

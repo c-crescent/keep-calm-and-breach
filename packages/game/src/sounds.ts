@@ -65,6 +65,10 @@ export const SOUNDS = {
   shotgun: { files: ['shotgun-1.mp3', 'shotgun-2.mp3', 'shotgun-3.mp3'], v: 1.5 },
   // Beanbag shotgun
   beanbag: { files: ['beanbag-1.mp3', 'beanbag-2.mp3'], v: 1.1 },
+  // Pepper-ball gun
+  pepperball: { files: ['pepperball-1.mp3', 'pepperball-2.mp3'], v: 0.8 },
+  // First aid: a pouch torn open, gauze and tape
+  bandage: { files: ['bandage-1.mp3', 'bandage-2.mp3'], v: 0.4, quiet: true },
   // A door is rammed in
   ram: { files: ['ram-1.mp3', 'ram-2.mp3'], v: 1.2 },
   // Taser
@@ -100,6 +104,8 @@ export const LOOPS = {
   club: { file: 'club.mp3', from: 0.5, to: 120.5, v: 2.2, carries: true },
   washer: { file: 'washer.mp3', from: 0.5, to: 16.9169, v: 0.5 },
   boiler: { file: 'boiler.mp3', from: 0.5, to: 20.6539, v: 0.5 },
+  servers: { file: 'servers.mp3', from: 0.5, to: 24.5, v: 0.5 },
+  clock: { file: 'clock.mp3', from: 0.5, to: 16.5, v: 0.5 },
   low: { file: 'music-low.mp3', from: 0.5, to: 84.5, v: 0.16 },
   high: { file: 'music-high.mp3', from: 0.5, to: 84.5, v: 0.2 },
   theme: { file: 'music-theme.mp3', from: 0.5, to: 48.5, v: 0.4 },

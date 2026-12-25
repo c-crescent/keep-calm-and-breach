@@ -26,18 +26,18 @@ import {
   type WeaponId,
 } from '@kcb/rules';
 import * as Art from './art.ts';
+import { M } from './rules.ts';
 import { ICON, icon } from './conditions.ts';
 import { $, esc } from './dom.ts';
 import { gearIcon } from './gear-icons.ts';
 import { squad } from './squad.ts';
 import { isUnlocked, plannedFor, unlockedBy } from './unlocks.ts';
 
-const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'beanbag'];
+const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'beanbag', 'pepperball'];
 const TABS = { weapon: 'Weapons', armour: 'Armour', item: 'Items', kit: 'Ready-made' };
 type Tab = keyof typeof TABS;
 /** Which list each piece of a later version waits in. Whatever is not named here is an item. */
 const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
-  pepperball: 'weapon',
   breachgun: 'weapon',
   quietsmg: 'weapon',
   launcher: 'weapon',
@@ -74,6 +74,12 @@ const later = () => {
     ? `<h3>In later versions</h3>${ids.map((id) => `<div class="shut"><span class="pic">${gearIcon(id, 42)}</span><span class="what"><b>${LATER[id].name}</b><small>${LATER[id].text}</small><small class="when">${plannedFor(id)}</small></span><span class="mark">${icon(ICON.steel, 20)}</span></div>`).join('')}`
     : '';
 };
+/** What everyone has on this mission without asking. */
+const lent = () =>
+  M.LENDS.map(
+    (id) =>
+      `<p class="kitnote">On loan for this mission: everyone has a ${ITEMS[id].name.toLowerCase()}. It takes no slot.</p>`,
+  ).join('');
 const lists: Record<Tab, (now: Loadout) => string> = {
   weapon: (now) =>
     WEAPONS.map((w) =>
@@ -109,7 +115,7 @@ const lists: Record<Tab, (now: Loadout) => string> = {
         mark: n ? `<i>${n > 1 ? n + ' slots' : 'Taken'}</i>` : off ? '' : '<i class="add">Add</i>',
       });
     }).join('') +
-    '<p class="kitnote">Everyone also carries light sticks, to mark cleared rooms. They take no slot.</p>',
+    `<p class="kitnote">Everyone also carries light sticks, to mark cleared rooms. They take no slot.</p>${lent()}`,
   kit: (now) =>
     (Object.keys(KITS) as KitId[])
       .map((k) =>

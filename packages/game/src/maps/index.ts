@@ -5,9 +5,11 @@ import { useStory, type Story } from '../story.ts';
 import { bankStory } from './bank.ts';
 import { clinicStory } from './clinic.ts';
 import { clubStory } from './club.ts';
+import { courtStory } from './court.ts';
 import { flatsStory } from './flats.ts';
 import { houseStory } from './house.ts';
 import { lodgeStory } from './lodge.ts';
+import { officeStory } from './office.ts';
 import { shopStory } from './shop.ts';
 
 /** One story for each map, by the map's id. */
@@ -19,6 +21,8 @@ const STORIES: Record<string, Story> = {
   lodge: lodgeStory,
   flats: flatsStory,
   bank: bankStory,
+  office: officeStory,
+  court: courtStory,
 };
 
 /** In the order in which they open. */

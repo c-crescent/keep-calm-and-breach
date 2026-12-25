@@ -31,6 +31,8 @@ export const ACT: Record<string, string> = {
   sensor: 'Sensor',
   stick: 'Light stick',
   gas: 'Tear gas',
+  aid: 'First aid',
+  mic: 'Listen',
   pepper: 'Spray',
   taser: 'Taser',
   charge: 'Set charge',
@@ -75,6 +77,9 @@ const LEFT: Record<ItemId, [one: string, more?: string]> = {
   pepper: ['pepper spray', ''],
   taser: ['taser shot', 's'],
   sensor: ['sensor', 's'],
+  firstaid: ['first aid kit', 's'],
+  wallmic: ['wall microphone'],
+  bombkit: ['bomb kit'],
 };
 /** What these officers carry between them at this moment. */
 export const kitText = (l: Officer[]) =>
@@ -109,6 +114,8 @@ const STEP: Partial<Record<Step['k'], string>> = {
   ram: 'Ram door',
   sensor: 'Set sensor',
   gas: 'Tear gas',
+  aid: 'First aid',
+  mic: 'Wall microphone',
   pepper: 'Pepper spray',
   taser: 'Taser',
   charge: 'Set charge',

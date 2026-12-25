@@ -27,6 +27,11 @@ export const plannedFor = (id: LaterGear) => {
 };
 export const givenBy = (map: string): Unlock[] => CAMPAIGN.find((c) => c.map === map)?.gives || [];
 
-export const gearNames = (l: Unlock[]) => l.map(gearName).join(', ');
+/** As a list in a sentence: "Door ram", or "Bomb disposal kit and wall microphone". */
+export const gearNames = (l: Unlock[]) =>
+  l
+    .map(gearName)
+    .map((n, i) => (i ? n[0].toLowerCase() + n.slice(1) : n))
+    .join(' and ');
 /** The mission to suggest: the first open one that has not been completed, or else the last. */
 export const nextUp = () => standing.open.find((id) => !standing.progress.done[id]) ?? standing.open.at(-1)!;

@@ -8,7 +8,7 @@ export const able = (o: Officer) => o.hp > 0 && !o.stun;
 /** Work that takes both hands, so that the shield is down for as long as it lasts. */
 const HANDS = [
   ...['open', 'pick', 'disarm', 'kick', 'ram', 'charge', 'blow', 'camera', 'listen', 'knock', 'wedge', 'sensor'],
-  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse'],
+  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse', 'aid', 'mic'],
 ];
 /** Whether an officer holds up a shield at this moment. */
 export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>
@@ -21,7 +21,7 @@ export const civOut = (c: Civilian) => c.hp <= 0 || c.mode === 'secured';
 /** Nothing is left for an officer to do for them. */
 export const reached = (c: Civilian) => civOut(c) || c.mode === 'leaving';
 /** Whether an officer can make a bomb safe. */
-export const hasKit = (o: Officer) => ((o as { bombkit?: number }).bombkit || 0) > 0;
+export const hasKit = (o: Officer) => (o.bombkit || 0) > 0;
 export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** What the team thinks of a door's state. It may be wrong until someone looks. */
 export const believed = (d: DoorState) =>

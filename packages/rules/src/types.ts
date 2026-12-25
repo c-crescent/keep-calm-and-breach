@@ -100,6 +100,8 @@ export interface MapData {
   RELEASE?: Spot;
   /** Doors inside are thin: a locked one gives at the first kick, and sound goes straight through. */
   THIN?: boolean;
+  /** Items that everyone has on this map, on top of their own. They take no slot. */
+  LENDS?: ItemId[];
   /** How far footsteps carry, compared with an ordinary building. */
   CARRY?: number;
   /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
@@ -108,28 +110,48 @@ export interface MapData {
 }
 
 // ---- Equipment
-export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag';
+export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag' | 'pepperball';
 export type ArmourId = 'none' | 'light' | 'heavy';
 export type KitId = 'assault' | 'breacher' | 'scout';
-export type ItemId = 'flash' | 'charge' | 'wedge' | 'camera' | 'ram' | 'pepper' | 'taser' | 'sensor' | 'shield' | 'gas';
+export type ItemId =
+  | 'flash'
+  | 'charge'
+  | 'wedge'
+  | 'camera'
+  | 'ram'
+  | 'pepper'
+  | 'taser'
+  | 'sensor'
+  | 'shield'
+  | 'gas'
+  | 'bombkit'
+  | 'wallmic'
+  | 'firstaid';
 /** What missions can unlock. */
-export type NewGear = 'ram' | 'pepper' | 'taser' | 'beanbag' | 'sensor' | 'shield' | 'gas';
+export type NewGear =
+  | 'ram'
+  | 'pepper'
+  | 'taser'
+  | 'beanbag'
+  | 'sensor'
+  | 'shield'
+  | 'gas'
+  | 'bombkit'
+  | 'wallmic'
+  | 'firstaid'
+  | 'pepperball';
 /** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
 export type LaterGear =
-  | 'pepperball'
   | 'breachgun'
   | 'quietsmg'
   | 'launcher'
   | 'ammo'
   | 'mirror'
-  | 'wallmic'
   | 'throwcam'
   | 'smoke'
   | 'sting'
   | 'decoy'
-  | 'firstaid'
   | 'mask'
-  | 'bombkit'
   | 'barricade'
   | 'pouch';
 /** What one officer takes along. */
@@ -333,6 +355,10 @@ export type StepOf =
   | ({ k: 'secure' } & Handling)
   | ({ k: 'pepper' } & Handling)
   | ({ k: 'taser' } & Handling)
+  /** First aid for an officer. */
+  | ({ k: 'aid' } & Handling)
+  /** Listens through the wall they stand at. */
+  | { k: 'mic' }
   /** id: a goal's. */
   | ({ k: 'bag' } & Handling)
   | ({ k: 'defuse' } & Handling)
@@ -373,6 +399,8 @@ export type CommandKind =
   | 'release'
   | 'pepper'
   | 'taser'
+  | 'aid'
+  | 'mic'
   | 'arrest'
   | 'check'
   | 'secure'

@@ -56,6 +56,16 @@ test('steel doors stay listed until they are released, and thin doors are always
   expect(line('thin', view({}))?.state).toBe('on');
   expect(line('steel')).toBeUndefined();
 });
+test('the steel line names the room with the desk, and glass walls are listed', () => {
+  const line = (id: string) => conditions(M).find((q) => q.id === id);
+  openMap('bank');
+  expect(line('steel')!.text).toContain('the desk in the security room.');
+  openMap('court');
+  expect(line('steel')!.text).toContain('the desk in the custody suite.');
+  expect(line('glass')).toBeUndefined();
+  openMap('office');
+  expect(line('glass')?.state).toBe('on');
+});
 test('the panel follows evidence and named arrests, and says no more than the team knows', () => {
   openMap('bank');
   const before = objectives(M).filter((q) => /^g\d/.test(q.id));

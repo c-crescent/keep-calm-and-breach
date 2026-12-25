@@ -339,6 +339,97 @@ const FURN: Record<string, (o: Box) => string> = {
       plank(0.5, 0.52, 80, 11, -34, '#a08058')
     );
   },
+  // A wall of glass, thin in the middle of its tiles. People see and shoot through it, and nobody can pass
+  glass: (o) => {
+    const { f } = o as Furniture,
+      across = o.w > o.h || (o.w === o.h && M.wall(f, o.x - 1, o.y) && M.wall(f, o.x + o.w, o.y)),
+      [x, y, w, h] = [o.x * C, o.y * C, o.w * C, o.h * C],
+      n = Math.max(o.w, o.h);
+    return (
+      (across ? rect(x, y + 14, w, 12, '#8fc0d4') : rect(x + 14, y, 12, h, '#8fc0d4')) +
+      (across ? rect(x, y + 17, w, 5, '#e4f4fa') : rect(x + 17, y, 5, h, '#e4f4fa')) +
+      Array.from({ length: n + 1 }, (_, i) =>
+        across ? rect(x + i * C - 2, y + 12, 4, 16, '#3c4650') : rect(x + 12, y + i * C - 2, 16, 4, '#3c4650'),
+      ).join('')
+    );
+  },
+  // Desks back to back, with a low screen between them
+  cubicle: (o) => {
+    const [x, y, w, h] = box(o),
+      half = h / 2;
+    return (
+      slab(o, '#8c8576', 3) +
+      rect(x + 3, y + 3, w - 6, half - 6, '#b5ad9b', 2) +
+      rect(x + 3, y + half + 3, w - 6, half - 6, '#b5ad9b', 2) +
+      Array.from({ length: Math.floor(o.w / 2) + 1 }, (_, i) =>
+        rect(Math.min(x + w - 5, x + i * 2 * C - (i ? 3 : 0)), y, 5, h, '#4f6d7a', 1),
+      ).join('') +
+      rect(x, y + half - 3, w, 6, '#4f6d7a', 1) +
+      Array.from({ length: Math.floor(o.w / 2) }, (_, i) =>
+        [y + half - 13, y + half + 7].map((t) => rect(x + 24 + i * 2 * C, t, 26, 6, '#23282e', 1)).join(''),
+      ).join('')
+    );
+  },
+  // Servers, taller than a person
+  rack: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      n = Math.max(o.w, o.h) * 2;
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#14181d', 2) +
+      Array.from({ length: n }, (_, i) =>
+        o.w >= o.h
+          ? rect(x + 3 + (i * w) / n, y + 4, w / n - 5, h - 8, '#252c35', 1) +
+            circ(x + 8 + (i * w) / n, y + h - 9, 2.2, i % 3 ? '#5fe08c' : '#6fb2ff')
+          : rect(x + 4, y + 3 + (i * h) / n, w - 8, h / n - 5, '#252c35', 1) +
+            circ(x + w - 9, y + 9 + (i * h) / n, 2.2, i % 3 ? '#5fe08c' : '#6fb2ff'),
+      ).join('')
+    );
+  },
+  copier: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#aab1b6', 4) +
+      rect(x + 5, y + 5, w - 10, h - 16, '#dfe4e6', 2) +
+      rect(x + 7, y + h - 9, 14, 4, '#3b7f96', 1) +
+      rect(x + w - 11, y + h - 9, 4, 4, '#5fe08c', 1)
+    );
+  },
+  // Dark panelled wood: the judge's bench, the dock and the public seats
+  judge: (o) => {
+    const [x, y, w, h] = box(o, 2);
+    return (
+      slab(o, '#4e2f1f', 3, 2) +
+      rect(x + 4, y + 4, w - 8, h - 8, '#74482f', 2) +
+      path(o.w >= o.h ? `M${x + 8} ${y + h - 10}h${w - 16}` : `M${x + w - 10} ${y + 8}v${h - 16}`, '#c79a4e', 2.5) +
+      circ(x + w / 2, y + h / 2 - (o.w >= o.h ? 3 : 0), 5, '#c79a4e')
+    );
+  },
+  dock: (o) =>
+    slab(o, '#4e2f1f', 2) +
+    rect(...box(o, 8), '#8a5c3d', 1) +
+    rect(...box(o, 5), 'none', 2, 'stroke="#c79a4e" stroke-width="1.5"'),
+  pew: (o) => {
+    const [x, y, w, h] = box(o, 4);
+    return (
+      slab(o, '#5a3a27', 3, 4) +
+      (o.w >= o.h ? rect(x + 2, y + 3, w - 4, 15, '#8a5c3d', 2) : rect(x + 3, y + 2, 15, h - 4, '#8a5c3d', 2)) +
+      (o.w >= o.h
+        ? path(`M${x + 3} ${y + h - 6}h${w - 6}`, '#74482f', 5)
+        : path(`M${x + w - 6} ${y + 3}v${h - 6}`, '#74482f', 5))
+    );
+  },
+  // A metal detector to walk through, off for the night
+  detector: (o) => {
+    const [x, y, w, h] = box(o, 2);
+    return (
+      rect(x + 2, y + 5, w, h, '#0000002e', 3) +
+      rect(x, y, 9, h, '#59636c', 3) +
+      rect(x + w - 9, y, 9, h, '#59636c', 3) +
+      rect(x + 9, y + h / 2 - 4, w - 18, 8, '#3b444c') +
+      circ(x + 4.5, y + 7, 2.4, '#ff5a48')
+    );
+  },
   freezer: (o) => {
     const [x, y, w, h] = box(o);
     return (
@@ -836,11 +927,15 @@ const GUN: Record<WeaponId, [x: number, length: number, thickness: number]> = {
   shotgun: [6, 25, 7],
   pistol: [9, 11, 5],
   beanbag: [6, 25, 7],
+  pepperball: [6, 21, 6],
 };
 const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];
-  // Beanbag shotguns are marked in orange, so that nobody mistakes them
-  return rect(x, 7, l, t, '#08090a', 1) + (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : '');
+  // Guns that never wound are marked, so that nobody mistakes them: orange for beanbags, a red ball hopper for pepper
+  return (
+    rect(x, 7, l, t, '#08090a', 1) +
+    (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : w === 'pepperball' ? circ(x + 9, 10, 5, '#d9473a') : '')
+  );
 };
 /** A five-pointed star, r across: your own officer. */
 const STAR = (r: number, fill: string) =>

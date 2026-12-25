@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 import { fitLoadout, gearOf, ITEM_IDS, ITEMS, KITS, NEW_GEAR, SLOTS, usualGear } from '../src/gear.ts';
-import { GEAR } from '../src/numbers.ts';
+import { GEAR, WEAPON } from '../src/numbers.ts';
 import { checkSetup } from '../src/orders.ts';
 import { house } from '../src/maps/house.ts';
 import type { ItemId, Loadout, Officer, State, Step, Suspect, WeaponId } from '../src/types.ts';
 import { believedState, teamView } from '../src/view.ts';
+import { createRules } from '../src/rules.ts';
 import { E, doorId, orders } from '../tools/play.ts';
 import { around, calm, put } from './scene.ts';
 
@@ -68,7 +69,7 @@ test('locked gear is dropped from a setup, and the kits of older versions still 
       .slice(1)
       .map((l) => l.weapon),
   ]);
-  for (const id of NEW_GEAR) if (id !== 'beanbag') expect(ITEM_IDS).toContain(id);
+  for (const id of NEW_GEAR) if (!(id in WEAPON)) expect(ITEM_IDS).toContain(id);
 });
 test('officers start with what their slots hold', () => {
   const { me } = duel(['wedge', 'wedge', 'taser']);
@@ -247,4 +248,78 @@ test('the preview uses the new gear without giving anything away', () => {
   const r = E.resolveTurn(believedState(view), orders(S, [{ k: 'taser', id: s.id }]), true);
   expect(r.log.some((e) => /misses|Armour/.test(e.text || ''))).toBe(false);
   expect(r.state.officers[0].taser).toBe(1);
+});
+
+test('pepper balls blind through armour, wound nobody and make giving up likelier', () => {
+  const { S, s } = duel(['flash'], 5, 'pepperball');
+  Object.assign(s, { mode: 'fight', aim: 0, armour: 'light', morale: 60 });
+  const { S: T, r } = run(S, []);
+  expect(r.log.map((e) => e.text).join()).toMatch(/blinded by pepper powder/);
+  expect(T.suspects[0].hp).toBe(s.hp);
+  expect(T.suspects[0].morale).toBeLessThan(60);
+  expect(T.suspects[0].gassed).toBe(1);
+});
+test('a first aid kit gets one wounded officer back to full strength, and no more', () => {
+  const { S, me } = duel(['firstaid'], 5),
+    mate = S.officers[1];
+  S.suspects[0].stun = 1e6;
+  put(mate, around(me)[1]);
+  mate.hp = 1;
+  me.hp = 1;
+  const { S: T } = run(
+    S,
+    [
+      { k: 'aid', id: mate.id },
+      { k: 'aid', id: me.id },
+    ],
+    3,
+  );
+  expect(T.officers[1].hp).toBe(mate.max);
+  expect(T.officers[0]).toMatchObject({ hp: 1, firstaid: 0 });
+  expect(E.cannot(T, [T.officers[0]], 'aid')).toBeTruthy();
+});
+test('a pair with a kit comes to the wounded officer', () => {
+  const { S, me } = duel([], 5);
+  S.suspects[0].stun = 1e6;
+  S.officers.slice(1).forEach((o, i) => put(o, around(me)[4 + i]));
+  S.officers[2].firstaid = 1;
+  me.hp = 1;
+  let T = E.resolveTurn(S, orders(S, [], { blue: { k: 'aid', id: me.id } })).state;
+  T = E.resolveTurn(T, orders(T, [])).state;
+  T = E.resolveTurn(T, orders(T, [])).state;
+  expect(T.officers[0].hp).toBe(me.max);
+});
+test('the wall microphone finds people in the next room without a door, but not through music or in the open', () => {
+  const { S, me, s } = duel(['wallmic'], 5);
+  s.stun = 1e6;
+  const hall = E.TILES.find(
+    (t) => t.f === s.f && E.zone(t) === 'Hall' && E.byWall(t) && E.dist(t, s) <= GEAR.wallmic.reach,
+  )!;
+  expect(hall).toBeTruthy();
+  put(me, hall);
+  for (const o of S.officers.slice(1)) put(o, hall);
+  for (const d of S.doors) d.open = d.arch;
+  for (const c of S.civs) c.mode = 'secured';
+  const { S: T, said } = run(S, [{ k: 'mic' }]);
+  expect(said.join()).toMatch(/Microphone: 1 person/);
+  expect(T.heard).toContainEqual(expect.objectContaining({ f: s.f, x: s.x, y: s.y }));
+  expect(run({ ...S, music: 'on' }, [{ k: 'mic' }]).said.join()).toMatch(/nothing but the music/);
+  // Away from any wall it does nothing
+  const open = LIVING.find((t) => !E.byWall(t))!;
+  put(me, open);
+  expect(run(S, [{ k: 'mic' }]).said.join()).not.toMatch(/Microphone/);
+});
+test('the bomb kit disarms a door faster, and a map can lend it to everyone', () => {
+  const took = (items: ItemId[]) => {
+    const { S, me } = duel(items);
+    put(me, E.SIDES[HALL][0]);
+    S.suspects[0].stun = 1e6;
+    Object.assign(S.doors[HALL], { trapped: true, knowTrap: true });
+    return E.resolveTurn(S, orders(S, [{ k: 'disarm', d: HALL }])).log.find((e) => /disarmed/.test(e.text || ''))!.t;
+  };
+  expect(took(['bombkit'])).toBe(GEAR.bombkit.disarm);
+  expect(took([])).toBe(E.newMission(1).rules.disarm);
+  const lent = createRules({ ...house, LENDS: ['bombkit'] }).newMission(1);
+  expect(lent.officers.map((o) => o.bombkit)).toEqual([1, 1, 1, 1, 1]);
+  expect(lent.officers.map((o) => o.flash)).toEqual(E.newMission(1).officers.map((o) => o.flash));
 });
