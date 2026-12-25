@@ -15,7 +15,7 @@ import { $, esc, hand, phone } from './dom.ts';
 import { layFan, type Box, type Point } from './fan.ts';
 import { DO } from './input.ts';
 import { onStage, reveal, screen, view } from './map.ts';
-import { add, change, command, doorStep, dropStick, flip, low, myEnd, the } from './orders.ts';
+import { add, change, command, doorStep, dropStick, flashesLeft, flip, low, myEnd, the } from './orders.ts';
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
 import { refresh } from './refresh.ts';
@@ -45,6 +45,11 @@ export function items(): Item[] {
     ],
     c = (k: CommandKind, x: Omit<Command, 'k'> = {}, label?: string) =>
       can(k, label || COMMANDS[k], () => command({ k, ...x }), x.d),
+    // The same orders for your own officer, who gets to them in the order of your plan
+    own = (k: CommandKind, x: Omit<Command, 'k'>, label = COMMANDS[k]): Item => {
+      const [l, f, no] = can(k, label, () => add({ k: 'order', c: { k, ...x, quiet: low() } }), x.d);
+      return [l, f, no || ((k === 'bang' || k === 'bangin') && flashesLeft() < 1 ? 'No flashbangs left' : null)];
+    },
     mine = (k: DoorWork, label: string, d: number) => can(k, label, () => doorStep(k, d), d);
   if (kind === 'officer') {
     const agg = T.every((o) => ui.orders.officers[o.id].mode === 'aggressive'),
@@ -62,6 +67,7 @@ export function items(): Item[] {
               },
             ])
         : [],
+      room = you ? E.zone(myEnd()) : null,
       m: Item = [agg ? 'Switch to justified' : 'Switch to aggressive', () => flip(ui.scope)];
     return you
       ? [
@@ -89,6 +95,7 @@ export function items(): Item[] {
               ]
             : []),
           ...medics,
+          ...(room && room !== 'Outside' ? [own('sweep', { zone: room }, 'Clear ' + the(room))] : []),
         ]
       : [c('follow'), c('hold'), ['Drop a light stick', dropStick], m, ...medics];
   }
@@ -172,16 +179,26 @@ export function items(): Item[] {
               : []),
           ]
         : [c('move', { to })];
-    if (!you) {
-      if (z && z !== 'Outside') l.push(c('sweep', { zone: z }, 'Clear ' + the(z)));
-      if (up)
-        l.push(
-          c(
-            'sweep',
-            { zone: E.zone(up)! },
-            (!!up.f !== M.BASEMENT ? 'Go up, clear ' : 'Go down, clear ') + the(E.zone(up)!),
-          ),
-        );
+    const give = you ? own : c;
+    if (z && z !== 'Outside') l.push(give('sweep', { zone: z }, 'Clear ' + the(z)));
+    if (up)
+      l.push(
+        give(
+          'sweep',
+          { zone: E.zone(up)! },
+          (!!up.f !== M.BASEMENT ? 'Go up, clear ' : 'Go down, clear ') + the(E.zone(up)!),
+        ),
+      );
+    if (you)
+      l.push([
+        'Light stick here',
+        () =>
+          change(() => {
+            if (!E.same(myEnd(), to)) plan().push({ k: 'move', to, quiet: low() });
+            plan().push({ k: 'stick' });
+          }),
+      ]);
+    else {
       l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
       if (has('wallmic') && E.byWall(to)) l.push(c('mic', { to }));
       l.push(c('stick', { to }, 'Light stick here'));
@@ -194,7 +211,9 @@ export function items(): Item[] {
     open = door.seen,
     rigged = door.knowTrap && door.trapped;
   if (you) {
-    const i = E.sideOf(ui.world, myEnd(), d),
+    const disarm = rigged && !plan().some((s) => s.k === 'disarm' && s.d === d),
+      charged = door.charge || plan().some((s) => s.k === 'charge' && s.d === d),
+      i = E.sideOf(ui.world, myEnd(), d),
       thru: Item = ['Walk through', () => add({ k: 'move', to: E.SIDES[d][1 - i], quiet: low() })];
     return open
       ? [
@@ -206,21 +225,23 @@ export function items(): Item[] {
                 mine('knock', 'Knock to draw them out', d),
                 mine('wedge', 'Close and wedge', d),
               ]),
+          own('clear', { d }),
+          own('bangin', { d }),
         ]
       : [
           mine('camera', 'Camera under the door', d),
           mine('listen', 'Listen', d),
           mine('knock', 'Knock to draw them out', d),
           // A trap they know of takes the place of opening, until your plan deals with it
-          rigged && !plan().some((s) => s.k === 'disarm' && s.d === d)
-            ? mine('disarm', 'Disarm', d)
-            : mine('open', 'Open quietly', d),
+          disarm ? mine('disarm', 'Disarm', d) : mine('open', 'Open quietly', d),
           has('ram') ? mine('ram', 'Ram', d) : mine('kick', 'Kick', d),
-          door.charge || plan().some((s) => s.k === 'charge' && s.d === d)
-            ? mine('blow', 'Detonate', d)
-            : can('blow', 'Set charge', () => doorStep('charge', d), d),
+          charged ? mine('blow', 'Detonate', d) : can('blow', 'Set charge', () => doorStep('charge', d), d),
           mine('wedge', 'Wedge shut', d),
           ...(has('sensor') ? [mine('sensor', 'Put a sensor on it', d)] : []),
+          // At most eleven lines, one for each key: with a charge on the door, going in means blowing it
+          ...(charged ? [own('blow', { d })] : disarm ? [] : [own('open', { d })]),
+          own('bang', { d }),
+          own(has('ram') ? 'ram' : 'kick', { d }),
         ];
   }
   const x = { d };

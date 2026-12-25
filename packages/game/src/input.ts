@@ -136,8 +136,10 @@ $('map').addEventListener('contextmenu', (ev) => {
   if (hand.touch) return;
   if (ui.menu || ui.tool) {
     ui.menu = ui.tool = null;
-    refresh();
+    return refresh();
   }
+  // Every order for this spot, where a click would walk there
+  if (!dragged && !locked()) pickAt(ev.clientX, ev.clientY, true);
 });
 export const DO: Record<KeyName, () => void> = {
   door: nextDoor,

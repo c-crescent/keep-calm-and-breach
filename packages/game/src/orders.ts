@@ -120,6 +120,12 @@ export const idle = () =>
               (men(q).some((o) => o.g) && ['Following you', 'Holding position', 'Covering'].includes(ui.view.task[q])))
           ),
       );
+/** Where someone walking from here would come into a room. */
+const nearestIn = (room: string, from: Tile): Tile =>
+  E.ZT[room]
+    .filter((t) => !E.CHOKE[E.I(t)])
+    .map((t): [number, Tile] => [E.far(ui.world, from, t), t])
+    .sort((a, b) => a[0] - b[0])[0]?.[1] || from;
 export function myEnd() {
   const o = me();
   let p: Tile = o.mv ? o.mv : o;
@@ -127,11 +133,17 @@ export function myEnd() {
     if (s.k === 'move') p = s.to;
     const g = (s.k === 'bag' || s.k === 'defuse') && ui.view.goals.find((q) => q.id === s.id);
     if (g && g.at) p = E.beside(ui.world, p, g.at) || p;
+    const c = s.k === 'order' ? s.c : null,
+      room = c?.zone || (s.k === 'sweep' && ui.view.sweeps[s.g]?.zone);
+    if (c?.d !== undefined) p = E.SIDES[c.d][1 - E.sideOf(ui.world, p, c.d)];
+    if (room && E.zone(p) !== room) p = nearestIn(room, p);
     if ((s.k === 'arrest' || s.k === 'check' || s.k === 'secure') && ui.view.known[s.id]) p = ui.view.known[s.id];
   }
   return { f: p.f, x: p.x, y: p.y };
 }
-export const flashesLeft = () => me().flash - plan().filter((s) => s.k === 'flash').length;
+export const flashesLeft = () =>
+  me().flash -
+  plan().filter((s) => s.k === 'flash' || (s.k === 'order' && (s.c.k === 'bang' || s.c.k === 'bangin'))).length;
 /** Your plan gives the mark this turn, by saying so or by opening the door they wait at. */
 export const markGiven = () => plan().some((s) => s.k === 'mark') || ui.pv.log.some((e) => e.type === 'mark');
 export const markWaiting = () =>

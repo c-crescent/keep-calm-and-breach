@@ -6,7 +6,7 @@ import { $, effectsSwitch, esc, hand, phone } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
-import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from './orders.ts';
+import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, the, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
 import { profile } from './squad.ts';
@@ -125,7 +125,27 @@ const STEP: Partial<Record<Step['k'], string>> = {
   cut: 'Cut the music',
   release: 'Release the doors',
 };
-export const stepText = (s: Step) => (s.k === 'move' ? (s.quiet ? 'Crouch' : 'Walk') : STEP[s.k] || s.k);
+const clearing = (zone?: string) => (zone ? 'Clear ' + the(zone) : 'Clear the room');
+export const stepText = (s: Step) =>
+  s.k === 'move'
+    ? s.quiet
+      ? 'Crouch'
+      : 'Walk'
+    : s.k === 'sweep'
+      ? clearing(ui.view.sweeps[s.g]?.zone)
+      : s.k === 'order'
+        ? s.c.zone
+          ? clearing(s.c.zone)
+          : COMMANDS[s.c.k]
+        : STEP[s.k] || s.k;
+/** Your plan in words. While you clear a room, the steps that lead up to it go without saying. */
+const planText = (l: Step[]) => {
+  const i = l.findIndex((s) => s.k === 'sweep');
+  return l
+    .filter((s, n) => n >= i || ('auto' in s && s.auto))
+    .map(stepText)
+    .join(', ');
+};
 export const k = (a: KeyName) => `<kbd>${label(KEYS[a])}</kbd>`;
 export function hint() {
   if (ui.tool === 'face') return 'Pick a spot to look at.';
@@ -134,6 +154,7 @@ export function hint() {
   if (ui.menu) return hand.touch ? 'Slide to an order and let go, or tap one.' : 'Pick an order, or press its number.';
   const act = ui.pv.frames.at(-1)!.officers.find((o) => o.id === ui.view.player)!.act;
   const keep = ui.pv.log.find((e) => e.type === 'cant' && e.who === ui.view.player);
+  if (keep && !/^(Too far|No clear)/.test(keep.text!)) return keep.text + '.';
   if (keep || act === 'nosight')
     return (
       (keep && /far/.test(keep.text!) ? 'Too far to throw. ' : 'No clear line to throw. ') +
@@ -225,7 +246,7 @@ export function panels() {
     },
     count = (f: number) => F.officers.filter((o) => o.f === f && o.hp > 0).length;
   $('crew').innerHTML =
-    card('you', 'You', [me()], plan().map(stepText).join(', ') || 'No orders yet') +
+    card('you', 'You', [me()], planText(plan()) || 'No orders yet') +
     (phone.matches
       ? `<div class="crew both ${ui.scope === 'team' ? 'on' : ''}"><div class="row"><button class="name" data-scope="team" ${busy || !scopesUp().includes('team') ? 'disabled' : ''}>Team</button></div></div>`
       : '') +
@@ -344,7 +365,7 @@ export function drawPanel() {
     el.innerHTML =
       ui.panel === 'log'
         ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-        : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go, Enter finishes a mission when only optional objectives are left, and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button>${volumes}`;
+        : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go, Enter finishes a mission when only optional objectives are left, and Esc closes. Right-click a spot for every order there. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button>${volumes}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {

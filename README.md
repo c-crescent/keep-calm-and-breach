@@ -61,7 +61,7 @@ Each officer carries a weapon, light or heavy armour, and three item slots. Item
 
 The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it. The pepper-ball gun works the same way: it blinds people for a shorter time, armoured or not, and wears down their will to fight.
 
-Everyone also carries light sticks, which take no slot and never run out. `T` drops one to mark a room: you leave it where your plan ends, and a pair drops it on top of whatever else it is doing. Blue and Green also mark every room they clear. Its glow stays on the map when nobody is there to see it, but it does not show who walks in. Suspects take no notice.
+Everyone also carries light sticks, which take no slot and never run out. `T` drops one to mark a room: you leave it where your plan ends, and a pair drops it on top of whatever else it is doing. You, Blue and Green also mark every room you clear. Its glow stays on the map when nobody is there to see it, but it does not show who walks in. Suspects take no notice.
 
 The equipment screen (`src/equipment.ts` in the game) always fits the window: a tab for each kind of equipment, and only the open list scrolls. Every weapon, armour and item needs a drawing in `src/gear-icons.ts`. More than half are from [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). That licence asks for credit, so each of those names its artist there and says if it was changed, and the mission select shows the credit. The others were drawn for this game.
 

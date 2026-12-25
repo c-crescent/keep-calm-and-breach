@@ -370,6 +370,8 @@ export type StepOf =
   | { k: 'hold'; code: string; base?: number; d?: number; go?: number }
   | { k: 'until'; n: number; d?: number; bang?: string; gone?: number }
   | { k: 'guard'; post?: number }
+  /** Something a pair could be told, for the player's own officer. It becomes steps when they get to it. */
+  | { k: 'order'; c: Command }
   | { k: 'sweep'; g: string; quiet?: boolean; to?: number; off?: number; alone?: number; jam?: number };
 export type Step = StepOf & Progress;
 export type StepKind = Step['k'];
