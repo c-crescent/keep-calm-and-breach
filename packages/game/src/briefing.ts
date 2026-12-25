@@ -15,6 +15,10 @@ import { gearNames, givenBy, nextUp, refreshStanding, standing } from './unlocks
 // ---- Briefing, before the mission
 const kept = store.get('setup');
 export const setup: Setup = { start: kept?.start || 0, gear: gearOf(kept) };
+/** On a phone the briefing and the equipment take turns. */
+let gearing = false;
+const steps = () =>
+  `<nav class="steps"><button class="back" data-back="1">Missions</button><span>${['Briefing', 'Equipment'].map((t, i) => `<button data-step="${i}" class="${+gearing === i ? 'on' : ''}" aria-pressed="${+gearing === i}">${t}</button>`).join('')}</span><button class="big" data-begin="1">Start the mission</button></nav>`;
 /** What to do here, and what is special about the place. */
 const here = () =>
   `<section class="aims">${(
@@ -37,15 +41,17 @@ export async function briefing() {
   fitSetup(setup);
   ui.menu = ui.playing = null;
   ui.panel = null;
+  gearing = false;
   const el = $('brief'),
     best = standing.progress.done[M.id],
     gear = gearNames(givenBy(M.id));
+  el.classList.remove('gearing');
   showScreen('brief');
   Sound.setMusic('theme');
   Sound.weather(D.weather);
   el.innerHTML =
     D.picture(true) +
-    `<div class="in"><div class="job-sheet"><div><button class="back" data-back="1">All missions</button><h1>${esc(D.title)}</h1><p class="sub">${esc(D.place)}, ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy ${D.weather || 'rain'}.</p></div>
+    `<div class="in">${steps()}<div class="job-sheet"><div><button class="back" data-back="1">All missions</button><h1>${esc(D.title)}</h1><p class="sub">${esc(D.place)}, ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy ${D.weather || 'rain'}.</p></div>
     <div class="read" tabindex="0" role="region" aria-label="Briefing"><div class="story">${D.brief.map((b) => `<p>${esc(b)}</p>`).join('')}</div>${here()}<p class="record">${best ? `Your best: ${gradeOf(best.score)}, ${best.score} points in ${best.turns} turns.` : gear ? `Completing this mission unlocks: ${gear}.` : ''}</p></div>
     <section class="ways"><h2>Way in</h2><div class="pick">${M.SPAWNS.squad.map((s, i) => `<button data-start="${i}" class="${setup.start === i ? 'on' : ''}" aria-pressed="${setup.start === i}">${s.name}<small>${D.ways[i]}</small></button>`).join('')}</div></section></div>
     <div class="sheet">${equipment(setup)}
@@ -63,6 +69,13 @@ $('brief').addEventListener('click', async (ev) => {
     return;
   }
   if (d.back) return missionSelect();
+  if (d.step) {
+    gearing = d.step === '1';
+    $('brief').classList.toggle('gearing', gearing);
+    $('brief').querySelector('.steps')!.outerHTML = steps();
+    $('brief').querySelector<HTMLElement>(`[data-step="${d.step}"]`)!.focus({ preventScroll: true });
+    return;
+  }
   if (d.start) {
     setup.start = +d.start;
     for (const el of $('brief').querySelectorAll<HTMLElement>('[data-start]')) {

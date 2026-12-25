@@ -11,9 +11,10 @@ import {
   type Tile,
 } from '@kcb/rules';
 import { C } from './art.ts';
-import { $, esc } from './dom.ts';
+import { $, esc, hand, phone } from './dom.ts';
+import { layFan, type Box, type Point } from './fan.ts';
 import { DO } from './input.ts';
-import { reveal, screen, view } from './map.ts';
+import { onStage, reveal, screen, view } from './map.ts';
 import { add, change, command, doorStep, dropStick, flip, low, myEnd, the } from './orders.ts';
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
@@ -255,13 +256,15 @@ export function openMenu(m: Menu) {
   ui.tool = null;
   ui.scrub = 0;
   ui.floor = m.to.f;
-  reveal(m.to);
+  // What a finger is on stays under it
+  if (!hand.touch || !onStage(m.to)) reveal(m.to);
   Sound.play('tick', { dry: true });
   refresh();
 }
 export function drawMenu() {
   const el = $('menu');
   el.hidden = !ui.menu;
+  el.classList.toggle('fan', hand.touch);
   const menu = ui.menu;
   if (!menu) return;
   type Line = { l: string; no?: string | null; i: number | 'x' };
@@ -296,6 +299,7 @@ export function placeMenu() {
   const el = $('menu'),
     menu = ui.menu;
   if (!menu || !el.children[1]) return;
+  if (el.classList.contains('fan')) return placeFan(el, menu);
   const s = $('stage').getBoundingClientRect(),
     p = screen(menu.to.x + 0.5, menu.to.y + 0.5),
     k = view.k * C,
@@ -309,6 +313,34 @@ export function placeMenu() {
   if (top < p.y && top + h > p.y) left = p.x + k + w < s.width ? p.x + k : p.x - k - w; // no room above or below: open beside it
   el.style.left = Math.max(4, Math.min(s.width - w - 4, left)) + 'px';
   el.style.top = top + 'px';
+}
+/** Where the orders of the open fan are. */
+export let fan: { boxes: Box[]; buttons: HTMLElement[] } = { boxes: [], buttons: [] };
+/** Fans the open menu out around what it is about, over the whole screen. */
+function placeFan(el: HTMLElement, menu: Menu) {
+  const s = $('stage').getBoundingClientRect(),
+    p = screen(menu.to.x + 0.5, menu.to.y + 0.5),
+    at: Point = { x: s.left + p.x, y: s.top + p.y },
+    buttons = [...el.querySelectorAll<HTMLElement>('.item:not(.esc)')],
+    inset = phone.matches ? parseFloat(getComputedStyle($('game')).paddingLeft) : 0,
+    { hub, boxes } = layFan(
+      at,
+      buttons.map((b) => ({ w: b.offsetWidth, h: b.offsetHeight })),
+      { w: innerWidth, h: innerHeight },
+      inset,
+    );
+  buttons.forEach((b, i) => {
+    b.style.left = boxes[i].x + 'px';
+    b.style.top = boxes[i].y + 'px';
+  });
+  const cap = el.querySelector<HTMLElement>('.cap')!;
+  cap.style.left =
+    Math.max(inset + 6 + cap.offsetWidth / 2, Math.min(innerWidth - inset - 6 - cap.offsetWidth / 2, hub.x)) + 'px';
+  cap.style.top = Math.min(...boxes.map((b) => b.y)) - 25 + 'px';
+  el.style.left = el.style.top = '';
+  el.style.setProperty('--x', hub.x + 'px');
+  el.style.setProperty('--y', hub.y + 'px');
+  fan = { boxes, buttons };
 }
 // ---- Input
 export function target() {

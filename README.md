@@ -2,11 +2,13 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.4 ([what's in it](CHANGELOG.md)). Nine missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, and a courthouse with a witness to bring out. Made for a desktop browser with a mouse and keyboard.
+Version 0.4 ([what's in it](CHANGELOG.md)). Nine missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, and a courthouse with a witness to bring out. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
 
 ## Play
 
 Play the latest version at https://c-crescent.github.io/keep-calm-and-breach/. Press `?` in the game for the keys, which you can change.
+
+On a phone, hold a finger on a door, a person or a spot to fan out the orders, slide to one and let go. Tap the floor to walk there, and use two fingers to move and zoom the map.
 
 To run it yourself you need [Node.js](https://nodejs.org) 22.18 or later:
 
@@ -32,6 +34,7 @@ The rules and the screen are two packages, and only messages pass between them.
 **`packages/game`** is the screen: map, menus, sound and look.
 
 - `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
+- `src/touch.ts`, `src/fan.ts` and `src/phone.css`: fingers on the map, the orders fanned out around one, and the layout for phones held sideways. Every rule of that layout stands inside one query, so a change there never reaches a computer.
 - `src/maps/`: each map's briefing, wording, furniture details, light, room notes, machines that can be heard and holes broken through walls. `src/story.ts` says what a story holds.
 - `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
 - `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.

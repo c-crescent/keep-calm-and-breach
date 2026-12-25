@@ -4,7 +4,7 @@ import { LOOKS, profile } from './squad.ts';
 import { E, M } from './rules.ts';
 import { D } from './story.ts';
 import { C } from './art.ts';
-import { $, esc } from './dom.ts';
+import { $, esc, hand, phone } from './dom.ts';
 import { pushOf, settle } from './impact.ts';
 import {
   afterglow,
@@ -50,6 +50,9 @@ const TIGHT = 0.65,
 let stage = { w: 0, h: 0 };
 /** The spot of the map that the player is looking at, in tiles. */
 let centre = { x: 0, y: 0 };
+/** How far the player has zoomed in or out with two fingers. Nothing until they do. */
+let zoom: number | null = null;
+const CLOSEST = 1.8;
 /** Whether some of the map is off the screen. */
 export let wide = false;
 export function fit() {
@@ -57,8 +60,9 @@ export function fit() {
     whole = Math.min(b.width / (M.W * C), b.height / (M.H * C));
   if (!b.width) return;
   stage = { w: b.width, h: b.height };
-  view.k = whole < TIGHT ? ROOMY : whole;
-  wide = whole < TIGHT;
+  if (zoom) zoom = Math.max(whole, Math.min(CLOSEST, zoom));
+  view.k = zoom ?? (whole < TIGHT ? ROOMY : whole);
+  wide = zoom ? zoom > whole : whole < TIGHT;
   $('stage').classList.toggle('wide', wide);
   $('rain').width = b.width;
   $('rain').height = b.height;
@@ -69,8 +73,12 @@ export function fit() {
 /** Puts this spot in the middle of the screen, as near as the edges of the map allow. */
 function scroll(x: number, y: number) {
   const t = C * view.k,
+    // On a phone, words lie over the edges of the stage. The map can be pulled out from under them
+    slack = phone.matches ? 40 : 0,
     along = (size: number, tiles: number, at: number) =>
-      size >= tiles * t ? (size - tiles * t) / 2 : Math.max(size - tiles * t, Math.min(0, size / 2 - at * t));
+      size >= tiles * t
+        ? (size - tiles * t) / 2
+        : Math.max(size - tiles * t - slack, Math.min(slack, size / 2 - at * t));
   view.x = along(stage.w, M.W, x);
   view.y = along(stage.h, M.H, y);
   // Kept from the corrected position, so that a drag past the edge has no slack to take up on the way back
@@ -82,12 +90,30 @@ function scroll(x: number, y: number) {
 }
 /** Moves the map by this many pixels. */
 export const drag = (dx: number, dy: number) => scroll(centre.x - dx / (C * view.k), centre.y - dy / (C * view.k));
+/** Zooms by this much around a spot of the stage, in pixels, which stays where it is. */
+export function pinch(by: number, x: number, y: number) {
+  const whole = Math.min(stage.w / (M.W * C), stage.h / (M.H * C)),
+    k = Math.max(whole, Math.min(Math.max(whole, CLOSEST), view.k * by)),
+    tx = (x - view.x) / view.k,
+    ty = (y - view.y) / view.k;
+  zoom = view.k = k;
+  wide = k > whole;
+  $('stage').classList.toggle('wide', wide);
+  scroll((tx + (stage.w / 2 - x) / k) / C, (ty + (stage.h / 2 - y) / k) / C);
+}
+/** Whether this tile can be seen on the stage, and not just its edge. */
+export function onStage(p: { x: number; y: number }) {
+  const q = screen(p.x + 0.5, p.y + 0.5);
+  return q.x > 0 && q.y > 0 && q.x < stage.w && q.y < stage.h;
+}
 /** Moves the map just far enough to show this tile with some room around it. middle: puts it in the middle. */
 export function reveal(p: { x: number; y: number }, middle = false) {
   if (!wide) return;
   const t = C * view.k,
     near = (at: number, size: number, c: number) => {
-      const reach = Math.max(0, size / 2 / t - 4);
+      const half = size / 2 / t,
+        // Four tiles are most of a phone's screen
+        reach = Math.max(0, half - (hand.touch ? Math.min(4, half / 2) : 4));
       return Math.max(at - reach, Math.min(at + reach, c));
     };
   scroll(
@@ -98,6 +124,7 @@ export function reveal(p: { x: number; y: number }, middle = false) {
 /** Draws the map that is open now. */
 export function resetMap() {
   drawn = -1;
+  zoom = null;
   settle();
   makeLight();
   $('night').innerHTML = nightDefs();
