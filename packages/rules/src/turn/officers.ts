@@ -1,13 +1,14 @@
 import { able, civOut, danger, handsUp, out } from '../people.ts';
-import { MUSIC, WEAPON, WOUND } from '../numbers.ts';
+import { MUSIC, STEEL, WEAPON, WOUND } from '../numbers.ts';
 import { roll } from '../random.ts';
 import type { Civilian, DoorState, Officer, Person, Shot, Step, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
+import type { Commands } from '../commands.ts';
 import type { Officers, Turn } from './turn.ts';
 
 type Facing = { fx: number; fy: number };
 
-export function createOfficers(w: World, ctx: Turn): Officers {
+export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']): Officers {
   const {
     CHOKE,
     DIRS,
@@ -78,6 +79,16 @@ export function createOfficers(w: World, ctx: Turn): Officers {
     if (st.on !== D.id) {
       st.on = D.id;
       st.n0 = 0;
+    }
+    // A steel door keeps what has been done to its lock, whoever carries on
+    if (D.locked && DOORS[D.id].kind === 'steel') {
+      o.act = 'pick';
+      D.picked = (D.picked || 0) + 1;
+      if (D.picked >= STEEL.pick) {
+        D.locked = false;
+        say('door', D, 'Steel door unlocked', true, o);
+      }
+      return false;
     }
     const spent = (st.n0 = (st.n0 || 0) + 1);
     if (D.locked && !D.knowLock && !preview && spent >= 6) {
@@ -528,6 +539,18 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         }
         return;
       }
+      if (st.k === 'release') {
+        if (S.steel !== 'locked' || !M.RELEASE || !near(o, M.RELEASE)) {
+          next();
+          continue;
+        }
+        face(o, M.RELEASE);
+        if (run(STEEL.release, 'release')) {
+          ctx.release(o);
+          next();
+        }
+        return;
+      }
       if (st.k === 'face') {
         o.look = st.to;
         face(o, st.to);
@@ -783,6 +806,12 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         next();
         continue;
       }
+      const no = !D.open && refusal(D, st.k);
+      if (no) {
+        say('cant', o, no);
+        next();
+        continue;
+      }
       face(o, D);
       if (st.k === 'knock') {
         if (run(R.knock, 'knock')) {
@@ -906,7 +935,12 @@ export function createOfficers(w: World, ctx: Turn): Officers {
       if (st.k === 'kick') {
         if (run(R.kick, 'kick')) {
           ctx.noise(D, R.noise.kick, 'a kick at the door');
-          if (D.locked && !preview && roll(S, o.id, 'kick') >= R.kickLocked) {
+          if (
+            D.locked &&
+            !preview &&
+            !(M.THIN && DOORS[D.id].kind === 'door') &&
+            roll(S, o.id, 'kick') >= R.kickLocked
+          ) {
             D.knowLock = true;
             st.t = 0;
             say('door', D, 'The lock holds. Kicking again', true, o);

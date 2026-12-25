@@ -9,6 +9,8 @@ export const bank: MapData = {
   W: 46,
   H: 30,
   BASEMENT: true,
+  // The desk with the monitors in the security room
+  RELEASE: [0, 30, 8],
   // prettier-ignore
   SHELL: [[0, 2, 7, 30, 19], [0, 18, 2, 24, 14],
     [1, 2, 19, 13, 8], [1, 5, 15, 13, 7], [1, 17, 9, 12, 13], [1, 28, 8, 12, 17], [1, 35, 21, 10, 4], [1, 32, 4, 4, 5], [1, 2, 17, 4, 4]],

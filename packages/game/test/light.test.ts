@@ -1,8 +1,10 @@
 import { createMap } from '../../rules/src/map.ts';
 import { MAPS } from '@kcb/rules';
 import { expect, test } from 'vitest';
+import { bankStory } from '../src/maps/bank.ts';
 import { clinicStory } from '../src/maps/clinic.ts';
 import { clubStory } from '../src/maps/club.ts';
+import { flatsStory } from '../src/maps/flats.ts';
 import { houseStory } from '../src/maps/house.ts';
 import { lodgeStory } from '../src/maps/lodge.ts';
 import { shopStory } from '../src/maps/shop.ts';
@@ -51,22 +53,21 @@ test('no lamp flashes more than three times a second', () => {
       expect(flashes).toBeLessThanOrEqual(3);
     }
 });
-test.each([houseStory, clinicStory, shopStory, clubStory, lodgeStory].map((s) => [s.title, s] as const))(
-  'the lamps of %s fit it',
-  (_, story) => {
-    const data = MAPS.find(
-        (m) =>
-          m.SPAWNS.squad.length === story.ways.length &&
-          Object.keys(story.notes).every((r) => m.ROOMS.some((q) => q[1] === r)),
-      )!,
-      M = createMap(data);
-    for (const [f, x, y, reach, colour] of story.light.lamps) {
-      expect([0, 1]).toContain(f);
-      expect(x > 0 && x < M.W && y > 0 && y < M.H).toBe(true);
-      // Inside a wall it would light nothing but the wall
-      expect(M.cell(f, Math.floor(x), Math.floor(y)), `lamp at ${f}, ${x}, ${y}`).not.toBe('#');
-      expect(reach).toBeLessThan(12);
-      expect(colour).toMatch(/^#[0-9a-f]{6}$/);
-    }
-  },
-);
+test.each(
+  [houseStory, clinicStory, shopStory, clubStory, lodgeStory, flatsStory, bankStory].map((s) => [s.title, s] as const),
+)('the lamps of %s fit it', (_, story) => {
+  const data = MAPS.find(
+      (m) =>
+        m.SPAWNS.squad.length === story.ways.length &&
+        Object.keys(story.notes).every((r) => m.ROOMS.some((q) => q[1] === r)),
+    )!,
+    M = createMap(data);
+  for (const [f, x, y, reach, colour] of story.light.lamps) {
+    expect([0, 1]).toContain(f);
+    expect(x > 0 && x < M.W && y > 0 && y < M.H).toBe(true);
+    // Inside a wall it would light nothing but the wall
+    expect(M.cell(f, Math.floor(x), Math.floor(y)), `lamp at ${f}, ${x}, ${y}`).not.toBe('#');
+    expect(reach).toBeLessThan(12);
+    expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+  }
+});

@@ -77,21 +77,23 @@ export function items(): Item[] {
         ]
       : [c('secure', { id }, help), c('look', { to })];
   }
-  if (kind === 'music')
+  if (kind === 'music' || kind === 'release') {
+    const k = kind === 'music' ? 'cut' : 'release';
     return you
       ? [
-          can('cut', COMMANDS.cut, () => {
-            const spot = E.decks(ui.world, myEnd()).find(
+          can(k, COMMANDS[k], () => {
+            const spot = E.decks(ui.world, myEnd(), to).find(
               (t) => !ui.view.officers.some((o) => o.hp > 0 && o.id !== ui.view.player && E.same(o, t)),
             );
             change(() => {
               if (!E.near(myEnd(), to)) plan().push({ k: 'move', to: spot || to, quiet: low() });
-              plan().push({ k: 'cut' });
+              plan().push({ k });
             });
           }),
           ['Look at', () => add({ k: 'face', to })],
         ]
-      : [c('cut'), c('look', { to })];
+      : [c(k), c('look', { to })];
+  }
   if (kind === 'tile') {
     const z = E.zone(to),
       up = otherEnd(to),
@@ -105,7 +107,13 @@ export function items(): Item[] {
     if (!you) {
       if (z && z !== 'Outside') l.push(c('sweep', { zone: z }, 'Clear ' + the(z)));
       if (up)
-        l.push(c('sweep', { zone: E.zone(up)! }, (up.f ? 'Go up, clear ' : 'Go down, clear ') + the(E.zone(up)!)));
+        l.push(
+          c(
+            'sweep',
+            { zone: E.zone(up)! },
+            (!!up.f !== M.BASEMENT ? 'Go up, clear ' : 'Go down, clear ') + the(E.zone(up)!),
+          ),
+        );
       l.push(c('look', { to }), c('flash', { to }));
     }
     return l;
@@ -187,6 +195,7 @@ export function drawMenu() {
     door: menu.kind === 'door' && E.DOORS[menu.d].name,
     tile: E.zone(menu.to),
     music: 'The decks',
+    release: 'Security desk',
     suspect: 'Suspect',
     hostage: 'Hostage',
     officer: ui.scope === 'you' ? 'You' : cap(ui.scope),

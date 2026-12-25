@@ -44,6 +44,16 @@ export function createEvents(w: World, ctx: Turn): Events {
       say('alert', s, name(s) + ' notices that the music has stopped', squadSees(S, s));
     }
   }
+  function release(by: Person) {
+    if (S.steel !== 'locked') return;
+    S.steel = 'released';
+    for (const D of S.doors)
+      if (w.DOORS[D.id].kind === 'steel') {
+        D.locked = false;
+        if (D.thought) D.thought.locked = false;
+      }
+    say('release', M.RELEASE!, 'The steel doors are released', true, by);
+  }
   function bolt(c: Civilian) {
     if (c.wounded) return;
     const z = zone(c),
@@ -262,5 +272,5 @@ export function createEvents(w: World, ctx: Turn): Events {
     if (!mine && off(b) && b.hp > 0 && !b.stun && !b.track) face(b, a);
     noise(a, R.noise.shot, 'gunfire');
   }
-  return { noise, silence, bolt, draw, openDoor, flashAt, hurt, shaken, shoot };
+  return { noise, silence, release, bolt, draw, openDoor, flashAt, hurt, shaken, shoot };
 }

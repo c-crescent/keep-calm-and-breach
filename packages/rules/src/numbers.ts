@@ -85,6 +85,13 @@ export const MUSIC = {
   /** How often, out of 100, a suspect in that room who expects trouble goes to cut it, each turn. */
   suspect: 12,
 };
+/** For the maps with steel doors. */
+export const STEEL = {
+  /** Tenths of a second it takes to pick the lock. The work stays done if someone else carries on. */
+  pick: 120,
+  /** Tenths of a second it takes to unlock them all from the panel. */
+  release: 20,
+};
 /** For the maps with a wounded hostage. */
 export const WOUND = {
   /** Tenths of a second it takes to stop the bleeding. */

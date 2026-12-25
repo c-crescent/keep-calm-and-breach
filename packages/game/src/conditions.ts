@@ -28,6 +28,9 @@ export const ICON = {
   lost: 'M6 6l12 12M18 6L6 18',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3',
   muted: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3M3 3l18 18',
+  steel: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2.5',
+  released: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.8-1.2M12 15v2.5',
+  thin: 'M6 21V3h12v18M3 21h18M12 7l-2 4l4 2l-2 4',
   footsteps:
     'M7 4c2 0 3 2 3 4s-1 4-2.5 4S5 10 5 8s.5-4 2-4M5.5 15h4M16 9c2 0 3 2 3 4s-1 4-2.5 4S14 15 14 13s.5-4 2-4M14.5 20h4',
   camera: 'M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
@@ -97,6 +100,28 @@ export function conditions(M: GameMap, view?: TeamView): Item[] {
       state: cut ? 'off' : 'on',
     });
   }
+  if (M.DOORS.some((d) => d.kind === 'steel')) {
+    const open = view?.steel === 'released';
+    list.push({
+      id: 'steel',
+      icon: open ? ICON.released : ICON.steel,
+      label: open ? 'Steel doors released' : 'Steel doors',
+      short: open ? 'They open like any other' : 'Pick, blow or release them',
+      text: open
+        ? 'Every steel door is unlocked. They still can’t be kicked, listened at or looked under.'
+        : 'They can’t be kicked in, listened at or looked under. Pick one slowly, blow it with a charge, or release them all from the desk in the security room.',
+      state: open ? 'off' : 'on',
+    });
+  }
+  if (M.THIN)
+    list.push({
+      id: 'thin',
+      icon: ICON.thin,
+      label: 'Thin doors',
+      short: 'One kick opens any of them',
+      text: 'A locked door inside gives at the first kick. But every sound goes straight through them, yours and theirs.',
+      state: 'on',
+    });
   if (M.CARRY > 1)
     list.push({
       id: 'footsteps',

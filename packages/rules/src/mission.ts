@@ -72,7 +72,7 @@ export function createMission(w: World) {
         wait: 0,
       };
     });
-    // The leader waits upstairs with one hostage. The rest are spread over both floors.
+    // The leader waits with one hostage. The rest are spread over both floors.
     const L = T(take(M.SPAWNS.leader.slice(), 'leader')),
       used = [L],
       spread = (list: Spot[], n: string, gap: [most: number, apart: number], bad: (p: Tile) => boolean) => {
@@ -159,6 +159,7 @@ export function createMission(w: World) {
       unseen: 0,
     }));
     if (M.MUSIC) S.music = 'on';
+    if (M.RELEASE) S.steel = 'locked';
     const lead = ZD[zone(L)!];
     S.doors = DOORS.map((d): DoorState => ({
       id: d.id,
@@ -168,15 +169,16 @@ export function createMission(w: World) {
       open: d.kind === 'arch',
       arch: d.kind === 'arch',
       locked:
-        d.kind === 'outside'
+        d.kind === 'steel' ||
+        (d.kind === 'outside'
           ? r('lock' + d.id) < 60
           : lead.includes(d.id)
             ? r('lock' + d.id) < 70
-            : d.kind === 'door' && r('lock' + d.id) < 12,
-      trapped: d.kind !== 'arch' && r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
+            : d.kind === 'door' && r('lock' + d.id) < 12),
+      trapped: d.kind !== 'arch' && d.kind !== 'steel' && r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
       charge: false,
       wedged: false,
-      knowLock: false,
+      knowLock: d.kind === 'steel',
       knowTrap: false,
       seen: d.kind === 'arch',
     }));

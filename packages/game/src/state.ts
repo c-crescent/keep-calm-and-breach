@@ -1,6 +1,7 @@
 /* What this screen is showing right now, and small questions about it.
    ui.view is all the screen knows about the mission. The host decides what is in it. */
 import type { KeyName } from './keys.ts';
+import { M } from './rules.ts';
 import {
   believedState,
   type Frame,
@@ -33,7 +34,9 @@ export interface Note {
   v: string;
 }
 export type Menu = { to: Tile } & (
-  { kind: 'door'; d: number } | { kind: 'tile' | 'music' } | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
+  | { kind: 'door'; d: number }
+  | { kind: 'tile' | 'music' | 'release' }
+  | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
 );
 export interface Playing {
   frames: Frame[];
@@ -126,6 +129,12 @@ export const music = () => {
     cut = P ? P.frames.findIndex((f) => f.ev.some((e) => e.type === 'music')) : -1;
   return P && cut >= 0 ? (P.i < cut ? 'on' : 'cut') : ui.view.music;
 };
+/** The same for the steel doors. */
+export const steel = () => {
+  const P = ui.playing,
+    done = P ? P.frames.findIndex((f) => f.ev.some((e) => e.type === 'release')) : -1;
+  return P && done >= 0 ? (P.i < done ? 'locked' : 'released') : ui.view.steel;
+};
 export function clear() {
   ui.menu = ui.tool = ui.playing = ui.frames = null;
   ui.before = null;
@@ -149,7 +158,8 @@ export const SCOPES: [Scope, string][] = [
   ['blue', 'Blue'],
   ['green', 'Green'],
 ];
-export const FLOORS = ['Ground', 'Upstairs'];
+/** What the two floors of this map are called on the buttons. */
+export const floors = () => ['Ground', M.BASEMENT ? 'Basement' : 'Upstairs'];
 export const scopesUp = (): Scope[] =>
   SCOPES.map(([q]) => q).filter(
     (q) => q === 'you' || (q === 'team' ? (['blue', 'green'] as const) : [q]).flatMap(men).length,

@@ -2,6 +2,7 @@
 import type { Tile } from '@kcb/rules';
 import { hear } from './hearing.ts';
 import { E, M } from './rules.ts';
+import { D } from './story.ts';
 import * as Sound from './sound.ts';
 import { me, music, ui } from './state.ts';
 import { threat } from './refresh.ts';
@@ -19,6 +20,7 @@ export function heard(from: Tile) {
 }
 export function surroundings() {
   void Sound.source('club', M.MUSIC && music() === 'on' ? heard(M.MUSIC) : null);
+  for (const [name, at] of D.machines || []) void Sound.source(name, heard(at));
   const fires = M.FURNITURE.filter((o) => o.kind === 'hearth').map((o) =>
     heard({ f: o.f, x: o.x + (o.w - 1) / 2, y: o.y + (o.h - 1) / 2 }),
   );

@@ -18,7 +18,13 @@ export function createTurns(w: World, commands: Commands) {
     preview: nobody but the squad acts, and nothing is rolled. */
   function resolveTurn(state: State, orders: Orders, preview = false): TurnResult {
     const ctx = createContext(w, state, preview) as Turn;
-    Object.assign(ctx, createEvents(w, ctx), createOfficers(w, ctx), createSuspects(w, ctx), createMovement(w, ctx));
+    Object.assign(
+      ctx,
+      createEvents(w, ctx),
+      createOfficers(w, ctx, commands.refusal),
+      createSuspects(w, ctx),
+      createMovement(w, ctx),
+    );
     const { S, R, frames, log, say, people } = ctx,
       outside = createOutside(w, ctx);
 
@@ -117,7 +123,12 @@ export function createTurns(w: World, commands: Commands) {
         const s = S.suspects.find((s) => !secured(s));
         if (s) {
           S.radio = s.f;
-          say('radio', me, 'Radio: someone is still at large ' + (s.f ? 'upstairs' : 'on the ground floor'));
+          say(
+            'radio',
+            me,
+            'Radio: someone is still at large ' +
+              (!s.f ? 'on the ground floor' : w.M.BASEMENT ? 'in the basement' : 'upstairs'),
+          );
         }
       }
       for (const g in S.sweeps)

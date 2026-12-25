@@ -185,7 +185,13 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         s.fy = d[1];
       } else if (r < 78 || s.leader || S.turn < 3) s.goal = pick(S, s.id, 'go', here);
       else {
-        const d = pick(S, s.id, 'door', ZD[z]),
+        // They have the codes of the steel doors, but don't go through one for no reason
+        const ways = ZD[z].filter((d) => S.doors[d].open || DOORS[d].kind !== 'steel');
+        if (!ways.length) {
+          s.goal = pick(S, s.id, 'go', here);
+          return;
+        }
+        const d = pick(S, s.id, 'door', ways),
           q = zone(SIDES[d].find((p) => zone(p) !== z)!);
         if (inHouse(q))
           s.goal = pick(
@@ -331,11 +337,11 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     if (d >= 0 && !D.open) {
       face(e, D);
       e.work = (e.work || 0) + 1;
+      if (civ(e) && (D.wedged || DOORS[d].kind === 'steel')) {
+        e.goal = null;
+        return true;
+      }
       if (D.wedged) {
-        if (civ(e)) {
-          e.goal = null;
-          return true;
-        }
         if (e.work === 5) {
           say('force', D, 'Someone is forcing the wedged door');
           ctx.noise(D, R.noise.force, 'a door being forced');

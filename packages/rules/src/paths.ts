@@ -8,7 +8,7 @@ interface Field {
 }
 
 export function createPaths(w: Tables) {
-  const { I, N, NEXT, P, SIDES, ZONE, doorAt } = w;
+  const { DOORS, I, M, N, NEXT, P, SIDES, ZONE, doorAt } = w;
 
   // ---- Walking distance from a tile to everywhere. kind: 'o' officers, 's' suspects and civilians, 'n' how far sound carries.
   const FIELDS = new Map<string, Field>();
@@ -31,19 +31,29 @@ export function createPaths(w: Tables) {
           if (kind === 's' && ZONE[j] === 'Outside') continue;
           const d = doorAt[j];
           let n = c + cost;
-          if (d >= 0 && !S.doors[d].open)
+          if (d >= 0 && !S.doors[d].open) {
+            const steel = DOORS[d].kind === 'steel';
             n +=
               kind === 'n'
-                ? 15
+                ? steel
+                  ? 45
+                  : M.THIN
+                    ? 0
+                    : 15
                 : S.doors[d].wedged
                   ? kind === 'o'
                     ? 40
                     : 400
                   : kind === 'o'
                     ? S.doors[d].knowLock && S.doors[d].locked
-                      ? 45
+                      ? steel
+                        ? 120
+                        : 45
                       : 12
-                    : 8;
+                    : steel
+                      ? 80
+                      : 8;
+          }
           if (n < D[j]) {
             D[j] = n;
             Q[j] = i;

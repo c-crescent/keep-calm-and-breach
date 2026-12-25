@@ -2,8 +2,10 @@
 import { MAPS, type MapData } from '@kcb/rules';
 import { useRules } from '../rules.ts';
 import { useStory, type Story } from '../story.ts';
+import { bankStory } from './bank.ts';
 import { clinicStory } from './clinic.ts';
 import { clubStory } from './club.ts';
+import { flatsStory } from './flats.ts';
 import { houseStory } from './house.ts';
 import { lodgeStory } from './lodge.ts';
 import { shopStory } from './shop.ts';
@@ -15,6 +17,8 @@ const STORIES: Record<string, Story> = {
   shop: shopStory,
   club: clubStory,
   lodge: lodgeStory,
+  flats: flatsStory,
+  bank: bankStory,
 };
 
 export const maps: { data: MapData; story: Story }[] = MAPS.map((data) => ({ data, story: STORIES[data.id] }));

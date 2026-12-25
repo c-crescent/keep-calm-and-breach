@@ -10,6 +10,8 @@ export interface Events {
   silence(by: Person): void;
   bolt(c: Civilian): void;
   draw(o: Officer): void;
+  /** Unlocks every steel door from the panel. */
+  release(by: Person): void;
   openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'charge' | 'force'): void;
   flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string): void;
   hurt(e: Person, n: number, by?: Person): void;

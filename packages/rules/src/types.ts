@@ -13,6 +13,7 @@ export interface Pose extends Tile {
 }
 
 // ---- Maps
+/** steel: locked from the start. Nobody can kick it in, listen at it or look under it. */
 export type DoorKind = 'door' | 'arch' | 'outside' | 'steel';
 export interface DoorInfo extends Tile {
   id: number;
@@ -81,6 +82,10 @@ export interface MapData {
   WATCHERS?: Watcher[];
   /** Loud music hides every footstep, and listening at doors is no use, until someone cuts it here. */
   MUSIC?: Spot;
+  /** Where all the steel doors can be unlocked at once: the panel or desk itself, which nobody can stand on. */
+  RELEASE?: Spot;
+  /** Doors inside are thin: a locked one gives at the first kick, and sound goes straight through. */
+  THIN?: boolean;
   /** How far footsteps carry, compared with an ordinary building. */
   CARRY?: number;
   /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
@@ -231,6 +236,8 @@ export interface DoorState extends Tile {
   trapped: boolean;
   charge: boolean;
   wedged: boolean;
+  /** How long someone has worked on the lock of a steel door, in tenths of a second. */
+  picked?: number;
   knowLock: boolean;
   knowTrap: boolean;
   /** What the team last saw: open or shut. */
@@ -271,6 +278,7 @@ export type StepOf =
   | ({ k: 'secure' } & Handling)
   | { k: 'cover'; id: string; quiet?: boolean }
   | { k: 'cut' }
+  | { k: 'release' }
   | { k: DoorWork; d: number }
   /** code M waits for the player's mark. d = the door it is for, go = that door was opened, which counts as the mark. */
   | { k: 'hold'; code: string; base?: number; d?: number; go?: number }
@@ -298,6 +306,7 @@ export type CommandKind =
   | 'look'
   | 'flash'
   | 'cut'
+  | 'release'
   | 'arrest'
   | 'check'
   | 'secure'
@@ -401,6 +410,8 @@ export interface State {
   clock?: Clock;
   /** Only on maps with music. */
   music?: 'on' | 'cut';
+  /** Only on maps with steel doors that can be released together. */
+  steel?: 'locked' | 'released';
   /** The room where the watchers last reported each person. */
   reported?: Record<string, string>;
 }

@@ -599,6 +599,11 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
     circ(1, 4, 14, '#0000002e') + circ(0, 0, 14, '#9aa3a8') + circ(0, 0, 10, '#c3cacd') + circ(0, 0, 3, '#5b6167'),
   butts: () => circ(0, 0, 8, '#4b5055') + path('M-4 -2l6 2M0 4l5 -3', '#f3f1ea', 2.5),
   bucket: () => circ(0, 0, 12, '#c3cacd') + circ(0, 0, 9, '#dff1f6') + rect(-3, -13, 6, 18, '#3e6547', 3),
+  drill: () =>
+    rect(-13, -7, 20, 14, '#c9a24a', 3) +
+    rect(-9, 5, 8, 11, '#2b2f35', 2) +
+    path('M7 0h9', '#9aa3a8', 5) +
+    path('M16 0h8', '#d7dade', 2.5),
   safeopen: () =>
     rect(-14, -10, 24, 22, '#3c444c', 2) + rect(-10, -6, 16, 14, '#14161b', 1) + rect(11, -12, 4, 24, '#6d7883', 1),
   cash: (w) =>
@@ -755,6 +760,22 @@ export function floor(f: number) {
   if (f && M.VOID.length) g += below();
   g += `<path d="${lines}" stroke="#00000017" fill="none"/>`;
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind === 'rug') g += decor(kind, x, y, w, h, a);
+  // Knocked through a wall by hand: broken edges, and what fell out of them
+  for (const d of M.DOORS)
+    if (d.f === f && D.holes?.includes(d.name)) {
+      const v = M.sides(d)[0].x === d.x,
+        jag =
+          'M-20 -22L-9 -20L-13 -11L-6 -3L-12 5L-8 13L-14 22L-20 22zM20 -22L10 -21L14 -12L7 -5L13 3L8 12L12 22L20 22z';
+      g += `<g transform="translate(${d.x * C + 20},${d.y * C + 20})${v ? '' : ' rotate(90)'}"><path d="${jag}" fill="${D.light.wall}"/>${[
+        [-2, -14, 5],
+        [3, 9, 6],
+        [-4, 25, 4],
+        [6, -26, 5],
+        [1, 1, 3],
+      ]
+        .map(([a, b, r], i) => rect(a, b, r * 1.5, r, i % 2 ? '#8d8a83' : '#a7a298', 1))
+        .join('')}</g>`;
+    }
   for (const s of M.STAIRS) {
     const rows = f ? s.high : s.low,
       x = s.x[0] * C,
@@ -905,19 +926,28 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swun
   const v = M.sides(d)[0].x === d.x,
     x = d.x * C,
     y = d.y * C,
-    out = d.kind === 'outside';
+    out = d.kind === 'outside',
+    steel = d.kind === 'steel';
   let g = '';
+  const marks =
+    st === 2
+      ? rect(12, 11, 16, 18, '#ff5b45', 2)
+      : st === 3
+        ? `<path d="M6 28h12l-12 9zM34 28h-12l12 9z" fill="#ffb52e"/>`
+        : '';
   if (d.kind !== 'arch') {
     g =
       st === 1
-        ? rect(0, -4, 6, 38, '#f2efe8', 1, swung ? 'class="swung"' : '')
-        : rect(0, 14, C, 12, out ? '#e9d9a8' : '#f2efe8', 1) +
-          circ(33, 20, 2.5, '#6d583f') +
-          (st === 2
-            ? rect(12, 11, 16, 18, '#ff5b45', 2)
-            : st === 3
-              ? `<path d="M6 28h12l-12 9zM34 28h-12l12 9z" fill="#ffb52e"/>`
-              : '');
+        ? rect(0, -4, steel ? 9 : 6, 38, steel ? '#8fa6bb' : '#f2efe8', 1, swung ? 'class="swung"' : '')
+        : steel
+          ? rect(0, 9, C, 22, '#1b2129', 2) +
+            rect(1.5, 10.5, C - 3, 19, '#8fa6bb', 2) +
+            path('M4 15.5h32M4 24.5h32', '#5f7588', 2) +
+            [6, 34].map((x) => circ(x, 20, 1.8, '#33424f')).join('') +
+            circ(20, 20, 6, '#33424f') +
+            circ(20, 20, 3.2, '#c9d6e2') +
+            marks
+          : rect(0, 14, C, 12, out ? '#e9d9a8' : '#f2efe8', 1) + circ(33, 20, 2.5, '#6d583f') + marks;
   }
   return (
     `<g transform="translate(${x + 20},${y + 20})${v ? '' : ' rotate(90)'} translate(-20,-20)">${g}</g>` +
@@ -925,8 +955,8 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swun
   );
 }
 /** Where the music can be cut: a note over the decks, struck through once it is off. */
-export const note = (p: Tile, on: boolean) =>
-  `<g transform="translate(${p.x * C + 20},${p.y * C - 14})" opacity="${on ? 1 : 0.6}"><circle r="15" fill="#0c0d0f" opacity=".85"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${on ? ICON.music : ICON.muted}"/></g></g>`;
+export const note = (p: Tile, sign: 'music' | 'muted' | 'steel' | 'released') =>
+  `<g transform="translate(${p.x * C + 20},${p.y * C - 14})" opacity="${sign === 'music' || sign === 'steel' ? 1 : 0.6}"><circle r="15" fill="#0c0d0f" opacity=".85"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[sign]}"/></g></g>`;
 // The spot an order is for, in the colour of whoever gets it, with a dark edge so it shows on pale floors
 export const target = (p: Tile, colour: string) =>
   (

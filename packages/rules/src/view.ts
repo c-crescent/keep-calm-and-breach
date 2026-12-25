@@ -62,6 +62,8 @@ export interface TeamView {
   clock: Clock | null;
   /** Whether loud music plays. Missing on maps without music. */
   music?: 'on' | 'cut';
+  /** Whether the steel doors have been released. Missing on maps where they can't be. */
+  steel?: 'locked' | 'released';
   result: Result | null;
 }
 /** One tenth of a second as the team saw it. vis is packed into text: see packTiles(). */
@@ -113,6 +115,7 @@ const teamDoor = (d: DoorState): DoorState => ({
   seen: d.seen,
   knowLock: d.knowLock,
   knowTrap: d.knowTrap,
+  ...(d.picked ? { picked: d.picked } : {}),
   ...believed(d),
 });
 const tile = (p: Tile): Tile => ({ f: p.f, x: p.x, y: p.y });
@@ -154,6 +157,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     task: S.task,
     clock: S.clock || null,
     ...(S.music ? { music: S.music } : {}),
+    ...(S.steel ? { steel: S.steel } : {}),
     result: S.over
       ? {
           ...score(S),
@@ -227,6 +231,7 @@ export function believedState(view: TeamView): State {
     heard: [],
     known,
     ...(v.music ? { music: v.music } : {}),
+    ...(v.steel ? { steel: v.steel } : {}),
     player: v.player,
     marks: v.marks,
     bangs: v.bangs,

@@ -10,7 +10,7 @@ import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
 import { drawStatus } from './status.ts';
-import { FLOORS, SCOPES, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
+import { floors, SCOPES, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
 
 // ---- Panels
 export const ACT: Record<string, string> = {
@@ -37,6 +37,7 @@ export const ACT: Record<string, string> = {
   treat: 'Treat',
   wedge: 'Wedge',
   cut: 'Cut music',
+  release: 'Release doors',
   nosight: 'No clear throw',
   knock: 'Knock',
   stunned: 'Stunned',
@@ -92,6 +93,7 @@ const STEP: Partial<Record<Step['k'], string>> = {
   knock: 'Knock',
   wedge: 'Wedge',
   cut: 'Cut the music',
+  release: 'Release the doors',
 };
 export const stepText = (s: Step) => (s.k === 'move' ? (s.quiet ? 'Crouch' : 'Walk') : STEP[s.k] || s.k);
 export const k = (a: KeyName) => `<kbd>${label(KEYS[a])}</kbd>`;
@@ -194,7 +196,12 @@ export function panels() {
         ),
       )
       .join('') +
-    `<div class="floors">${FLOORS.map((_, f) => `<button data-floor="${f}" class="${ui.floor === f ? 'on' : ''} ${ui.hot[f] && ui.floor !== f ? 'hot' : ''}"><b>${FLOORS[f]} <kbd>${f + 5}</kbd></b><span>${count(f)} officer${count(f) === 1 ? '' : 's'}</span></button>`).join('')}</div><ul id="feed">${feed()}</ul>`;
+    `<div class="floors">${floors()
+      .map(
+        (name, f) =>
+          `<button data-floor="${f}" class="${ui.floor === f ? 'on' : ''} ${ui.hot[f] && ui.floor !== f ? 'hot' : ''}"><b>${name} <kbd>${f + 5}</kbd></b><span>${count(f)} officer${count(f) === 1 ? '' : 's'}</span></button>`,
+      )
+      .join('')}</div><ul id="feed">${feed()}</ul>`;
   document.body.classList.toggle('aim', !!ui.menu);
   document.body.style.setProperty('--sel', SEL[ui.scope]);
   $('scopes').innerHTML = SCOPES.map(
@@ -279,7 +286,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {

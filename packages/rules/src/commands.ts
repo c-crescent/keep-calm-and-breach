@@ -34,6 +34,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   look: 'Cover this spot',
   flash: 'Flashbang here',
   cut: 'Cut the music',
+  release: 'Release the steel doors',
   arrest: 'Challenge and arrest',
   check: 'Check the body',
   secure: 'Secure',
@@ -61,18 +62,22 @@ export function createCommands(w: World) {
         look: 'Covering',
         flash: 'Throwing a flashbang',
         cut: 'Cutting the music',
+        release: 'Releasing the steel doors',
         arrest: 'Making an arrest',
         check: 'Checking a suspect',
         secure: 'Securing a hostage',
       }) as Partial<Record<CommandKind, string>>
     )[c.k] || (room ? 'Clearing the ' + room[0].toLowerCase() + room.slice(1) : COMMANDS[c.k]);
   // Why a group cannot do something, or null
-  function cannot(S: State, men: Officer[], k: CommandKind | DoorWork | 'cut', d?: number): string | null {
+  function cannot(S: State, men: Officer[], k: CommandKind | DoorWork, d?: number): string | null {
     if (!men.length) return 'Nobody left to do it';
     const D: DoorState | undefined = S.doors[d!];
     if (['bang', 'bangin', 'flash'].includes(k) && !men.some((o) => o.flash)) return 'No flashbangs left';
     if (k === 'blow' && !men.some((o) => o.charge) && !(D && D.charge)) return 'No breaching charge';
     if (k === 'cut' && S.music !== 'on') return 'The music is off';
+    if (k === 'release' && S.steel !== 'locked') return 'Already released';
+    const steel = D && !D.open && refusal(D, k);
+    if (steel) return steel;
     if (k === 'listen' && S.music === 'on') return 'The music is too loud';
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
     if (k === 'wedge' && !men.some((o) => o.wedge)) return 'No wedges left';
@@ -80,10 +85,21 @@ export function createCommands(w: World) {
     if (k === 'disarm' && D && !believed(D).trapped) return 'No trap found';
     return null;
   }
-  /** Where to stand to cut the music, nearest first. */
-  const decks = (S: State, from: Tile) => {
+  /** What a shut steel door does not allow, whatever the team carries, or null. */
+  const refusal = (d: Tile & { id: number }, k: string): string | null =>
+    DOORS[d.id].kind !== 'steel'
+      ? null
+      : k === 'kick'
+        ? "Steel won't give"
+        : k === 'listen'
+          ? 'Steel lets no sound out'
+          : k === 'camera'
+            ? 'No gap under steel'
+            : null;
+  /** Where to stand to work the decks or the panel that releases the doors, nearest first. */
+  const decks = (S: State, from: Tile, what: Tile | null = M.MUSIC || M.RELEASE) => {
     const F = field(S, from, 'o');
-    return TILES.filter((t) => M.MUSIC && near(t, M.MUSIC)).sort((a, b) => F.D[I(a)] - F.D[I(b)]);
+    return TILES.filter((t) => what && near(t, what)).sort((a, b) => F.D[I(a)] - F.D[I(b)]);
   };
   // Where a door's group stands: beside it, not in front of it. lat = offset along the wall, dep = distance from it.
   function frame(d: number, i: number) {
@@ -216,11 +232,11 @@ export function createCommands(w: World) {
         set(o, [{ k: 'flash', to: to, g }, ...o.plan.filter((s) => s.k !== 'flash')]);
         continue;
       }
-      if (c.k === 'cut') {
+      if (c.k === 'cut' || c.k === 'release') {
         const o = by(decks(S, men[0])[0])[0],
           z = zone(decks(S, o)[0]),
-          posts = decks(S, o).concat(ZT[z!].filter((t) => dist(t, M.MUSIC!) < 5 && !CHOKE[I(t)]));
-        set(o, [{ k: 'move', to: take(posts)!, quiet: q, must: 1 }, { k: 'cut' }, { k: 'guard' }]);
+          posts = decks(S, o).concat(ZT[z!].filter((t) => dist(t, (M.MUSIC || M.RELEASE)!) < 5 && !CHOKE[I(t)]));
+        set(o, [{ k: 'move', to: take(posts)!, quiet: q, must: 1 }, { k: c.k }, { k: 'guard' }]);
         for (const p of men)
           if (p !== o) set(p, [{ k: 'move', to: take(posts) || posts[0], quiet: q }, { k: 'guard' }]);
         continue;
@@ -394,5 +410,5 @@ export function createCommands(w: World) {
     if (holder && ear && !l) holder.plan = [{ k: 'listen', d }];
     return true;
   }
-  return { doing, cannot, decks, frame, posts, beats, compile, scout };
+  return { doing, cannot, refusal, decks, frame, posts, beats, compile, scout };
 }

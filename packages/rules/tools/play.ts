@@ -101,6 +101,7 @@ export function play(
         if (d.open) k = way === 'bang' && flash ? 'bangin' : 'clear';
         else if (way === 'bang' && !flash) k = 'open';
         else if (way === 'blow' && !charge) k = 'kick';
+        if (k === 'kick' && R.cannot(S, team, k, d.id)) k = 'open'; // steel
         cmd = { k, d: d.id };
       }
     }
