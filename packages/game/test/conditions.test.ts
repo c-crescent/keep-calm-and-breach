@@ -80,7 +80,7 @@ test('a bomb counts down like the nurse, and the witness says which room is in t
   expect(goal('g1', goals(bomb, { turn: 50 }), 3).left).toBe(52);
   expect(goal('g1', goals({ ...bomb, end: 'done' })).left).toBeUndefined();
   const witness = { id: 'g1', kind: 'witness', name: 'the witness', who: 'c1', found: 1, way: false, needs: 'Hall' };
-  expect(goal('g1', goals(witness))).toMatchObject({ short: 'Waits for a clear way' });
+  expect(goal('g1', goals(witness))).toMatchObject({ short: 'Clear first: Hall' });
   expect(goal('g1', goals({ ...witness, way: true, needs: undefined })).short).toBe('Walking out');
 });
 test('a mission saved before its map had goals goes on without them', () => {

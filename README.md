@@ -76,6 +76,26 @@ Then run `npm test`, which checks every map in the list: that all of it can be r
 
 A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) `VOID` (an opening upstairs that people see and shoot down through), `THIN` (inside doors give at the first kick, and let sound through) and `RELEASE` (the desk that unlocks every door of the kind `steel`). `BASEMENT` puts the second floor underground. `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
 
+### Objectives
+
+Every mission asks the team to secure the suspects and keep the hostages alive. A map can add its own under `GOALS`:
+
+    GOALS: [
+      { kind: 'bomb', name: 'the bomb', turns: 120, at: [[0, 6, 9], [1, 4, 3]] },
+      { kind: 'witness', name: 'the witness', at: [[0, 14, 9]] },
+      { kind: 'arrest', name: 'Victor Hale', who: 'leader', optional: true },
+      { kind: 'evidence', name: 'the code list', at: [[0, 26, 22]], optional: true },
+    ],
+
+Each attempt draws one of the spots in `at`: floor, x, y. Give the game's map file one briefing text for each of them, under `goals`, in the same order.
+
+- **bomb**: goes off after `turns` turns, which fails the mission. Making it safe takes a bomb disposal kit and 6 seconds, and work done stays done.
+- **witness**: one of the hostages. Once an officer has reached them, they walk out alone, only through rooms the team has cleared. The mission fails if they die.
+- **arrest**: one suspect with a name, who has to be taken alive.
+- **evidence**: lies somewhere until an officer finds and bags it. Pairs bag what they find while they clear.
+
+A mission is complete when every suspect is secured and every objective without `optional` is done. Optional ones only add points (`TASK.bonus` in `numbers.ts`), so a score can pass 100. If only optional ones are left, the player can go on looking or finish. The rules are in `packages/rules/src/turn/goals.ts`.
+
 ### Light
 
 Each map describes its own light in its story, under `light`. It is only for show and never changes what the team can see.
