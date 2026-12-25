@@ -86,7 +86,10 @@ export function play(
     const team = S.officers.filter((o) => o.hp > 0 && o.id !== S.player),
       idle = team.every((o) => !o.plan.length || ['guard', 'follow'].includes(o.plan[0].k));
     wait++;
-    if (idle || wait > 14) {
+    const bomb = S.goals?.find((g) => g.kind === 'bomb' && g.found && !g.end);
+    if (bomb && !R.cannot(S, team, 'defuse')) {
+      if (!team.some((o) => o.plan.some((s) => s.k === 'defuse'))) cmd = { k: 'defuse', id: bomb.id };
+    } else if (idle || wait > 14) {
       step = (step + 1) % ROUTE.length;
       if (!step) round++;
       wait = 0;

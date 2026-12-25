@@ -14,6 +14,8 @@ export type ToHost =
   /** The same mission from the start, with everyone in the same places. */
   | { type: 'again' }
   | { type: 'orders'; turn: number; orders: Orders; desk: Desk }
+  /** Ends a mission in which only optional goals are left. */
+  | { type: 'finish'; desk: Desk }
   /** Plays the last turn back. */
   | { type: 'replay' }
   | { type: 'save'; slot: Slot; desk: Desk }
@@ -44,6 +46,7 @@ export interface Won {
 export type ToPlayer =
   | { type: 'mission'; view: TeamView; log: GameEvent[]; canReplay: boolean; desk: Desk }
   | { type: 'turn'; report: TurnReport; won?: Won }
+  | { type: 'finished'; view: TeamView; won: Won }
   | { type: 'saves'; saves: SaveInfo[] }
   | ({ type: 'progress' } & Standing)
   | { type: 'saved'; ok: boolean }

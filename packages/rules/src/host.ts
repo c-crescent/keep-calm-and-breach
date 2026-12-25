@@ -139,6 +139,18 @@ export function createHost({
           won: { before, after: standing(record(wonIn(r.state))) },
         };
       }
+      case 'finish': {
+        const m = open();
+        if (m.state.over || !m.state.clear) throw new Error('The mission is not done yet');
+        const before = standing(progress());
+        mission = { ...m, state: { ...m.state, over: 'won' } };
+        storage.write('auto', writeSave(mission, msg.desk));
+        return {
+          type: 'finished',
+          view: teamView(rulesFor(m.state.map), mission.state, m.log),
+          won: { before, after: standing(record(wonIn(mission.state))) },
+        };
+      }
       case 'replay': {
         const { last } = open();
         if (!last) throw new Error('There is no turn to replay');

@@ -13,6 +13,7 @@ import type {
   Flying,
   Frame,
   GameEvent,
+  GoalState,
   Officer,
   Orders,
   Outcome,
@@ -31,6 +32,8 @@ import type {
 export interface Known extends Sighting {
   now: boolean;
   weapon?: WeaponId;
+  /** Somebody the mission is about. */
+  name?: string;
 }
 /** Everything that comes out once the mission is over. */
 export interface Result extends Score {
@@ -63,6 +66,10 @@ export interface TeamView {
   cmdN: number;
   task: Record<Pair, string>;
   clock: Clock | null;
+  /** The map's own goals. at and who are missing until the team has found them. */
+  goals: GoalState[];
+  /** Only optional goals are left: the player may finish. */
+  clear: boolean;
   /** Whether loud music plays. Missing on maps without music. */
   music?: 'on' | 'cut';
   /** Whether the steel doors have been released. Missing on maps where they can't be. */
@@ -124,6 +131,13 @@ const teamDoor = (d: DoorState): DoorState => ({
 });
 const tile = (p: Tile): Tile => ({ f: p.f, x: p.x, y: p.y });
 
+/** A goal without what the team has yet to find out. */
+function teamGoal(S: State, { at, who, end, ...g }: GoalState): GoalState {
+  const seen = who && S.known[who],
+    // Nobody tells them that the one they were sent for has died out of sight
+    told = end !== 'lost' || g.kind !== 'arrest' || (seen && ['down', 'checked'].includes(seen.look));
+  return { ...g, ...(at && g.found ? { at } : {}), ...(seen ? { who } : {}), ...(end && told ? { end } : {}) };
+}
 /** An event as the team noticed it: people they have never seen keep their name to themselves. */
 function teamEvent(S: State, e: GameEvent): GameEvent {
   const stranger = [...S.suspects, ...S.civs].filter((p) => !S.known[p.id]),
@@ -140,7 +154,13 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
   const known: Record<string, Known> = {};
   for (const p of [...S.suspects, ...S.civs]) {
     const k = S.known[p.id];
-    if (k) known[p.id] = { ...k, now: rules.squadSees(S, p), ...(isSuspect(p) ? { weapon: p.weapon } : {}) };
+    if (k)
+      known[p.id] = {
+        ...k,
+        now: rules.squadSees(S, p),
+        ...(isSuspect(p) ? { weapon: p.weapon } : {}),
+        ...(p.name ? { name: p.name } : {}),
+      };
   }
   return {
     map: S.map,
@@ -162,6 +182,8 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     cmdN: S.cmdN,
     task: S.task,
     clock: S.clock || null,
+    goals: (S.goals || []).map((g) => teamGoal(S, g)),
+    clear: !!S.clear,
     ...(S.music ? { music: S.music } : {}),
     ...(S.steel ? { steel: S.steel } : {}),
     result: S.over
@@ -180,11 +202,15 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
 
 /** Frames of a finished turn as the team saw them. S is the state after the turn. */
 export function teamFrames(S: State, frames: Frame[]): TeamFrame[] {
-  const armed = Object.fromEntries(S.suspects.map((s) => [s.id, { weapon: s.weapon }]));
+  const named = (p: { name?: string }) => (p.name ? { name: p.name } : {}),
+    more = Object.fromEntries([
+      ...S.suspects.map((s) => [s.id, { weapon: s.weapon, ...named(s) }]),
+      ...S.civs.map((c) => [c.id, named(c)]),
+    ]);
   const people = (l: PersonFrame[]) =>
     l.flatMap((p): PersonFrame[] =>
       p.vis
-        ? [{ ...p, ...armed[p.id] }]
+        ? [{ ...p, ...more[p.id] }]
         : p.last
           ? [{ ...tile(p.last), id: p.id, n: p.n, fx: 0, fy: 1, look: p.last.look, vis: false, last: p.last }]
           : [],
@@ -224,7 +250,7 @@ export function believedState(view: TeamView): State {
     }),
     is = (k: Known, ...looks: string[]) => looks.includes(k.look),
     known: State['known'] = {};
-  for (const [id, { now: _now, weapon: _weapon, ...k }] of Object.entries(v.known)) known[id] = k;
+  for (const [id, { now: _now, weapon: _weapon, name: _name, ...k }] of Object.entries(v.known)) known[id] = k;
   return {
     v: 2,
     seed: 0,
@@ -239,6 +265,7 @@ export function believedState(view: TeamView): State {
     sticks: v.sticks,
     heard: [],
     known,
+    goals: v.goals,
     ...(v.music ? { music: v.music } : {}),
     ...(v.steel ? { steel: v.steel } : {}),
     player: v.player,
@@ -254,6 +281,7 @@ export function believedState(view: TeamView): State {
     doors: v.doors,
     suspects: here('s').map(([id, k]): Suspect => ({
       ...body(id, k),
+      ...(k.name ? { name: k.name } : {}),
       weapon: k.weapon || 'pistol',
       hp: is(k, 'down', 'checked') ? 0 : 2,
       checked: is(k, 'checked') ? 1 : 0,
@@ -269,8 +297,9 @@ export function believedState(view: TeamView): State {
     })),
     civs: here('c').map(([id, k]): Civilian => ({
       ...body(id, k),
+      ...(k.name ? { name: k.name } : {}),
       hp: is(k, 'down') ? 0 : 2,
-      mode: is(k, 'secured') ? 'secured' : 'scared',
+      mode: is(k, 'secured') ? 'secured' : is(k, 'leaving') ? 'leaving' : 'scared',
       comply: 1,
       ...(is(k, 'wounded') ? { wounded: 1 } : {}),
       calls: 0,

@@ -1,10 +1,12 @@
 import { callsign, out, secured } from '../people.ts';
 import type { Hit, Orders, Shot, State, TurnResult, Want } from '../types.ts';
+import { finished, lostGoal, settled } from '../goals.ts';
 import type { Commands } from '../commands.ts';
 import type { World } from '../world.ts';
 import { createContext } from './context.ts';
 import { createEvents } from './events.ts';
 import { createMovement } from './movement.ts';
+import { createGoals } from './goals.ts';
 import { createOfficers } from './officers.ts';
 import { createOutside } from './outside.ts';
 import { createSuspects } from './suspects.ts';
@@ -24,6 +26,7 @@ export function createTurns(w: World, commands: Commands) {
       createOfficers(w, ctx, commands),
       createSuspects(w, ctx),
       createMovement(w, ctx),
+      createGoals(w, ctx),
     );
     const { S, R, frames, log, say, people } = ctx,
       outside = createOutside(w, ctx);
@@ -58,6 +61,8 @@ export function createTurns(w: World, commands: Commands) {
           s.k === 'secure' ||
           s.k === 'pepper' ||
           s.k === 'taser' ||
+          s.k === 'bag' ||
+          s.k === 'defuse' ||
           s.k === 'cover' ||
           s.k === 'sweep'
         )
@@ -72,7 +77,10 @@ export function createTurns(w: World, commands: Commands) {
       for (const s of S.suspects) if (!out(s) && !s.stun && (s.mode === 'calm' || s.mode === 'wary')) ctx.intend(s);
     }
     ctx.snap();
-    if (!preview) outside.callOut();
+    if (!preview) {
+      ctx.progress();
+      outside.callOut();
+    }
     for (ctx.tick = 1; ctx.tick <= R.turnTicks; ctx.tick++) {
       const wants: Want[] = [],
         shots: Shot[] = [],
@@ -97,12 +105,15 @@ export function createTurns(w: World, commands: Commands) {
       S.flying = S.flying.filter((f) => f.t < R.fuse);
       if (S.gas) ctx.fumes();
       ctx.snap();
-      if (!preview) outside.report();
-      if (!preview && (S.suspects.every(secured) || S.officers.every((o) => o.hp <= 0))) break;
+      if (preview) continue;
+      outside.report();
+      ctx.progress();
+      if (finished(S) || (settled(S) && !S.clear) || lostGoal(S) || S.officers.every((o) => o.hp <= 0)) break;
     }
     delete S.fire;
     if (!preview) {
       outside.clock();
+      ctx.countdown();
       // The result is checked when the turn ends, and failure wins
       if (S.officers.every((o) => o.hp <= 0)) {
         S.over = 'lost';
@@ -110,7 +121,10 @@ export function createTurns(w: World, commands: Commands) {
       } else if (S.civs.every((c) => c.hp <= 0)) {
         S.over = 'lost';
         S.why = 'All hostages are dead';
-      } else if (S.suspects.every(secured)) S.over = 'won';
+      } else if (lostGoal(S)) {
+        S.over = 'lost';
+        S.why = lostGoal(S)!;
+      } else if (finished(S)) S.over = 'won';
       const me = S.officers.find((o) => o.id === S.player)!;
       if (!S.over && me.hp <= 0) {
         const nx = S.officers.filter((o) => o.hp > 0).sort((a, b) => dist(a, me) - dist(b, me) || a.n - b.n)[0];
@@ -119,6 +133,10 @@ export function createTurns(w: World, commands: Commands) {
         nx.plan = [];
         nx.look = null;
         say('takeover', nx, 'You are down. You now lead as officer ' + callsign(nx));
+      }
+      if (!S.over && !S.clear && settled(S)) {
+        S.clear = 1;
+        say('radio', me, 'Radio: suspects are all secured. Finish the mission, or keep looking for what is left');
       }
       S.quiet = log.some(
         (e) => e.seen && ['shot', 'up', 'aim', 'cuff', 'spot', 'alert', 'threat', 'dither'].includes(e.type),

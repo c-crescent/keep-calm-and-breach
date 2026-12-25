@@ -77,7 +77,7 @@ test('the best attempt stays: score first, then turns', () => {
 
 test('a record from elsewhere is checked, and maps from a newer version are kept', () => {
   for (const nonsense of [null, 4, 'x', [], {}, { done: 3 }, { done: [] }]) expect(readProgress(nonsense)).toBeNull();
-  const raw = `{"v":9,"done":{"house":{"score":88,"turns":30,"x":1},"moon":{"score":0,"turns":1},"shop":{"score":101,"turns":3},
+  const raw = `{"v":9,"done":{"house":{"score":88,"turns":30,"x":1},"moon":{"score":0,"turns":1},"shop":{"score":1001,"turns":3},
     "clinic":{"score":"9","turns":3},"club":null,"<b>":{"score":1,"turns":1},"__proto__":{"score":1,"turns":1}}}`;
   expect(readProgress(JSON.parse(raw))).toEqual({
     v: 1,

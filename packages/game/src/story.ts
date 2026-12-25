@@ -44,6 +44,8 @@ export interface Story {
   intel: { suspects: string; hostages: string };
   /** Who the wounded hostage is, on a map that has one: "the nurse". */
   wounded?: string;
+  /** What each of the map's own goals is about, in the order of GOALS, in a sentence or two. */
+  goals?: string[];
   /** A few words about each way in, in the order of SPAWNS.squad. */
   ways: string[];
   /** Words for the debrief. people: who was held, such as "the family". */
@@ -53,7 +55,7 @@ export interface Story {
   /** Doorways, by name, that somebody knocked through a wall. */
   holes?: string[];
   /** Machines that can be heard around the building: a loop from sounds.ts, and where it stands. */
-  machines?: [loop: 'washer' | 'boiler', at: Tile][];
+  machines?: [loop: 'washer' | 'boiler' | 'servers' | 'clock', at: Tile][];
   /** Where a room's name stands, for rooms whose middle is taken. In tiles. */
   labels: Record<string, [x: number, y: number]>;
   /** Paved strips outside: x, y, width, height. */

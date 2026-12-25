@@ -42,6 +42,8 @@ export const ACT: Record<string, string> = {
   wait: 'Wait',
   arrest: 'Arrest',
   secure: 'Secure',
+  bag: 'Bag it',
+  defuse: 'Make safe',
   check: 'Check',
   treat: 'Treat',
   wedge: 'Wedge',
@@ -102,6 +104,8 @@ const STEP: Partial<Record<Step['k'], string>> = {
   arrest: 'Arrest',
   check: 'Check',
   secure: 'Secure',
+  bag: 'Bag the evidence',
+  defuse: 'Make the bomb safe',
   camera: 'Camera under door',
   listen: 'Listen',
   open: 'Open quietly',
@@ -140,6 +144,7 @@ export function hint() {
   const cmd = Object.values(ui.orders.cmd).find((c) => c.k === 'blow');
   if (cmd && E.SIDES[cmd.d!].some((p) => E.same(p, myEnd())))
     return 'Careful: you are standing in front of the charge.';
+  if (ui.view.clear) return 'All suspects are secured. Keep looking, or press Enter to finish.';
   if (threat()) return 'A hostage is at gunpoint.';
   if (ui.scope !== 'you')
     return (
@@ -317,7 +322,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or the other one. With a menu open, numbers choose from it, and 0 and - the tenth and eleventh line. Arrows walk one tile, Space is Go, Enter finishes a mission when only optional objectives are left, and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {
@@ -326,7 +331,7 @@ export const say = (t: string) => {
 export const NAMES: [KeyName, string][] = [
   ['next', 'Next of you, the team, Blue and Green'],
   ['door', 'Nearest door, then the next one'],
-  ['suspect', 'Nearest known suspect or hostage'],
+  ['suspect', 'Nearest known suspect or hostage, or something you have found'],
   ['floor', 'Show the other floor'],
   ['mode', 'Justified or aggressive'],
   ['face', 'Look at a spot'],
