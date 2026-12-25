@@ -1,28 +1,42 @@
 # Changelog
 
-## Unreleased
+## 0.2 (25 December 2026)
 
-Work towards 0.2. Saves from 0.1 still open.
+Three missions instead of one, and the rest of the core rules: a mission clock, eyes outside, and suspects who set far more varied traps. Saves from 0.1 still open.
+
+### Missions
 
 - **Two new missions.** A health centre, where a wounded nurse has to be found in time, and a corner shop with a flat above it. Pick a mission in the briefing. The floors of each building have their own shape and their own way through.
 - **A mission clock.** In the health centre the nurse has five minutes. Bandaging the wound takes an officer four seconds and stops the clock. If time runs out the nurse dies, which costs score, and the mission goes on.
 - **Eyes outside.** A camera or a sniper team can see through the windows and reports who it sees. They never shoot.
 - **Maps bigger than the screen can be dragged.** The view follows your officer until you drag it. A drag never counts as a click.
+
+### Your team
+
 - **Your door, your mark.** Pairs waiting for your mark at a door go in as soon as you open it. Pairs at other doors keep waiting.
 - **Stop on contact for Blue and Green.** Each pair has the switch, off at first. When one of the two meets a new armed suspect, both stop until the next turn.
 - **Teammates are called B1, B2, G1 and G2.** A star marks you, also after you take over from a fallen officer.
+
+### Suspects
+
 - **More ways to be ambushed.** A suspect who hears you may hide beside the door, aim at it from cover, leave it ajar and wait, or fall back and wait in the next room.
 - **Voices and noises you can't trust.** Cries for help, offers to give up and things breaking can be real or bait, in the same words. Listening at the door, the camera and the way someone raises their hands tell which.
 - **Knocking may get an answer,** which shows where someone is.
 - **Aggressive mode is more dangerous to hostages.** An officer's missed shot now hits a hostage near the line of fire far more often.
 
-New foundations:
+### Under the hood
 
 - The rules and the screen are now separate packages, written in TypeScript. The screen sends orders and gets back only what the team can see.
 - Orders are checked before they are carried out.
 - Fixed: the dotted line for a long walk, and the order in which D picks doors, could give away a door that a suspect had opened out of sight. The same went for a charge, wedge or lock on that door.
 - The game loads any map from its map files, with any number of doors.
 - Running the game from its files now takes `npm install` and `npm run dev`.
+
+### Not in it yet
+
+- An introduction for new players
+- Phones and tablets
+- Unlocks, officer customisation and online co-op
 
 ## 0.1 (25 December 2026)
 
