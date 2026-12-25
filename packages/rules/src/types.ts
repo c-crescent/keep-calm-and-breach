@@ -99,6 +99,24 @@ export type KitId = 'assault' | 'breacher' | 'scout';
 export type ItemId = 'flash' | 'charge' | 'wedge' | 'camera' | 'ram' | 'pepper' | 'taser' | 'sensor' | 'shield' | 'gas';
 /** What missions can unlock. */
 export type NewGear = 'ram' | 'pepper' | 'taser' | 'beanbag' | 'sensor' | 'shield' | 'gas';
+/** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
+export type LaterGear =
+  | 'pepperball'
+  | 'breachgun'
+  | 'quietsmg'
+  | 'launcher'
+  | 'ammo'
+  | 'mirror'
+  | 'wallmic'
+  | 'throwcam'
+  | 'smoke'
+  | 'sting'
+  | 'decoy'
+  | 'firstaid'
+  | 'mask'
+  | 'bombkit'
+  | 'barricade'
+  | 'pouch';
 /** What one officer takes along. */
 export interface Loadout {
   weapon: WeaponId;
@@ -285,6 +303,8 @@ export type StepOf =
   | { k: 'gas'; to: Tile; g?: string }
   | { k: 'wait'; n: number }
   | { k: 'mark' }
+  /** Leaves a light stick where they stand. */
+  | { k: 'stick' }
   | { k: 'ahead' }
   | { k: 'follow' }
   | ({ k: 'arrest' } & Handling)
@@ -332,6 +352,7 @@ export type CommandKind =
   | 'arrest'
   | 'check'
   | 'secure'
+  | 'stick'
   | 'follow'
   | 'hold';
 /** An order to a pair. Both pairs act as one when their g matches. */
@@ -344,6 +365,8 @@ export interface Command {
   also?: 'camera' | 'listen';
   quiet?: boolean;
   mark?: boolean;
+  /** One of them leaves a light stick first, and then they get on with this. */
+  stick?: boolean;
   g?: string | number;
 }
 export interface OfficerOrders {
@@ -429,6 +452,8 @@ export interface State {
   why?: string;
   flying: Flying[];
   gas?: Cloud[];
+  /** Light sticks on the floor. They only mark a place, and suspects take no notice. */
+  sticks?: Tile[];
   heard: Heard[];
   known: Record<string, Sighting>;
   player: string;

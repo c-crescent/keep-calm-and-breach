@@ -44,6 +44,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   arrest: 'Challenge and arrest',
   check: 'Check the body',
   secure: 'Secure',
+  stick: 'Drop a light stick',
   follow: 'Follow',
   hold: 'Hold here',
 };
@@ -190,6 +191,7 @@ export function createCommands(w: World) {
     const used = new Set([I(mine)]),
       watching = (o: Officer, d?: number) => !!o.cam && (d === undefined || o.cam[0] === d) && near(o, DOORS[o.cam[0]]);
     for (const [c, els] of jobs) {
+      if (c.k === 'stick') continue; // see below
       const men = els.flatMap(live);
       if (!men.length) continue;
       const no = cannot(S, men, c.k, c.d);
@@ -417,6 +419,17 @@ export function createCommands(w: World) {
         p.push({ k: 'sweep', g });
         set(o, p);
       });
+    }
+    // Light sticks come on top of whatever a pair is doing: one of them leaves it, then carries on
+    for (const el of ['blue', 'green'] as const) {
+      const c = cmd[el];
+      if (!c || (c.k !== 'stick' && !c.stick)) continue;
+      const to = c.k === 'stick' ? c.to : undefined,
+        men = live(el).sort((a, b) => +!!a.cam - +!!b.cam || (to ? far(S, a, to) - far(S, b, to) : 0) || a.n - b.n),
+        o = men[0];
+      if (!o) continue;
+      o.plan = [...(to ? [{ k: 'move', to, quiet: !!c.quiet } as const] : []), { k: 'stick' }, ...o.plan];
+      o.path = null;
     }
   }
 

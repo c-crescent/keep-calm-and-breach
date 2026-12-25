@@ -1,5 +1,5 @@
 /* What a screen may use. The mission itself lives behind a Connection: see protocol.ts. */
-export { CAMPAIGN, inOrder, type Unlock } from './campaign.ts';
+export { CAMPAIGN, COMING, inOrder, type Unlock } from './campaign.ts';
 export { COMMANDS, ENTRY } from './commands.ts';
 export {
   ARMOUR_TEXT,
@@ -9,6 +9,8 @@ export {
   ITEM_IDS,
   ITEMS,
   KITS,
+  LATER,
+  LATER_IDS,
   loadoutOf,
   NEW_GEAR,
   SLOTS,

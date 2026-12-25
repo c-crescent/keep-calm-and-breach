@@ -56,6 +56,7 @@ export interface TeamView {
   heard: { f: number; x: number; y: number; told: boolean }[];
   flying: Flying[];
   gas: Cloud[];
+  sticks: Tile[];
   marks: number;
   bangs: Record<string, number>;
   sweeps: Record<string, Sweep>;
@@ -154,6 +155,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     heard: S.heard.map((h) => ({ ...tile(h), told: !!h.told })),
     flying: S.flying,
     gas: S.gas || [],
+    sticks: S.sticks || [],
     marks: S.marks,
     bangs: S.bangs,
     sweeps: S.sweeps,
@@ -234,6 +236,7 @@ export function believedState(view: TeamView): State {
     over: v.over,
     flying: v.flying,
     gas: v.gas,
+    sticks: v.sticks,
     heard: [],
     known,
     ...(v.music ? { music: v.music } : {}),

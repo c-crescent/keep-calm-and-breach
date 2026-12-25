@@ -29,6 +29,7 @@ export const ACT: Record<string, string> = {
   kick: 'Kick',
   ram: 'Ram',
   sensor: 'Sensor',
+  stick: 'Light stick',
   gas: 'Tear gas',
   pepper: 'Spray',
   taser: 'Taser',
@@ -88,6 +89,7 @@ export const kitText = (l: Officer[]) =>
     .join('');
 const STEP: Partial<Record<Step['k'], string>> = {
   mark: 'Give the mark',
+  stick: 'Light stick',
   wait: 'Wait',
   face: 'Look',
   ahead: 'Look ahead',
@@ -199,6 +201,7 @@ export function panels() {
       const c = ui.orders.cmd[el];
       return c
         ? COMMANDS[c.k] +
+            (c.k !== 'stick' && c.stick ? ', light stick' : '') +
             (c.zone ? ': ' + c.zone.toLowerCase() : c.d !== undefined ? ': ' + E.DOORS[c.d].name.toLowerCase() : '')
         : men(el).some((o) => o.plan[0] && o.plan[0].k === 'hold' && o.plan[0].code === 'M')
           ? 'Ready, waiting for your mark'
@@ -254,7 +257,7 @@ export function panels() {
     same(B('mark', 'Give mark', noMark)) +
     same(Tg('quiet', 'Crouch', isOn('quiet'))) +
     same(B('undo', 'Undo', !undoable())) +
-    slot(B('wait', 'Wait'), '') +
+    same(B('stick', 'Light stick')) +
     same(Tg('stop', 'Stop on contact', isOn('stop')));
   const i = ui.view.officers.findIndex((o) => o.id === ui.view.player),
     segs: { a: string; s: number; e: number }[] = [];
@@ -322,6 +325,7 @@ export const NAMES: [KeyName, string][] = [
   ['face', 'Look at a spot'],
   ['flash', 'Throw a flashbang'],
   ['wait', 'Wait 1 second'],
+  ['stick', 'Drop a light stick, to mark a room'],
   ['stop', 'Stop on contact'],
   ['quiet', 'Crouch: slower and quieter'],
   ['follow', 'Follow, or Fall in'],

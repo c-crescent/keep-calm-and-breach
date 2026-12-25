@@ -1,7 +1,7 @@
 /* What officers carry: a weapon, armour and three slots for items. Every item is one more way to do something.
    None of them makes an officer better at everything. */
 import { ARMOUR, WEAPON } from './numbers.ts';
-import type { ArmourId, ItemId, KitId, Loadout, NewGear, Setup, WeaponId } from './types.ts';
+import type { ArmourId, ItemId, KitId, LaterGear, Loadout, NewGear, Setup, WeaponId } from './types.ts';
 
 export const SLOTS = 3;
 export interface Item {
@@ -66,6 +66,31 @@ export const VESTS: ArmourId[] = ['light', 'heavy'];
 /** What missions can unlock. Everything else is there from the start. */
 export const NEW_GEAR: NewGear[] = ['ram', 'pepper', 'taser', 'beanbag', 'sensor', 'shield', 'gas'];
 export const gearName = (id: NewGear) => (id === 'beanbag' ? WEAPON.beanbag.name : ITEMS[id].name);
+
+/** Equipment of later versions, shown so that players know what is coming. It has no rules yet: to bring one in, move it
+    to ITEMS or WEAPON, add it to NEW_GEAR and let a mission in CAMPAIGN give it. COMING says which one is planned to. */
+export const LATER: Record<LaterGear, { name: string; text: string }> = {
+  pepperball: { name: 'Pepper-ball gun', text: 'Blinds someone from across the room without wounding them.' },
+  breachgun: { name: 'Breaching shotgun', text: 'Blows the lock out of a door at once. Everyone hears it.' },
+  quietsmg: { name: 'Suppressed submachine gun', text: 'Shots that barely carry past the next room.' },
+  launcher: { name: 'Grenade launcher', text: 'Sends rubber, gas and flash rounds further than anyone can throw.' },
+  ammo: {
+    name: 'Ammunition choice',
+    text: 'Armour-piercing rounds go through armour. Hollow-points hit harder where there is none.',
+  },
+  mirror: { name: 'Corner mirror', text: 'Looks around a corner without stepping out.' },
+  wallmic: { name: 'Wall microphone', text: 'Hears who is on the other side of a wall, with no door needed.' },
+  throwcam: { name: 'Throwable camera', text: 'Toss it into a room and watch from outside.' },
+  smoke: { name: 'Smoke grenade', text: 'Hides both sides from each other while you cross open ground.' },
+  sting: { name: 'Sting grenade', text: 'Scatters rubber pellets that stagger everyone near it.' },
+  decoy: { name: 'Noise decoy', text: 'Makes a noise where you throw it, to draw suspects there.' },
+  firstaid: { name: 'First aid kit', text: 'Patches up a wounded officer or hostage on the spot.' },
+  mask: { name: 'Gas mask', text: 'Its wearer walks through tear gas untouched.' },
+  bombkit: { name: 'Bomb disposal kit', text: 'Makes a bomb safe.' },
+  barricade: { name: 'Folding barricade', text: 'Cover you carry in and set up where you need it.' },
+  pouch: { name: 'Ammo pouch', text: 'Extra ammunition for a long mission.' },
+};
+export const LATER_IDS = Object.keys(LATER) as LaterGear[];
 
 /** Ready-made picks. */
 export const KITS: Record<KitId, Loadout & { name: string }> = {

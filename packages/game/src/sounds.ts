@@ -75,6 +75,8 @@ export const SOUNDS = {
   cough: { files: ['cough-1.mp3', 'cough-2.mp3'], v: 0.6, quiet: true },
   // A door sensor goes off
   beep: { files: ['beep-1.mp3'], v: 0.35, steady: true },
+  // A light stick is bent until it glows
+  crack: { files: ['crack-1.mp3', 'crack-2.mp3'], v: 0.35, quiet: true },
   // A shot hits the shield
   clang: { files: ['clang-1.mp3', 'clang-2.mp3'], v: 0.7 },
 } satisfies Record<string, Take>;

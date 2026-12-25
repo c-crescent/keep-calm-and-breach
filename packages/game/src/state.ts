@@ -139,6 +139,19 @@ export const steel = () => {
     done = P ? P.frames.findIndex((f) => f.ev.some((e) => e.type === 'release')) : -1;
   return P && done >= 0 ? (P.i < done ? 'locked' : 'released') : ui.view.steel;
 };
+/** The light sticks on the floor at this moment, and those that this turn's orders will add. */
+export const sticks = (): { down: Tile[]; planned: Tile[] } => {
+  const P = ui.playing,
+    same = (a: Tile, b: Tile) => a.f === b.f && a.x === b.x && a.y === b.y,
+    old = ui.view.sticks;
+  if (!P) return { down: old, planned: (ui.pv.state.sticks || []).filter((q) => !old.some((p) => same(p, q))) };
+  // A replay starts from before the ones that were dropped in it
+  const drops = P.frames.flatMap((f, i) => f.ev.filter((e) => e.type === 'stick').map((e) => ({ e, i })));
+  return {
+    down: [...old.filter((q) => !drops.some((d) => same(d.e, q))), ...drops.filter((d) => d.i <= P.i).map((d) => d.e)],
+    planned: [],
+  };
+};
 export function clear() {
   ui.menu = ui.tool = ui.playing = ui.frames = null;
   ui.before = null;

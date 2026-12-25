@@ -76,7 +76,8 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'wait':
         return { k: 'wait', n: 10 };
       case 'mark':
-        return { k: 'mark' };
+      case 'stick':
+        return { k: s.k };
       case 'cut':
         return M.MUSIC ? { k: 'cut' } : null;
       case 'release':
@@ -139,9 +140,14 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       k,
       quiet: !!c.quiet,
       mark: !!c.mark && ENTRY.includes(k),
+      ...(c.stick ? { stick: true } : {}),
       g: typeof c.g === 'string' ? c.g.slice(0, 20) : '',
     };
     if (k === 'follow' || k === 'hold') return base;
+    if (k === 'stick') {
+      const to = standable(c.to);
+      return { ...base, ...(to ? { to } : {}) };
+    }
     if (k === 'cut') return M.MUSIC ? base : null;
     if (k === 'release') return M.RELEASE ? base : null;
     if (k === 'move' || k === 'flash' || k === 'gas' || k === 'look') {

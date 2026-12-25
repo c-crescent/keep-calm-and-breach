@@ -97,6 +97,7 @@ export const GEAR = {
   taser: { time: 4, range: 5.2, chance: 85, stun: 50, noise: 6 },
   /** How long a hit keeps someone down, with and without armour, and what it does to their will to fight. */
   beanbag: { stun: 25, armoured: 12, morale: 20 },
+  stick: { time: 4 },
   /** Extra time for each step. */
   shield: { slow: 1 },
   gas: {

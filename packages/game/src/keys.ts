@@ -22,7 +22,8 @@ export type KeyName =
   | 'log'
   | 'status'
   | 'sound'
-  | 'keys';
+  | 'keys'
+  | 'stick';
 export const USUAL: Record<KeyName, string> = {
   next: 'tab',
   door: 'd',
@@ -45,6 +46,8 @@ export const USUAL: Record<KeyName, string> = {
   status: 'o',
   sound: 'n',
   keys: '?',
+  // Last, so that a key the player chose before this one existed stays theirs
+  stick: 't',
 };
 export let KEYS: Record<KeyName, string> = { ...USUAL, ...store.get('keys') };
 delete (KEYS as Partial<Record<string, string>>).back; // 0.1 had a key for taking a turn back

@@ -6,9 +6,9 @@ import { D } from './story.ts';
 import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { pushOf, settle } from './impact.ts';
-import { aimTorches, around, beat, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
+import { aimTorches, around, beat, layLights, lookAt, makeLight, nightDefs, paintLight, switchLamps } from './light.ts';
 import { placeMenu } from './menu.ts';
-import { music, plan, steel, ui, type Scope } from './state.ts';
+import { music, plan, steel, sticks, ui, type Scope } from './state.ts';
 
 // ---- The map. Layers are built once; people glide between the engine's tenths of a second.
 // One colour answers "who am I ordering?": the selector, the cards, the rings, the target and the top of the bar. Officers' own badges never change.
@@ -267,6 +267,20 @@ export function draw() {
     'release',
     M.RELEASE && M.RELEASE.f === ui.floor ? Art.note(M.RELEASE, steel() === 'locked' ? 'steel' : 'released') : '',
   );
+  const { down, planned } = sticks(),
+    here = (q: Tile) => q.f === ui.floor;
+  piece(
+    'sticks',
+    down
+      .filter(here)
+      .map((q) => Art.stick(q))
+      .join('') +
+      planned
+        .filter(here)
+        .map((q) => Art.stick(q, true))
+        .join(''),
+  );
+  layLights(down);
   L.names.querySelectorAll('text').forEach((t) => {
     const z = t.dataset.z!,
       lit = E.ZT[z].filter((p) => F.vis[E.I(p)]).length > E.ZT[z].length * 0.4;

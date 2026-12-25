@@ -972,6 +972,11 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swun
 /** Where the music can be cut: a note over the decks, struck through once it is off. */
 export const note = (p: Tile, sign: 'music' | 'muted' | 'steel' | 'released') =>
   `<g transform="translate(${p.x * C + 20},${p.y * C - 14})" opacity="${sign === 'music' || sign === 'steel' ? 1 : 0.6}"><circle r="15" fill="#0c0d0f" opacity=".85"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[sign]}"/></g></g>`;
+/** The colour of light sticks: none of the teams', and not a warning either. */
+export const STICK = '#c6ff3d';
+/** A light stick on the floor. planned: not dropped yet. */
+export const stick = (p: Tile, planned = false) =>
+  `<g transform="translate(${p.x * C + 20},${p.y * C + 20}) rotate(${((p.x * 53 + p.y * 97) % 120) - 60})" stroke-linecap="round" opacity="${planned ? 0.45 : 1}"><path d="M-9 0H9" stroke="#0c0d0f" stroke-width="9"/><path d="M-9 0H9" stroke="${STICK}" stroke-width="5.5" ${planned ? 'stroke-dasharray="1 8.5"' : ''}/>${planned ? '' : '<path d="M-7 0H7" stroke="#fbffe6" stroke-width="2"/>'}</g>`;
 // The spot an order is for, in the colour of whoever gets it, with a dark edge so it shows on pale floors
 export const target = (p: Tile, colour: string) =>
   (
