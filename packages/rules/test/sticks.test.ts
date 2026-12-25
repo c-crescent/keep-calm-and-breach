@@ -73,7 +73,7 @@ test('the team still knows where one lies when nobody can see it', () => {
 
 test('equipment of later versions is listed, and nobody can take it', () => {
   const usual = usualGear()[0];
-  expect(LATER_IDS).toHaveLength(16);
+  expect(LATER_IDS).toHaveLength(12);
   for (const id of LATER_IDS) {
     expect(LATER[id].text, id).not.toBe('');
     expect([...Object.keys(ITEMS), ...Object.keys(WEAPON), ...NEW_GEAR]).not.toContain(id);

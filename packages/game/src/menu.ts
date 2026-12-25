@@ -17,7 +17,7 @@ import { add, change, command, doorStep, dropStick, flip, low, myEnd, the } from
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
 import { refresh } from './refresh.ts';
-import { els, everyone, known, locked, me, plan, team, ui, type Menu } from './state.ts';
+import { els, everyone, known, locked, me, men, plan, team, ui, type Menu } from './state.ts';
 
 export const otherEnd = (p: Tile): Tile | undefined =>
   M.STAIRS.filter((s) => s.x.includes(p.x) && (p.f ? s.high : s.low).includes(p.y)).map((s) => ({
@@ -46,6 +46,20 @@ export function items(): Item[] {
     mine = (k: DoorWork, label: string, d: number) => can(k, label, () => doorStep(k, d), d);
   if (kind === 'officer') {
     const agg = T.every((o) => ui.orders.officers[o.id].mode === 'aggressive'),
+      // Whoever has a first aid kit can see to this officer, from any group
+      patient = ui.view.officers.find((o) => o.id === menu.id && o.hp > 0 && o.hp < o.max),
+      medics: Item[] = patient
+        ? (['you', 'blue', 'green'] as const)
+            .filter((q) => (q === 'you' ? [me()] : men(q)).some((o) => o.firstaid))
+            .map((q) => [
+              q === 'you' ? 'First aid by you' : `First aid by ${cap(q)}`,
+              () => {
+                ui.scope = q;
+                if (q === 'you') add({ k: 'aid', id: patient.id });
+                else command({ k: 'aid', id: patient.id });
+              },
+            ])
+        : [],
       m: Item = [agg ? 'Switch to justified' : 'Switch to aggressive', () => flip(ui.scope)];
     return you
       ? [
@@ -72,8 +86,9 @@ export function items(): Item[] {
                 }),
               ]
             : []),
+          ...medics,
         ]
-      : [c('follow'), c('hold'), ['Drop a light stick', dropStick], m];
+      : [c('follow'), c('hold'), ['Drop a light stick', dropStick], m, ...medics];
   }
   if (kind === 'suspect') {
     const { id } = menu,
@@ -136,6 +151,16 @@ export function items(): Item[] {
             ['Look at', () => add({ k: 'face', to })],
             can('flash', 'Flashbang here', () => add({ k: 'flash', to })),
             ...(has('gas') ? [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))] : []),
+            ...(has('wallmic') && E.byWall(to)
+              ? [
+                  can('mic', COMMANDS.mic, () =>
+                    change(() => {
+                      if (!E.same(myEnd(), to)) plan().push({ k: 'move', to, quiet: low() });
+                      plan().push({ k: 'mic' });
+                    }),
+                  ),
+                ]
+              : []),
           ]
         : [c('move', { to })];
     if (!you) {
@@ -149,6 +174,7 @@ export function items(): Item[] {
           ),
         );
       l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
+      if (has('wallmic') && E.byWall(to)) l.push(c('mic', { to }));
       l.push(c('stick', { to }, 'Light stick here'));
     }
     return l;

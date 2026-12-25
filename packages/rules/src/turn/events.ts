@@ -222,10 +222,17 @@ export function createEvents(w: World, ctx: Turn): Events {
   function hurt(e: Person, n: number, by?: Person) {
     if (e.hp <= 0) return;
     if (by && off(by) && WEAPON[by.weapon].soft) {
-      const time = e.armour === 'none' ? GEAR.beanbag.stun : GEAR.beanbag.armoured;
-      say('bean', e, name(e) + ' is knocked over by a beanbag', off(e) || squadSees(S, e));
+      const powder = by.weapon === 'pepperball',
+        time = powder ? GEAR.pepperball.stun : e.armour === 'none' ? GEAR.beanbag.stun : GEAR.beanbag.armoured;
+      say(
+        'bean',
+        e,
+        name(e) + (powder ? ' is blinded by pepper powder' : ' is knocked over by a beanbag'),
+        off(e) || squadSees(S, e),
+      );
       if (sus(e)) {
-        e.morale -= GEAR.beanbag.morale;
+        e.morale -= powder ? GEAR.pepperball.morale : GEAR.beanbag.morale;
+        if (powder) e.gassed = S.turn;
         e.held = null;
         daze(e, time);
       } else e.stun = Math.max(e.stun, time);

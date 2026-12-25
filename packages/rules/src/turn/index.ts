@@ -21,7 +21,7 @@ export function createTurns(w: World, commands: Commands) {
     Object.assign(
       ctx,
       createEvents(w, ctx),
-      createOfficers(w, ctx, commands.refusal),
+      createOfficers(w, ctx, commands),
       createSuspects(w, ctx),
       createMovement(w, ctx),
     );

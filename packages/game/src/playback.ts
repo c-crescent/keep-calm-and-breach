@@ -126,7 +126,8 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   cough: () => 'cough',
   pepper: () => 'spray',
   taser: () => 'taser',
-  bean: () => 'body',
+  bean: (e) => (/blinded/.test(e.text!) ? 'cough' : 'body'),
+  aid: () => 'bandage',
   block: () => 'clang',
 };
 /** Who speaks over the radio. The player is not on their own. */
@@ -154,13 +155,15 @@ export function tick(F: Frame) {
           : 'Hit'
         : e.type === 'door' && /Locked|holds/.test(e.text!)
           ? 'Locked'
-          : e.type === 'scout' || e.type === 'call'
-            ? e.text
-            : /^(The .* misses|Armour stops)/.test(e.text || '')
-              ? /misses/.test(e.text!)
-                ? 'Missed'
-                : 'Armour stops it'
-              : CAP[e.type];
+          : e.type === 'bean' && /blinded/.test(e.text!)
+            ? 'Blinded'
+            : e.type === 'scout' || e.type === 'call'
+              ? e.text
+              : /^(The .* misses|Armour stops)/.test(e.text || '')
+                ? /misses/.test(e.text!)
+                  ? 'Missed'
+                  : 'Armour stops it'
+                : CAP[e.type];
     ui.bubbles.push({
       ...e,
       at: P.i,

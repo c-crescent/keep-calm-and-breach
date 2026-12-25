@@ -65,6 +65,7 @@ export const WEAPON: Record<WeaponId, Weapon> = {
   rifle: { name: 'Rifle', acc: 94, fall: 3, rate: 7, dmg: () => 2 },
   shotgun: { name: 'Shotgun', acc: 98, fall: 7, rate: 9, dmg: (d) => (d <= 4 ? 2 : 1) },
   beanbag: { name: 'Beanbag shotgun', acc: 94, fall: 7, rate: 12, dmg: () => 1, soft: true },
+  pepperball: { name: 'Pepper-ball gun', acc: 92, fall: 4, rate: 8, dmg: () => 1, soft: true },
 };
 /** For the maps with music. Like WOUND, kept apart from RULES, which every save carries a copy of. */
 export const MUSIC = {
@@ -87,7 +88,7 @@ export const WOUND = {
   /** How often, out of 100, they call out in a turn when an officer is near enough to hear. */
   callOut: 35,
 };
-/** The items that came with version 0.4. Kept apart from RULES for the same reason. Times are in tenths of a second. */
+/** The items that came with versions 0.4 and 0.5. Kept apart from RULES for the same reason. Times are in tenths of a second. */
 export const GEAR = {
   /** Time for a blow, and how long whoever stands right behind the door reels. */
   ram: { time: 14, stun: 15 },
@@ -97,7 +98,15 @@ export const GEAR = {
   taser: { time: 4, range: 5.2, chance: 85, stun: 50, noise: 6 },
   /** How long a hit keeps someone down, with and without armour, and what it does to their will to fight. */
   beanbag: { stun: 25, armoured: 12, morale: 20 },
+  /** The powder gets past armour. It costs little courage by itself, but like tear gas it makes giving up likelier. */
+  pepperball: { stun: 18, morale: 8 },
   stick: { time: 4 },
+  /** reach: how far it hears, in metres. */
+  wallmic: { time: 25, reach: 8 },
+  /** treat: how long a bleeding hostage takes with the kit at hand. */
+  firstaid: { time: 40, treat: 15 },
+  /** Time to disarm a door with the right tools. */
+  bombkit: { disarm: 10 },
   /** Extra time for each step. */
   shield: { slow: 1 },
   gas: {

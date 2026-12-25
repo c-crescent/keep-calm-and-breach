@@ -55,7 +55,7 @@ export function createMission(w: World) {
         armour: k.armour,
         hp: ARMOUR[k.armour].hits,
         max: ARMOUR[k.armour].hits,
-        ...countItems(k.items),
+        ...countItems(k.items.concat((M.LENDS || []).filter((id) => !k.items.includes(id)))),
         mode: 'justified',
         stop: false,
         stun: 0,

@@ -20,6 +20,7 @@ export function createMap(data: MapData) {
     CARRY = 1,
     BASEMENT = false,
     THIN = false,
+    LENDS = [],
   } = data;
   const MUSIC: Tile | null = data.MUSIC ? { f: data.MUSIC[0], x: data.MUSIC[1], y: data.MUSIC[2] } : null;
   const RELEASE: Tile | null = data.RELEASE ? { f: data.RELEASE[0], x: data.RELEASE[1], y: data.RELEASE[2] } : null;
@@ -255,6 +256,7 @@ export function createMap(data: MapData) {
     MUSIC,
     RELEASE,
     THIN,
+    LENDS,
     CARRY,
     VOID,
     BASEMENT,

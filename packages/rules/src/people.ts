@@ -8,7 +8,7 @@ export const able = (o: Officer) => o.hp > 0 && !o.stun;
 /** Work that takes both hands, so that the shield is down for as long as it lasts. */
 const HANDS = [
   ...['open', 'pick', 'disarm', 'kick', 'ram', 'charge', 'blow', 'camera', 'listen', 'knock', 'wedge', 'sensor'],
-  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut'],
+  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'aid', 'mic'],
 ];
 /** Whether an officer holds up a shield at this moment. */
 export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>
@@ -30,7 +30,7 @@ export const nameOf = (e: Person, player: string) =>
       ? 'Hostage ' + e.n
       : e.leader
         ? 'The leader'
-        : 'Suspect ' + 'ABCDEFG'[e.n - 1];
+        : 'Suspect ' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[e.n - 1];
 /** How this person looks to someone who sees them. */
 export function look(s: Suspect | Civilian): Look {
   if (isCivilian(s))

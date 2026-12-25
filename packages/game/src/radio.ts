@@ -164,8 +164,12 @@ export function report(e: GameEvent): Said | null {
         o,
       );
     }
+    case 'aid':
+      return say(o === ui.view.player ? 'All patched up. Good as new.' : 'Patched up. Back to full strength.', o);
     case 'bean':
-      return e.who?.[0] === 's' ? them('Knocked over, ' + r + '.') : say(e.text! + '.');
+      return e.who?.[0] === 's'
+        ? them(/blinded/.test(e.text!) ? 'Blinded by the powder, ' + r + '.' : 'Knocked over, ' + r + '.')
+        : say(e.text! + '.');
     case 'block':
       return say('Shield took one!', o);
     case 'flash':

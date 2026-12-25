@@ -8,7 +8,7 @@ import type { Officers, Turn } from './turn.ts';
 
 type Facing = { fx: number; fy: number };
 
-export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']): Officers {
+export function createOfficers(w: World, ctx: Turn, { byWall, refusal }: Commands): Officers {
   const {
     CHOKE,
     DIRS,
@@ -69,13 +69,15 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
             !o.plan.some((s) => s.k === 'hold' && s.code === c) ||
             (o.plan[0].k === 'hold' && o.plan[0].code === c && !o.mv && !o.stun && !o.halt),
         );
+  /** How long this officer takes to disarm a door. */
+  const disarming = (o: Officer) => (o.bombkit ? GEAR.bombkit.disarm : R.disarm);
   function openWork(o: Officer, st: Step, D: DoorState) {
     if (D.open) return true;
     const need =
       (D.wedged ? R.unwedge : 0) +
       R.open +
       (D.locked && !preview ? R.pick - R.open : 0) +
-      (D.trapped && D.knowTrap ? R.disarm : 0);
+      (D.trapped && D.knowTrap ? disarming(o) : 0);
     if (st.on !== D.id) {
       st.on = D.id;
       st.n0 = 0;
@@ -800,6 +802,61 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
         else st.t = 0;
         return;
       }
+      if (st.k === 'aid') {
+        const p = S.officers.find((q) => q.id === st.id);
+        if (!p || p.hp <= 0 || p.hp >= p.max || !o.firstaid) {
+          next();
+          continue;
+        }
+        if (p !== o && (!near(o, p) || !clearLine(S, o, p))) {
+          if (walkTo(o, at(p), st.quiet, wants) && (st.no2 = (st.no2 || 0) + 1) > 20) next();
+          return;
+        }
+        if (p.mv) {
+          o.act = 'wait';
+          return;
+        }
+        if (p !== o) face(o, p);
+        if (run(GEAR.firstaid.time, 'aid')) {
+          o.firstaid--;
+          p.hp = p.max;
+          say('aid', p, name(p) + ' is patched up', true, o);
+          report(o, 'Patched up, holding');
+          next();
+        }
+        return;
+      }
+      if (st.k === 'mic') {
+        if (!o.wallmic || !byWall(o)) {
+          next();
+          continue;
+        }
+        if (run(GEAR.wallmic.time, 'mic')) {
+          if (S.music === 'on') say('scout', o, 'Hears nothing but the music');
+          else if (!preview) {
+            const there = [...S.suspects, ...S.civs].filter(
+              (s) =>
+                !out(s) &&
+                s.mode !== 'secured' &&
+                s.f === o.f &&
+                zone(s) !== zone(o) &&
+                dist(s, o) <= GEAR.wallmic.reach &&
+                !squadSees(S, s),
+            );
+            for (const s of there) S.heard.push({ ...at(s), calm: s.mode === 'calm' });
+            report(o, 'Listened, holding');
+            say(
+              'scout',
+              o,
+              there.length
+                ? 'Microphone: ' + there.length + (there.length > 1 ? ' people' : ' person') + ' behind the walls'
+                : 'Microphone: nobody near',
+            );
+          }
+          next();
+        }
+        return;
+      }
       if (st.k === 'arrest' || st.k === 'check' || st.k === 'secure') {
         const list: (Suspect | Civilian)[] = st.k === 'secure' ? S.civs : S.suspects,
           s = list.find((q) => q.id === st.id),
@@ -857,7 +914,7 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
           return;
         }
         const wounded = civ(s) && s.wounded;
-        if (run(wounded ? WOUND.treat : R[st.k], wounded ? 'treat' : st.k)) {
+        if (run(wounded ? (o.firstaid ? GEAR.firstaid.treat : WOUND.treat) : R[st.k], wounded ? 'treat' : st.k)) {
           if (st.k === 'arrest' && sus(s)) {
             s.mode = 'cuffed';
             s.stun = 0;
@@ -1025,7 +1082,7 @@ export function createOfficers(w: World, ctx: Turn, refusal: Commands['refusal']
           continue;
         }
         st.on = D.id; // whoever wants through this door waits
-        if (run(R.disarm, 'disarm')) {
+        if (run(disarming(o), 'disarm')) {
           D.trapped = false;
           say('door', D, 'Trap disarmed', true, o);
           report(o, 'Trap disarmed, holding');
