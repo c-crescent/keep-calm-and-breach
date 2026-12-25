@@ -117,7 +117,7 @@ export function start() {
   void pour('wind', beds.snow, true);
   void pour('room', gain(out), true);
   sky();
-  void score_();
+  void tune();
   for (const f of files.keys()) void unpack(f);
   setInterval(idle, 4000);
   if (!here) A.suspend();
@@ -143,7 +143,7 @@ export function weather(w: Weather = 'rain') {
   if (A) sky();
 }
 /** Starts a loop that joins up with itself. */
-async function pour(name: string, to: AudioNode, anywhere = false) {
+async function pour(name: string, to: AudioNode, anywhere = false, at = 0) {
   const l = loops[name],
     b = l && (await unpack(l.file));
   if (!b) return null;
@@ -154,7 +154,7 @@ async function pour(name: string, to: AudioNode, anywhere = false) {
   s.loopStart = l.from;
   s.loopEnd = l.to;
   s.connect(g);
-  s.start(0, l.from + (anywhere ? Math.random() * (l.to - l.from) : 0));
+  s.start(at, l.from + (anywhere ? Math.random() * (l.to - l.from) : 0));
   return { s, g };
 }
 
@@ -184,6 +184,8 @@ document.addEventListener('visibilitychange', listen);
 export interface Place extends Partial<Heard> {
   v?: number;
   dry?: boolean;
+  /** The team's own noise: nothing to listen for, so the music carries on. */
+  own?: boolean;
 }
 /** Every take but the last one played */
 const last = new Map<string, string>();
@@ -216,7 +218,7 @@ export function play(name: string, o: Place = {}) {
     ),
   );
   s.start();
-  if (S.quiet) hush(b.duration);
+  if (S.quiet && !o.own) hush(b.duration);
   if (name === 'flash' || name === 'blast') deafen(name === 'flash' ? 2.6 : 1.8);
 }
 /** After a flashbang the world is dull for a while. */
@@ -227,7 +229,6 @@ function deafen(s: number) {
   tone.frequency.cancelScheduledValues(A.currentTime);
   tone.frequency.setTargetAtTime(280, A.currentTime + 0.25, 0.05);
   tone.frequency.setTargetAtTime(live ? CLEAR : DULL, A.currentTime + s * 0.6, 0.5);
-  play('ringing', { dry: true });
 }
 
 // ---- Radio. One voice at a time: a click, the voice through a small speaker, a click
@@ -256,7 +257,7 @@ export function talk(who: string, kind = '') {
   g.gain.linearRampToValueAtTime(0, t + 0.12 + len);
   s.start(t + 0.12, words ? 0 : Math.random() * (b.duration - len), len);
   talking = t + len + 0.3;
-  setTimeout(() => play('unkey', { dry: true }), (len + 0.14) * 1000);
+  setTimeout(() => play('key', { dry: true }), (len + 0.14) * 1000);
 }
 
 // ---- Time stopped: the world sounds far away. Running: it snaps back
@@ -275,13 +276,14 @@ let cue: Cue = 'off',
   heat = 0,
   calm = 0;
 const layers: Record<string, GainNode> = {};
-async function score_() {
-  // Both layers start on the same beat, so they stay together
+async function tune() {
   await Promise.all(['theme', 'low', 'high'].map((n) => loops[n] && unpack(loops[n].file)));
+  // One piece in two layers: they start at the same moment, so that together they are the whole piece
+  const at = A.currentTime + 0.1;
   for (const n of ['theme', 'low', 'high']) {
     if (!loops[n]) continue;
     layers[n] = gain(score, 0);
-    void pour(n, layers[n]);
+    void pour(n, layers[n], false, at);
   }
   mix();
 }
@@ -290,7 +292,8 @@ function mix() {
   const to = (n: string, v: number, s: number) => layers[n]?.gain.setTargetAtTime(v, A.currentTime, s);
   to('theme', cue === 'theme' ? 1 : 0, 1.2);
   // Quieter while time runs, because that is when there is something to hear
-  const run = live ? 0.5 : 1;
+  // Nor does it play over a club's own music
+  const run = wanted.club ? 0 : live ? 0.5 : 1;
   to('low', cue === 'mission' ? run : 0, 1.5);
   to('high', cue === 'mission' ? run * heat : 0, heat > 0.5 ? 0.6 : 2.5);
 }
@@ -321,6 +324,10 @@ const machines: Record<string, { g: GainNode; f: BiquadFilterNode; p: StereoPann
 const wanted: Record<string, Heard | null> = {};
 /** Plays a loop from sounds.ts at a place, moves it, or (with null) cuts it. */
 export async function source(name: string, h: Heard | null) {
+  if (!wanted[name] !== !h) {
+    wanted[name] = h;
+    mix();
+  }
   wanted[name] = h;
   if (!A || !loops[name]) return;
   if (!machines[name] && h) {

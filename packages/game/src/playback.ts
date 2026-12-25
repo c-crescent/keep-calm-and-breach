@@ -90,7 +90,7 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
           ? 'latch'
           : /wedged|set/.test(e.text!)
             ? 'latch'
-            : 'creak',
+            : 'door',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
   blast: () => 'blast',
   shout: () => 'shout',
@@ -100,11 +100,11 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
     /^"|sob/.test(e.text!)
       ? 'cry'
       : /creaks/.test(e.text!)
-        ? 'creak'
+        ? 'door'
         : /run|steps/i.test(e.text!)
           ? 'step'
           : /crash|falls|Glass/.test(e.text!)
-            ? 'kick'
+            ? 'crash'
             : 'latch',
   panic: () => 'cry',
   force: () => 'kick',
@@ -164,7 +164,7 @@ export function tick(F: Frame) {
     const r = e.type !== 'steps' && report(e);
     if (r) {
       // Teammates and the control room are on the radio. Everyone else is in the building, and heard there
-      if (RADIO.test(r.from)) Sound.talk(r.from, e.type);
+      if (RADIO.test(r.from) && !['shout', 'knock'].includes(e.type)) Sound.talk(r.from, e.type);
       P.said = [{ ...r, turn: e.turn, t: e.t }, ...P.said];
       news = true;
     }
@@ -181,7 +181,7 @@ export function tick(F: Frame) {
   }
   F.officers.forEach((o, i) => {
     if (o.act === 'walk' && P.i % 5 === i % 5)
-      Sound.play('step', { ...ear(o), v: o.id === ui.view.player ? 0.5 : 0.3 });
+      Sound.play('step', { ...ear(o), v: o.id === ui.view.player ? 0.5 : 0.3, own: true });
     if (['flash'].includes(o.act) && P.i % 6 === 0) Sound.play('pin', ear(o));
     const z = E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) });
     if (z && o.hp > 0 && z !== P.zones[i]) {
