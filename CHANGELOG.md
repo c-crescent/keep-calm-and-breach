@@ -8,10 +8,12 @@ Missions now open one after another, and each one you complete gives your team s
 
 - **An apartment block.** Doors inside give at the first kick, but let every sound through. The corridor upstairs is barricaded, and the way round leads through the flats, by the holes between them.
 - **A bank.** Steel doors can't be kicked, rammed, listened at or looked under. Pick them, blow them, or release them all from the security room. This is the first map that goes down, and you can start in the robbers' tunnel.
+- **More people in bigger places.** Later missions hold more suspects and hostages, from 4 or 5 suspects and 3 hostages in the house to 11 to 13 suspects and 9 hostages in the bank. The apartment block and the bank have more places where suspects can start.
 - **Mission select.** The game opens on a list of missions with your best grade and score on each. Completing one opens the next, at any grade.
 
 ### Equipment
 
+- **A new equipment screen** that fits the window. Tabs hold weapons, armour, items and ready-made kits, long lists scroll by themselves, and weapons and armour have icons.
 - **Three item slots.** Each officer takes a weapon, light or heavy armour, and three items. Assault, Breacher and Scout are still there as ready-made picks.
 - **Seven new pieces,** one from each mission: door ram, pepper spray, taser, beanbag shotgun, door sensors, ballistic shield and tear gas.
 - **Light sticks.** Everyone has them from the start, without using a slot. Blue and Green mark each room they clear, and `T` drops one wherever you like. The Light stick button takes the place of Wait in the bar. Wait keeps its key, `W`.
