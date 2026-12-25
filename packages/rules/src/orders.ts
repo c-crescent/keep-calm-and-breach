@@ -57,6 +57,10 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
   const person = (v: unknown, kind: 's' | 'c') =>
     typeof v === 'string' && v[0] === kind && Object.hasOwn(S.known, v) ? v : null;
 
+  // The same goes for things
+  const thing = (v: unknown, k: 'bag' | 'defuse') =>
+    S.goals?.find((g) => g.id === v && g.found && g.kind === (k === 'bag' ? 'evidence' : 'bomb'))?.id ?? null;
+
   function freshStep(v: unknown): Step | null {
     const s = loose(v);
     switch (s.k) {
@@ -88,6 +92,11 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'check': {
         const id = person(s.id, 's');
         return id ? { k: s.k, id } : null;
+      }
+      case 'bag':
+      case 'defuse': {
+        const id = thing(s.id, s.k);
+        return id ? { k: s.k, id, quiet: !!s.quiet } : null;
       }
       case 'secure': {
         const id = person(s.id, 'c');
@@ -156,6 +165,10 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
     }
     if (k === 'arrest' || k === 'check' || k === 'secure' || k === 'pepper' || k === 'taser') {
       const id = person(c.id, k === 'secure' ? 'c' : 's');
+      return id ? { ...base, id } : null;
+    }
+    if (k === 'bag' || k === 'defuse') {
+      const id = thing(c.id, k);
       return id ? { ...base, id } : null;
     }
     if (k === 'sweep')

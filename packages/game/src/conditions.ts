@@ -1,6 +1,6 @@
 /* What the team has to do, and what is special about the map, in words for the player. All of it comes from the map's own
    data, so a new map has nothing to add here. It says only what the team knows. */
-import type { GameMap, TeamView } from '@kcb/rules';
+import type { GameMap, GoalState, TeamView } from '@kcb/rules';
 import { D } from './story.ts';
 
 /** One line of the briefing and of the panel over the map. */
@@ -26,6 +26,8 @@ export const ICON = {
   open: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17z',
   done: 'M4.5 12.5l5 5L19.5 7',
   lost: 'M6 6l12 12M18 6L6 18',
+  bomb: 'M10.5 8.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15 10l2.5-2.5M17.5 7.5q0-4 3.5-4',
+  evidence: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.2 15.2L20.5 20.5',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3',
   muted: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3a3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3a3 3 0 0 1 3 3M3 3l18 18',
   steel: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2.5',
@@ -39,6 +41,78 @@ export const ICON = {
 export const icon = (paths: string, size = 20) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths}"/></svg>`;
 
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const minutes = (turns: number) => {
+  const n = (turns * 5) / 60;
+  return n + (n === 1 ? ' minute' : ' minutes');
+};
+/** Each goal of the map's own, in the words of its story where it has some. */
+function ownGoals(M: GameMap, view: TeamView | undefined, past: number): Omit<Item, 'icon'>[] {
+  // A mission saved before its map had goals goes on without them
+  const now: GoalState[] = view
+    ? view.goals || []
+    : M.GOALS.map((g, i) => ({ id: 'g' + (i + 1), kind: g.kind, name: g.name, optional: g.optional }));
+  return now.map((g) => {
+    const goal = M.GOALS[+g.id.slice(1) - 1],
+      looks = g.who ? view?.known[g.who]?.look : undefined,
+      say = (label: string, open: string, done: string, lost: string, text: string) => ({
+        label,
+        short: g.end === 'done' ? done : g.end === 'lost' ? lost : g.optional && !view ? 'Optional' : open,
+        text: `${D.goals?.[+g.id.slice(1) - 1] || text}${g.optional ? ' Optional: worth bonus points.' : ''}`,
+      });
+    const words = {
+      bomb: () =>
+        say(
+          `Make ${g.name} safe`,
+          g.t ? 'Being made safe' : g.at ? 'Found, still live' : 'Not found yet',
+          'Safe',
+          'It went off',
+          `Find ${g.name} and make it safe with a disposal kit. ${goal?.kind === 'bomb' ? `It goes off after ${minutes(goal.turns)}, and` : 'If it goes off,'} that ends the mission.`,
+        ),
+      witness: () =>
+        say(
+          `Bring out ${g.name}`,
+          !g.found
+            ? looks
+              ? 'Found, not reached yet'
+              : 'Not found yet'
+            : looks === 'panic'
+              ? 'Running scared'
+              : g.way === false
+                ? g.needs
+                  ? `Clear first: ${g.needs}`
+                  : 'No way out is open'
+                : 'Walking out',
+          'Out of the building',
+          'Dead',
+          `Reach ${g.name}. They then walk out alone, but only through rooms you have cleared.${g.way === false && g.needs ? ` Clear this next: ${g.needs}.` : ''}`,
+        ),
+      arrest: () =>
+        say(
+          `Take ${g.name} alive`,
+          looks ? (looks === 'up' || looks === 'fake' ? 'Hands up' : 'Seen, still at large') : 'Not found yet',
+          'In custody',
+          'Not taken alive',
+          `Arrest ${g.name}. Dead does not count.`,
+        ),
+      evidence: () =>
+        say(
+          `Find ${g.name}`,
+          g.at ? 'Found, not bagged yet' : 'Not found yet',
+          'Bagged',
+          'Lost',
+          `Find ${g.name} and bag it.`,
+        ),
+    }[g.kind]();
+    return {
+      id: g.id,
+      ...words,
+      label: cap(words.label),
+      state: g.end || 'on',
+      ...(g.last && !g.end && view ? { left: Math.max(0, (g.last - view.turn + 1) * 5 - past) } : {}),
+    };
+  });
+}
 /** M: the map. view: the mission as it stands, or nothing before it starts. past: seconds of the turn already played. */
 export function objectives(M: GameMap, view?: TeamView, past = 0): Item[] {
   const list: Item[] = [],
@@ -62,6 +136,10 @@ export function objectives(M: GameMap, view?: TeamView, past = 0): Item[] {
       left: view?.clock && !end ? Math.max(0, (view.clock.last - view.turn + 1) * 5 - past) : undefined,
     });
   }
+  const own = ownGoals(M, view, past),
+    must = (q: { id: string }) =>
+      !(view ? view.goals?.find((g) => g.id === q.id) : M.GOALS[+q.id.slice(1) - 1])?.optional;
+  own.filter(must).forEach(add);
   const won = view?.over === 'won',
     dead = count('c', 'down'),
     standing = view?.officers.some((o) => o.hp > 0);
@@ -72,7 +150,7 @@ export function objectives(M: GameMap, view?: TeamView, past = 0): Item[] {
     text:
       `Arrest them, or make sure they can no longer fight. Reports say ${D.intel.suspects}, all armed.` +
       (view ? '' : ' We have the floor plan, not their positions.'),
-    state: won ? 'done' : 'on',
+    state: won || view?.clear ? 'done' : 'on',
   });
   add({
     id: 'hostages',
@@ -82,6 +160,7 @@ export function objectives(M: GameMap, view?: TeamView, past = 0): Item[] {
     state: won ? 'done' : view?.over === 'lost' && standing ? 'lost' : 'on',
     hurt: dead > 0,
   });
+  own.filter((q) => !must(q)).forEach(add);
   return list;
 }
 

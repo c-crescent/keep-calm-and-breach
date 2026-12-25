@@ -37,6 +37,7 @@ export interface Note {
 export type Menu = { to: Tile } & (
   | { kind: 'door'; d: number }
   | { kind: 'tile' | 'music' | 'release' }
+  | { kind: 'bomb' | 'evidence'; id: string }
   | { kind: 'officer' | 'suspect' | 'hostage'; id: string }
 );
 export interface Playing {
@@ -139,6 +140,27 @@ export const steel = () => {
     done = P ? P.frames.findIndex((f) => f.ev.some((e) => e.type === 'release')) : -1;
   return P && done >= 0 ? (P.i < done ? 'locked' : 'released') : ui.view.steel;
 };
+/** Bombs and evidence that the team knows of at this moment, also halfway through a turn being played. The view holds how
+    things stood when that turn began, or after it in a replay. */
+export const foundThings = (): { id: string; at: Tile; done: boolean }[] => {
+  const P = ui.playing,
+    when = (type: string, at: Tile) =>
+      P
+        ? P.frames.findIndex((f) => f.ev.some((e) => e.type === type && e.f === at.f && e.x === at.x && e.y === at.y))
+        : -1,
+    spots = new Map((ui.view.goals || []).flatMap((g) => (g.at ? [[g.id, { at: g.at, done: g.end === 'done' }]] : [])));
+  // Found this very turn: the event says where, and its name says which
+  for (const e of P?.frames.flatMap((f) => f.ev) || [])
+    if (e.type === 'found') {
+      const g = ui.view.goals.find((q) => !spots.has(q.id) && e.text!.toLowerCase().startsWith(q.name.toLowerCase()));
+      if (g) spots.set(g.id, { at: { f: e.f, x: e.x, y: e.y }, done: false });
+    }
+  return [...spots].flatMap(([id, { at, done }]) => {
+    const seen = when('found', at),
+      end = when('goal', at);
+    return P && seen > P.i ? [] : [{ id, at, done: end >= 0 ? P!.i >= end : done }];
+  });
+};
 /** The light sticks on the floor at this moment, and those that this turn's orders will add. */
 export const sticks = (): { down: Tile[]; planned: Tile[] } => {
   const P = ui.playing,
@@ -152,6 +174,8 @@ export const sticks = (): { down: Tile[]; planned: Tile[] } => {
     planned: [],
   };
 };
+/** Things the team has found and not dealt with. */
+export const things = () => (ui.view.goals || []).filter((g) => g.at && !g.end);
 export function clear() {
   ui.menu = ui.tool = ui.playing = ui.frames = null;
   ui.before = null;

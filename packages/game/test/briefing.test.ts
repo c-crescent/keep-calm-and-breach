@@ -12,3 +12,6 @@ test.each(maps.map((m) => [m.data.id, m] as const))('%s: the briefing covers wha
   expect(least).toBeLessThan(hostages!);
   expect(greatest).toBeGreaterThan(hostages!);
 });
+test.each(maps.map((m) => [m.data.id, m] as const))('%s: every goal of its own has its sentence', (_, map) => {
+  expect(map.story.goals?.length ?? 0).toBe(map.data.GOALS?.length ?? 0);
+});

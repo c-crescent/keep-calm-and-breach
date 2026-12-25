@@ -426,6 +426,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       if (stroll(c, wants)) say('panic', c, name(c) + ' stops running', squadSees(S, c));
       return;
     }
+    if (c.mode === 'leaving') return ctx.leave(c, wants);
     if (c.comply) {
       if (aside(c, wants)) return;
       c.unseen = squadSees(S, c) ? 0 : c.unseen + 1;

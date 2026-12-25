@@ -102,6 +102,8 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   release: () => 'bolts',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
   blast: () => 'blast',
+  bomb: () => 'blast',
+  goal: () => 'latch',
   shout: () => 'shout',
   knock: () => 'knock',
   cuff: () => 'cuff',
@@ -268,6 +270,21 @@ export async function go() {
     freshOrders();
     if (!scopesUp().includes(ui.scope)) ui.scope = 'you';
   });
+}
+/** Ends a mission in which only optional objectives are left. */
+export async function complete() {
+  if (ui.playing || ui.waiting || ui.view.over || !ui.view.clear) return;
+  ui.waiting = true;
+  try {
+    const r = await ask({ type: 'finish', desk: desk(null) });
+    ui.won = r.won;
+    show(r.view);
+  } catch (e) {
+    return say((e as Error).message + '.');
+  } finally {
+    ui.waiting = false;
+  }
+  debrief();
 }
 export async function replay() {
   if (!ui.canReplay || ui.playing || ui.waiting) return;

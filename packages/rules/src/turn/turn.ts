@@ -41,5 +41,13 @@ export interface Movement {
   advance(e: Person): void;
   snap(): void;
 }
+export interface Goals {
+  /** What the team has found, and which goals are settled. Called after every tenth of a second. */
+  progress(): void;
+  /** The witness makes their own way out. */
+  leave(c: Civilian, wants: Want[]): void;
+  /** Bombs run on. Called when the turn has been played. */
+  countdown(): void;
+}
 /** Everything that runs during one turn. */
-export type Turn = Context & Events & Officers & Suspects & Movement;
+export type Turn = Context & Events & Officers & Suspects & Movement & Goals;

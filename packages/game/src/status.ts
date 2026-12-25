@@ -45,9 +45,16 @@ export function drawStatus() {
     small = (q: Item) =>
       `<span class="${look(q)}" role="img" aria-label="${esc(q.label)}: ${esc(q.short)}">${icon(q.icon, 18)}</span>${time(q)}`,
     key = `<kbd>${label(KEYS.status)}</kbd>`,
-    html = folded
-      ? `<button class="line" data-do="status" aria-expanded="false" title="Show objectives and modifiers">${key}${goals.map(small).join('')}${mods.length ? '<i></i>' : ''}${mods.map(small).join('')}${FOLD}</button>`
-      : `<button class="head" data-do="status" aria-expanded="true">${key}Objectives${FOLD}</button><ul>${goals.map(row).join('')}</ul>${mods.length ? `<h2>Modifiers</h2><ul>${mods.map(row).join('')}</ul>` : ''}`,
+    // Only optional objectives are left, so the player may stop here
+    end =
+      ui.view.clear && !ui.view.over && !ui.playing
+        ? '<button class="finish" data-complete="1"><kbd>Enter</kbd>Finish the mission</button>'
+        : '',
+    html =
+      (folded
+        ? `<button class="line" data-do="status" aria-expanded="false" title="Show objectives and modifiers">${key}${goals.map(small).join('')}${mods.length ? '<i></i>' : ''}${mods.map(small).join('')}${FOLD}</button>`
+        : `<button class="head" data-do="status" aria-expanded="true">${key}Objectives${FOLD}</button><ul>${goals.map(row).join('')}</ul>${mods.length ? `<h2>Modifiers</h2><ul>${mods.map(row).join('')}</ul>` : ''}`) +
+      end,
     el = $('goals');
   el.classList.toggle('folded', folded);
   el.classList.toggle('through', !!ui.tool);

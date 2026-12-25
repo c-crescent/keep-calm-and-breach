@@ -895,6 +895,7 @@ const WORD: Record<Look, string> = {
   wounded: 'wounded',
   comply: 'hostage',
   panic: 'running',
+  leaving: 'on the way out',
   secured: 'safe',
 };
 const skin = '#d9a27c';
@@ -903,8 +904,8 @@ const HEAD = (c: string) =>
   `<rect x="-10.5" y="-10.5" width="21" height="21" rx="3.5" fill="${c}" stroke="#0c0d0f" stroke-width="2" transform="rotate(45)"/>`;
 /** Beside a gun that is pointed at someone. */
 const ALARM = `<g transform="translate(19,-19)"><path d="M0 -11L11 8H-11z" fill="#ff5b45" stroke="#0c0d0f" stroke-width="2.5" stroke-linejoin="round"/>${path('M0 -4.5v6', '#fff', 2.8)}${circ(0, 5, 1.6, '#fff')}</g>`;
-export function person(l: Look, old: boolean, weapon: WeaponId) {
-  const civ = ['scared', 'comply', 'panic', 'secured', 'wounded'].includes(l),
+export function person(l: Look, old: boolean, weapon: WeaponId, name = '') {
+  const civ = ['scared', 'comply', 'panic', 'secured', 'wounded', 'leaving'].includes(l),
     gone = ['cuffed', 'checked'].includes(l),
     c = civ ? '#c79be8' : gone || l === 'down' ? '#8b8f96' : '#ff5b45';
   const arms = (
@@ -923,13 +924,15 @@ export function person(l: Look, old: boolean, weapon: WeaponId) {
       comply: path('M0 -12L-7 -6M0 12L-7 6', skin, 5),
       secured: '',
       panic: path('M2 -14L14 -14M-2 14L-14 14', skin, 5),
+      leaving: '',
       checked: '',
       down: '',
     } satisfies Record<Look, string>
   )[l];
   return (
     `<g ${old ? 'opacity=".5"' : ''}><g class="turn">${arms}<ellipse rx="10" ry="19" fill="#24272c"/></g>${civ ? circ(0, 0, 12, c, 'stroke="#0c0d0f" stroke-width="2"') : HEAD(c)}${l === 'secured' || l === 'cuffed' || l === 'checked' ? path('M-5 0l4 4l7 -8', '#0c0d0f', 3) : ''}${l === 'aim' || l === 'threat' ? ALARM : ''}</g>` +
-    text(32, old ? 'last seen' : WORD[l], 13)
+    text(32, old ? 'last seen' : WORD[l], 13) +
+    (name ? text(48, name[0].toUpperCase() + name.slice(1), 13) : '')
   );
 }
 // state: 0 shut, 1 open, 2 charge set, 3 wedged, 4 with a sensor. swung: it opened during this turn
@@ -972,6 +975,9 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swun
 /** Where the music can be cut: a note over the decks, struck through once it is off. */
 export const note = (p: Tile, sign: 'music' | 'muted' | 'steel' | 'released') =>
   `<g transform="translate(${p.x * C + 20},${p.y * C - 14})" opacity="${sign === 'music' || sign === 'steel' ? 1 : 0.6}"><circle r="15" fill="#0c0d0f" opacity=".85"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[sign]}"/></g></g>`;
+/** Something the team has found: a bomb, or evidence. */
+export const thing = (p: Tile, kind: 'bomb' | 'evidence', done: boolean) =>
+  `<g transform="translate(${p.x * C + 20},${p.y * C + 20})" opacity="${done ? 0.6 : 1}"><circle r="15" fill="${kind === 'bomb' && !done ? '#ff5b45' : '#f3f3f0'}" stroke="#0c0d0f" stroke-width="2.5"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#0c0d0f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${done ? ICON.done : ICON[kind]}"/></g></g>`;
 /** The colour of light sticks: none of the teams', and not a warning either. */
 export const STICK = '#c6ff3d';
 /** A light stick on the floor. planned: not dropped yet. */

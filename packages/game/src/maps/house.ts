@@ -18,6 +18,7 @@ export const houseStory: Story = {
     'A man with a rifle is holding the family upstairs. Others are with him. He stopped answering the phone twenty minutes ago.'],
   opening: 'All units, you have the house.',
   intel: { suspects: '3 to 5', hostages: '2 to 4' },
+  goals: ['Martin Kell is the man with the rifle. Take him alive if you can: the family will want answers.'],
   ways: ['Faces the main stairs', 'Into the kitchen', 'Past the car, side door'],
   ending: { won: 'House secured', lost: 'The house is lost.', quiet: 'The house is quiet.', people: 'the family', verb: 'is' },
   surfaces: { Kitchen: 't', Bathroom: 't', Utility: 't', Garage: 'g', 'Teen bedroom': 'c', 'Small bedroom': 'c', 'Main bedroom': 'c', 'Spare bedroom': 'c' },
