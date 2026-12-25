@@ -21,7 +21,7 @@ for (const [i, way] of WAYS.entries())
         ).toEqual([]);
         expect(state.stats.bad, at).toBe(0);
         expect(
-          log.filter((e) => e.type === 'stray' && /from Officer/.test(e.text!)),
+          log.filter((e) => e.type === 'stray' && /from (Officer|The lead)/.test(e.text!)),
           at,
         ).toEqual([]);
         for (const f of frames)

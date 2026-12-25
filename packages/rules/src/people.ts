@@ -13,9 +13,11 @@ export const civOut = (c: Civilian) => c.hp <= 0 || c.mode === 'secured';
 /** What the team thinks of a door's state. It may be wrong until someone looks. */
 export const believed = (d: DoorState) =>
   d.thought || { charge: d.charge, wedged: d.wedged, locked: d.knowLock && d.locked, trapped: d.knowTrap && d.trapped };
+/** An officer's label on the map and the cards. Your own officer has a star instead, whoever that is. */
+export const callsign = (o: { n: number }) => ['Lead', 'B1', 'B2', 'G1', 'G2'][o.n - 1];
 export const nameOf = (e: Person, player: string) =>
   isOfficer(e)
-    ? 'Officer ' + e.n + (e.id === player ? ' (you)' : '')
+    ? (e.n > 1 ? 'Officer ' + callsign(e) : 'The lead officer') + (e.id === player ? ' (you)' : '')
     : isCivilian(e)
       ? 'Hostage ' + e.n
       : e.leader

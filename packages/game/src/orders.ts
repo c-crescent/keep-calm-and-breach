@@ -21,10 +21,17 @@ import {
 // ---- State of this screen
 // Toggles belong to you, Blue or Green, and stay on from turn to turn. The team's switch stands for both pairs.
 export const OFF = (): Toggles => ({
-  you: { quiet: false },
-  blue: { quiet: false, mark: false },
-  green: { quiet: false, mark: false },
+  you: { quiet: false, stop: false },
+  blue: { quiet: false, mark: false, stop: false },
+  green: { quiet: false, mark: false, stop: false },
 });
+/** Switches from a save. Older ones kept yours for Stop on contact with your officer, and the pairs had none. */
+export const oldSwitches = (tog: Partial<Toggles> = {}): Toggles => {
+  const t = OFF();
+  t.you.stop = me().stop;
+  for (const q of ['you', 'blue', 'green'] as const) Object.assign(t[q], tog[q]);
+  return t;
+};
 export const who4 = (): Group[] => (ui.scope === 'team' ? ['blue', 'green'] : [ui.scope]);
 export const low = () => ui.orders.tog.you.quiet;
 export const isOn = (a: Toggle, w: Group[] = who4()) => {
@@ -32,7 +39,13 @@ export const isOn = (a: Toggle, w: Group[] = who4()) => {
   return n === 0 ? '' : n === w.length ? 'yes' : 'half';
 };
 export const given = (): Orders => {
-  for (const o of ui.view.officers) if (o.el !== 'lead') ui.orders.officers[o.id].quiet = ui.orders.tog[o.el].quiet;
+  for (const o of ui.view.officers) {
+    const mine = o.id === ui.view.player;
+    if (o.el === 'lead' && !mine) continue;
+    const t = ui.orders.tog[mine || o.el === 'lead' ? 'you' : o.el];
+    ui.orders.officers[o.id].stop = t.stop;
+    if (!mine) ui.orders.officers[o.id].quiet = t.quiet;
+  }
   return { cmd: ui.orders.cmd, officers: ui.orders.officers };
 };
 export const press = (f: () => void) => {
@@ -48,14 +61,14 @@ export const flick = (a: Toggle, w: Group[] = who4()) =>
     for (const q of w) {
       ui.orders.tog[q][a] = v;
       const c = q !== 'you' && ui.orders.cmd[q];
-      if (c && (a === 'quiet' || ENTRY.includes(c.k))) c[a] = v;
+      if (c && (a === 'quiet' || (a === 'mark' && ENTRY.includes(c.k)))) c[a] = v;
     }
   });
 export const freshOrders = () => {
   ui.orders = { cmd: {}, officers: {}, tog: ui.orders?.tog || OFF() };
   for (const o of ui.view.officers) ui.orders.officers[o.id] = { mode: o.mode };
-  const { mode, plan, stop } = me();
-  ui.orders.officers[ui.view.player] = { mode, plan: JSON.parse(JSON.stringify(plan)), stop };
+  const { mode, plan } = me();
+  ui.orders.officers[ui.view.player] = { mode, plan: JSON.parse(JSON.stringify(plan)) };
   ui.hist = [];
 };
 export const change = (f: () => void) => {
@@ -117,6 +130,8 @@ export function myEnd() {
   return { f: p.f, x: p.x, y: p.y };
 }
 export const flashesLeft = () => me().flash - plan().filter((s) => s.k === 'flash').length;
+/** Your plan gives the mark this turn, by saying so or by opening the door they wait at. */
+export const markGiven = () => plan().some((s) => s.k === 'mark') || ui.pv.log.some((e) => e.type === 'mark');
 export const markWaiting = () =>
   [...ui.view.officers, ...ui.pv.state.officers].some(
     (o) => o.id !== ui.view.player && o.plan.some((s) => s.k === 'hold' && s.code === 'M'),
@@ -169,14 +184,18 @@ export const nextScope = () => {
   const l = scopesUp();
   return l[(l.indexOf(ui.scope) + 1) % l.length];
 };
-export const flip = (w: Scope) =>
+export const flip = (w: Scope) => {
+  let warn = false;
   change(() => {
     const l = w === 'you' ? [me()] : w === 'team' ? men('blue').concat(men('green')) : men(w),
       agg = l.every((o) => ui.orders.officers[o.id].mode === 'aggressive');
     l.forEach((o) => {
       ui.orders.officers[o.id].mode = agg ? 'justified' : 'aggressive';
     });
+    if (!agg) warn = true;
   });
+  if (warn) say('Aggressive: they shoot first, and shots that miss can hit hostages.');
+};
 // With you selected, these go to the whole team, and you stay selected
 export const whole = (c: Command, text: string) => {
   if (ui.scope !== 'you') return command(c);
