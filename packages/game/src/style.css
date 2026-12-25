@@ -974,8 +974,8 @@ output {
     gap: 8px;
   }
   .carried button {
-    height: 70px;
-    grid-template-rows: 24px 1fr;
+    height: 76px;
+    grid-template-rows: 30px 1fr;
     padding-top: 6px;
   }
   #brief .big {
@@ -1120,8 +1120,8 @@ output {
 .crewpick .has {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 17px;
+  gap: 7px;
+  height: 18px;
   color: var(--soft);
 }
 .crewpick .has svg {
@@ -1146,12 +1146,12 @@ output {
 /* What the chosen officer carries */
 .carried button {
   position: relative;
-  height: 80px;
-  padding: 8px 4px 6px;
+  height: 84px;
+  padding: 8px 4px 7px;
   border-radius: 12px;
   border: 1.5px solid #4a5058;
   display: grid;
-  grid-template-rows: 28px 1fr;
+  grid-template-rows: 32px 1fr;
   gap: 4px;
   place-items: center;
   text-align: center;
@@ -1228,7 +1228,7 @@ output {
 }
 .choices > :is(button, .shut) {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   min-height: 60px;
@@ -1470,6 +1470,14 @@ output {
   display: grid;
   gap: 6px;
   margin-top: 10px;
+}
+.credit {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.credit a {
+  color: inherit;
 }
 .saved .alt {
   text-align: start;

@@ -28,7 +28,7 @@ import {
 import * as Art from './art.ts';
 import { ICON, icon } from './conditions.ts';
 import { $, esc } from './dom.ts';
-import { gunIcon, itemIcon, laterIcon, vestIcon } from './gear-icons.ts';
+import { gearIcon } from './gear-icons.ts';
 import { squad } from './squad.ts';
 import { isUnlocked, plannedFor, unlockedBy } from './unlocks.ts';
 
@@ -71,7 +71,7 @@ function row(q: { id: string; art: string; name: string; text: string; on: boole
 const later = () => {
   const ids = LATER_IDS.filter((id) => (LATER_TAB[id] || 'item') === tab);
   return ids.length
-    ? `<h3>In later versions</h3>${ids.map((id) => `<div class="shut"><span class="pic">${laterIcon(id, tab === 'weapon' ? 36 : 28)}</span><span class="what"><b>${LATER[id].name}</b><small>${LATER[id].text}</small><small class="when">${plannedFor(id)}</small></span><span class="mark">${icon(ICON.steel, 20)}</span></div>`).join('')}`
+    ? `<h3>In later versions</h3>${ids.map((id) => `<div class="shut"><span class="pic">${gearIcon(id, 42)}</span><span class="what"><b>${LATER[id].name}</b><small>${LATER[id].text}</small><small class="when">${plannedFor(id)}</small></span><span class="mark">${icon(ICON.steel, 20)}</span></div>`).join('')}`
     : '';
 };
 const lists: Record<Tab, (now: Loadout) => string> = {
@@ -79,7 +79,7 @@ const lists: Record<Tab, (now: Loadout) => string> = {
     WEAPONS.map((w) =>
       row({
         id: 'weapon:' + w,
-        art: gunIcon(w, 36),
+        art: gearIcon(w, 42),
         name: WEAPON[w].name,
         text: WEAPON_TEXT[w],
         on: now.weapon === w,
@@ -89,7 +89,7 @@ const lists: Record<Tab, (now: Loadout) => string> = {
     VESTS.map((v) =>
       row({
         id: 'armour:' + v,
-        art: vestIcon(v, 36),
+        art: gearIcon(v as 'light' | 'heavy', 42),
         name: ARMOUR[v].name,
         text: ARMOUR_TEXT[v],
         on: now.armour === v,
@@ -101,7 +101,7 @@ const lists: Record<Tab, (now: Loadout) => string> = {
         off = !shut(id) && (now.items.length >= SLOTS || (!!ITEMS[id].single && n > 0));
       return row({
         id: 'item:' + id,
-        art: itemIcon(id, 28),
+        art: gearIcon(id, 42),
         name: ITEMS[id].name + many(id),
         text: ITEMS[id].text,
         on: n > 0,
@@ -115,7 +115,7 @@ const lists: Record<Tab, (now: Loadout) => string> = {
       .map((k) =>
         row({
           id: 'kit:' + k,
-          art: gunIcon(KITS[k].weapon, 36),
+          art: gearIcon(KITS[k].weapon, 42),
           name: KITS[k].name,
           text: [
             WEAPON[KITS[k].weapon].name,
@@ -137,15 +137,15 @@ export function equipment(setup: Setup): string {
     <div class="crewpick" role="tablist" aria-label="Officer">${setup.gear
       .map(
         (l, i) =>
-          `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(squad[i].name)}</b></span><span class="has">${gunIcon(l.weapon, 17)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? itemIcon(l.items[s], 16) : '<u></u>')).join('')}</span></button>`,
+          `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(squad[i].name)}</b></span><span class="has">${gearIcon(l.weapon, 18)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? gearIcon(l.items[s], 17) : '<u></u>')).join('')}</span></button>`,
       )
       .join('')}</div>
-    <div class="carried" role="group" aria-label="What ${esc(squad[who].name)} carries">${tile('go:weapon', gunIcon(now.weapon, 28), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}. Change it`)}${tile('go:armour', vestIcon(now.armour, 28), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
+    <div class="carried" role="group" aria-label="What ${esc(squad[who].name)} carries">${tile('go:weapon', gearIcon(now.weapon, 32), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}. Change it`)}${tile('go:armour', gearIcon(now.armour as 'light' | 'heavy', 32), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
       { length: SLOTS },
       (_, s) => {
         const id = now.items[s];
         return id
-          ? tile(`drop:${s}`, itemIcon(id, 28), ITEMS[id].name + many(id), `Take out ${ITEMS[id].name}`)
+          ? tile(`drop:${s}`, gearIcon(id, 32), ITEMS[id].name + many(id), `Take out ${ITEMS[id].name}`)
           : tile(`go:item:${s}`, '', 'Empty slot', 'Empty slot. Choose an item', 'empty');
       },
     ).join('')}</div>

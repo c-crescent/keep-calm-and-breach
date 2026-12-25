@@ -5,6 +5,7 @@ import { briefing } from './briefing.ts';
 import { icon } from './conditions.ts';
 import { ask } from './connection.ts';
 import { $, TITLE, button, effects, effectsSwitch, esc, store } from './dom.ts';
+import { ARTISTS } from './gear-icons.ts';
 import { maps, openMap } from './maps/index.ts';
 import { load } from './missions.ts';
 import { portrait } from './portrait.ts';
@@ -53,7 +54,7 @@ export async function missionSelect() {
     <div class="sheet">${more.length ? `<section><h2>Saved missions</h2><div class="saved">${more.map(([slot, t, where]) => `<button class="alt" data-load="${slot}">${t}<small>${esc(where)}</small></button>`).join('')}</div></section>` : ''}
     <section><h2>Your team</h2><div class="faces">${squad.map((p, i) => `<span>${portrait(p, BANDS[i], 72)}<b>${esc(p.name)}</b></span>`).join('')}</div><button class="alt" data-team="1">Names and looks</button></section>
     <section><h2>Progress</h2><p class="kitnote">Kept in this browser. Save it to a file to move it to another one.</p><div class="btns"><button class="alt" data-export="1">Save to a file</button><button class="alt" data-import="1">Load from a file</button></div><p class="kitnote" id="word" aria-live="polite">${esc(word)}</p></section>
-    ${effectsSwitch()}</div></div>`;
+    <div>${effectsSwitch()}<p class="credit">Equipment icons by ${ARTISTS.slice(0, -1).join(', ')} and ${ARTISTS.at(-1)}, from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, recoloured.</p></div></div></div>`;
   word = '';
   scenery(next);
   showScreen('missions');
