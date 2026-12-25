@@ -6,6 +6,8 @@ import type { Context } from './context.ts';
 export interface Events {
   /** People within radius metres hear it, measured along the floor plan. */
   noise(p: Tile, radius: number, why: string): void;
+  /** Cuts the music. Everyone inside notices, and knows where it was done. */
+  silence(by: Person): void;
   bolt(c: Civilian): void;
   draw(o: Officer): void;
   openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'charge' | 'force'): void;

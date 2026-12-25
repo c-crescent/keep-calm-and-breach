@@ -73,6 +73,7 @@ export function openGame() {
   $('brief').hidden = $('end').hidden = true;
   $('game').hidden = false;
   Sound.setMusic('mission');
+  Sound.weather(D.weather);
   $('title').textContent = D.title;
   resetMap();
   ui.hot = [0, 0];

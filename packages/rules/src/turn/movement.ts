@@ -6,14 +6,15 @@ import type { World } from '../world.ts';
 import type { Movement, Turn } from './turn.ts';
 
 export function createMovement(w: World, ctx: Turn): Movement {
-  const { I, ZT, at, dist, field, near, same, squadSees, visible, zone } = w;
+  const { I, M, ZT, at, dist, field, near, same, squadSees, visible, zone } = w;
   const { R, S, face, frames, holds, name, off, say, sus, whoAt, preview } = ctx;
 
   // The squad hears people it cannot see moving nearby. Only a rough position, and not in the written log.
   function steps(e: Person) {
-    if (preview || (ctx.tick - (e.step || -99) < 9 && e.stepT === S.turn) || squadSees(S, e)) return;
+    if (preview || S.music === 'on' || (ctx.tick - (e.step || -99) < 9 && e.stepT === S.turn) || squadSees(S, e))
+      return;
     const F = field(S, e, 'n');
-    if (!S.officers.some((o) => able(o) && F.D[I(o)] / 5 < 7)) return;
+    if (!S.officers.some((o) => able(o) && F.D[I(o)] / 5 < 7 * M.CARRY)) return;
     e.step = ctx.tick;
     e.stepT = S.turn;
     const near2 = (ZT[zone(e)!] || []).filter((t) => dist(t, e) < 1.6),
@@ -78,7 +79,7 @@ export function createMovement(w: World, ctx: Turn): Movement {
         }
         if (m.path) m.path.splice(0, v.via ? v.via.length + 1 : 1);
         m.wait = 0;
-        if (off(m) && !v.quiet) ctx.noise(m, R.noise.walk, 'footsteps');
+        if (off(m) && !v.quiet && S.music !== 'on') ctx.noise(m, R.noise.walk * M.CARRY, 'footsteps');
         if (!off(m)) steps(m);
       }
     }

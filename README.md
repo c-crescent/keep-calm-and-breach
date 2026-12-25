@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.2 ([what's in it](CHANGELOG.md)). Three missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, and a corner shop with a flat above it. Made for a desktop browser with a mouse and keyboard.
+Version 0.2 ([what's in it](CHANGELOG.md)). Five missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, and a snowed-in mountain lodge where nothing does. Made for a desktop browser with a mouse and keyboard.
 
 ## Play
 
@@ -30,8 +30,9 @@ The rules and the screen are two packages, and only messages pass between them.
 **`packages/game`** is the screen: map, menus, sound and look.
 
 - `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
-- `src/maps/`: each map's briefing, wording, furniture details and room notes. `src/story.ts` says what a story holds.
-- `public/audio/rain.mp3`: the rain. All other sounds are made in the browser.
+- `src/maps/`: each map's briefing, wording, furniture details, light and room notes. `src/story.ts` says what a story holds.
+- `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
+- `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
 - `maps/index.html`: a page that shows any map's layout and what can be seen from where
 
 `prototype/` is the first one-room prototype, kept for reference.
@@ -44,6 +45,27 @@ A new map needs only map files:
 2. Describe its story in `packages/game/src/maps/`, and add it to the list in `index.ts` there.
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
+
+A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) and `VOID` (an opening upstairs that people see and shoot down through). `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
+
+### Light
+
+Each map describes its own light in its story, under `light`. It is only for show and never changes what the team can see.
+
+    light: {
+      ambient: ['#4c5870', '#65616e', '#5c5a68'],   // where no lamp reaches: outside, ground floor, upstairs
+      dark: '#101116',                              // over what the team can't see
+      wall: '#3d3d47',
+      lamps: [
+        [0, 6.5, 5, 5, '#ffb45e'],                  // floor, x, y, reach, colour
+        [0, 3.6, 11.5, 6.5, '#6fb2ff', 'tv'],       // and how it behaves: tv, tube, fire, beat or sweep
+        [0, 9, 9, 6, '#ff4fd8', 'sweep', 'music'],  // and a group, for lamps that go out together
+      ],
+    },
+
+Positions are in tiles, and the middle of tile (6, 5) is 6.5, 5.5. The floor is multiplied by the ambient colour and lamps add to it, so keep the ambient dark enough for lamps to show. Walls and shut doors stop light, and glass lets it through. `switchLamps(group, on)` in `light.ts` puts a group out or lights it again.
+
+The flash, dust and shake of big moments are in `impact.ts`. Players can turn flashing and shaking off, in the briefing and under `?`. Anything new that flashes or shakes must ask `effects.on` first, and must never flash more than three times a second.
 
 ## Tests
 

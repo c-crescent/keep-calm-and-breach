@@ -5,7 +5,7 @@ import { C } from './art.ts';
 import { $, esc } from './dom.ts';
 import { DO } from './input.ts';
 import { reveal, screen, view } from './map.ts';
-import { add, command, doorStep, flip, low, myEnd, the } from './orders.ts';
+import { add, change, command, doorStep, flip, low, myEnd, the } from './orders.ts';
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
 import { refresh } from './refresh.ts';
@@ -77,6 +77,21 @@ export function items(): Item[] {
         ]
       : [c('secure', { id }, help), c('look', { to })];
   }
+  if (kind === 'music')
+    return you
+      ? [
+          can('cut', COMMANDS.cut, () => {
+            const spot = E.decks(ui.world, myEnd()).find(
+              (t) => !ui.view.officers.some((o) => o.hp > 0 && o.id !== ui.view.player && E.same(o, t)),
+            );
+            change(() => {
+              if (!E.near(myEnd(), to)) plan().push({ k: 'move', to: spot || to, quiet: low() });
+              plan().push({ k: 'cut' });
+            });
+          }),
+          ['Look at', () => add({ k: 'face', to })],
+        ]
+      : [c('cut'), c('look', { to })];
   if (kind === 'tile') {
     const z = E.zone(to),
       up = otherEnd(to),
@@ -165,6 +180,7 @@ export function drawMenu() {
   const name = {
     door: menu.kind === 'door' && E.DOORS[menu.d].name,
     tile: E.zone(menu.to),
+    music: 'The decks',
     suspect: 'Suspect',
     hostage: 'Hostage',
     officer: ui.scope === 'you' ? 'You' : cap(ui.scope),

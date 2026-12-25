@@ -19,7 +19,6 @@ export const shopStory: Story = {
   clock: [4, 46],
   brief: ['The morning bread was still on the step when the driver found the shop door open. The till light was on and nobody answered.',
     'The family who run the shop live above it. Since then a neighbour has seen strangers at the upstairs window, and heard someone told to keep the children quiet.'],
-  task: 'Clear the shop and the flat, and bring everyone out alive. Shoot only if you must.',
   opening: 'All units, the shop is yours. A sniper team is watching the front.',
   intel: { suspects: '3 to 5', hostages: '3 to 5' },
   ways: ['Shop door, facing the aisles', 'Stock room, or up to the terrace', 'Narrow stairs to the flat'],
@@ -27,6 +26,15 @@ export const shopStory: Story = {
   surfaces: { 'Shop floor': 't', 'Stock room': 'g', 'Cold room': 'g', 'Delivery passage': 'g', 'Back office': 'c', 'Roof terrace': 'r', Kitchen: 't', Bathroom: 't', "Children's room": 'c', 'Front bedroom': 'c' },
   labels: { 'Shop floor': [14.4, 19.7], 'Stock room': [6, 8.7], 'Cold room': [12.3, 5.4], 'Delivery passage': [12, 9.2], 'Back office': [16.4, 10.8], 'Side entry': [21.3, 9.6], 'Roof terrace': [9.6, 7.4], "Children's room": [11.6, 12.7], Bathroom: [15, 12.4], Kitchen: [18.8, 12.4], Landing: [21.5, 15.7], 'Front bedroom': [12, 15.4], 'Living room': [18.4, 19.7] },
   paths: [[0, 21, 27, 3], [24, 0, 3, 21], [5, 0, 3, 2]],
+  // Just before dawn: a violet sky, the glow of the fridges, and the shop sign on the wet pavement
+  light: {
+    ambient: ['#625a7a', '#5f5a72', '#6a6070'], dark: '#120f18', wall: '#413a4a',
+    lamps: [
+      [0, 6.6, 15.5, 4.6, '#6fe0ff'], [0, 18.6, 14, 4.5, '#ffd27a'], [0, 14, 13, 4, '#fff0d8'], [0, 11, 18.4, 4, '#fff0d8', 'tube'],
+      [0, 9, 22.2, 4.5, '#ff7ab8'], [0, 14, 22.2, 4.5, '#ffb45e'], [0, 19.5, 22, 4, '#ff7ab8'],
+      [0, 6, 5.4, 4, '#ffd9a0'], [0, 12.4, 4, 3, '#a8e4ff'], [0, 16, 9.4, 3.6, '#ffc070'], [0, 21.4, 8.8, 2.6, '#ffd9a0'], [0, 25.2, 9, 4, '#ffc070'],
+      [1, 10.8, 10.6, 3.4, '#ffa03c'], [1, 18.6, 10.9, 4, '#ffe3b0'], [1, 21.4, 14.8, 3, '#ffc98a'], [1, 10.6, 19.2, 4.6, '#ffb45e'], [1, 15.6, 17.5, 5.5, '#6fb2ff', 'tv'], [1, 21.6, 18.4, 3.4, '#ffb45e'], [1, 11, 8.4, 3, '#ffd9a0']],
+  },
   beacons: [[6, 25], [17, 25]],
   picture,
   decor: [

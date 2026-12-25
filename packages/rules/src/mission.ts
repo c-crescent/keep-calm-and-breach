@@ -138,25 +138,27 @@ export function createMission(w: World) {
       S.clock = { last: WOUNDED.turns };
     }
     const first = [...(mate ? [mate] : []), ...(hurt ? [hurt] : [])];
-    S.civs = [...first, ...spread(M.SPAWNS.civilians, 'civ', [4 - first.length, 2], () => false)].map(
-      (p, i): Civilian => ({
-        id: 'c' + (i + 1),
-        n: i + 1,
-        ...p,
-        fx: 0,
-        fy: 1,
-        hp: p === hurt ? 1 : 2,
-        max: 2,
-        armour: 'none',
-        ...(p === hurt ? { wounded: 1, comply: 1 } : {}),
-        mode: 'scared',
-        stun: 0,
-        nerve: r('nerve' + i),
-        calls: 0,
-        goal: null,
-        unseen: 0,
-      }),
-    );
+    S.civs = [
+      ...first,
+      ...spread(M.SPAWNS.civilians, 'civ', [(M.SPAWNS.hostages || 4) - first.length, 2], () => false),
+    ].map((p, i): Civilian => ({
+      id: 'c' + (i + 1),
+      n: i + 1,
+      ...p,
+      fx: 0,
+      fy: 1,
+      hp: p === hurt ? 1 : 2,
+      max: 2,
+      armour: 'none',
+      ...(p === hurt ? { wounded: 1, comply: 1 } : {}),
+      mode: 'scared',
+      stun: 0,
+      nerve: r('nerve' + i),
+      calls: 0,
+      goal: null,
+      unseen: 0,
+    }));
+    if (M.MUSIC) S.music = 'on';
     const lead = ZD[zone(L)!];
     S.doors = DOORS.map((d): DoorState => ({
       id: d.id,

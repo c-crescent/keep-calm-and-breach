@@ -72,3 +72,17 @@ test('every recording is in the folder, credited and used', () => {
   expect([...used].sort()).toEqual(there);
   expect(there.filter((f) => !credits.includes('`' + f + '`'))).toEqual([]);
 });
+
+test('club music and the fire are heard past the decks and the hearth they come from', () => {
+  for (const id of ['club', 'lodge']) {
+    const R = createRules(MAPS.find((m) => m.id === id)!),
+      S = R.newMission(7, setup),
+      hearth = R.M.FURNITURE.find((o) => o.kind === 'hearth'),
+      from = R.M.MUSIC || hearth!,
+      beside = R.TILES.filter((t) => t.f === from.f).sort((a, b) => R.dist(a, from) - R.dist(b, from))[0],
+      near = hear(R, S, beside, from);
+    expect(near.far).toBeLessThan(0.15);
+    expect(near.muffle).toBeLessThan(0.1);
+    expect(hear(R, S, S.officers[0], from).far).toBeGreaterThan(near.far);
+  }
+});

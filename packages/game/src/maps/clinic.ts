@@ -18,7 +18,6 @@ export const clinicStory: Story = {
   clock: [19, 52],
   brief: ['Armed robbers came for the drug store at closing time. The alarm brought the first patrol car before they could leave, and they shut themselves in with the staff and the last patients.',
     'A nurse has been shot. They rang us from somewhere on the ground floor, and the call was cut off before they could say which room.'],
-  task: 'Find the nurse before the clock runs out. Then secure every suspect.',
   opening: 'All units, the health centre is yours. The car park camera still works.',
   intel: { suspects: '4 to 6', hostages: '3 to 5' },
   wounded: 'the nurse',
@@ -30,6 +29,15 @@ export const clinicStory: Story = {
     'Service corridor': [25.4, 10.2], Pharmacy: [29.4, 9.7], 'Drug store': [34.6, 9.6], 'Ambulance bay': [30.6, 13.2], 'Back stairs': [36, 13.6],
     'Staff room': [14.6, 17.3], 'Changing room': [15, 13.6], 'Practice office': [21.4, 20.6], Landing: [21, 17.4], 'Flat roof': [29.4, 11.4], 'Plant room': [35.4, 9.5], 'Tank room': [34.8, 12.4] },
   paths: [[7, 24, 3, 3], [28, 16, 5, 11], [0, 9, 2, 3]],
+  // Closing time: cold strip lights, half of them out and one failing, green signs over the ways out
+  light: {
+    ambient: ['#43545c', '#52656a', '#4c5d61'], dark: '#0c1214', wall: '#35434a',
+    lamps: [
+      [0, 6.5, 18, 6, '#a4c6d0'], [0, 11.7, 19.2, 4, '#a4c6d0'], [0, 8.5, 21.8, 4.5, '#a4c6d0'], [0, 10, 14.4, 5, '#a4c6d0', 'tube'], [0, 20, 9, 5.5, '#a4c6d0'], [0, 22.5, 8.6, 3.2, '#2f9a60'],
+      [0, 5.5, 5, 4.4, '#a4c6d0'], [0, 5, 14, 3, '#a4c6d0'], [0, 12, 5.4, 5, '#c4dbe2'], [0, 19, 4.6, 3, '#bfe6ee'], [0, 21.5, 17.6, 4.6, '#9fd0ff'], [0, 17.4, 18.6, 3, '#a4c6d0'],
+      [0, 25, 10, 4, '#ffb060'], [0, 29.5, 8, 5, '#a4c6d0', 'tube'], [0, 35.4, 8, 4, '#a4c6d0'], [0, 28.5, 11.6, 3.6, '#2f9a60'], [0, 31, 13, 4, '#ffd9a0'], [0, 7, 25.4, 5, '#cfe4ea'], [0, 30, 17, 4.5, '#ffd9a0'],
+      [1, 21, 17, 4.5, '#a4c6d0'], [1, 14.5, 18, 6, '#ffe6bd'], [1, 15, 12.4, 4, '#a4c6d0', 'tube'], [1, 22, 21, 4, '#ffe0ae'], [1, 26, 14, 4, '#ffb060'], [1, 35, 7, 4, '#ff9a4d', 'fire'], [1, 34.4, 12.4, 3.4, '#ffe6bd']],
+  },
   beacons: [[5.5, 28], [16, 28]],
   picture,
   decor: [

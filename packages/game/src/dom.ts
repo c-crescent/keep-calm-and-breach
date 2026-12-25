@@ -5,6 +5,8 @@ interface Special {
   replay: HTMLButtonElement;
   scrub: HTMLInputElement;
   rain: HTMLCanvasElement;
+  light: HTMLCanvasElement;
+  impact: HTMLCanvasElement;
 }
 /** An element of index.html, by its id. */
 export const $ = <I extends string>(id: I) =>
@@ -35,3 +37,16 @@ export const store = {
     }
   },
 };
+/** Flashing, flickering and shaking, which the player can turn off. Off at first for whoever asked their system for less motion. */
+export const effects = {
+  on: (store.get('effects') ?? !calmMotion) as boolean,
+  set(on: boolean) {
+    effects.on = on;
+    store.set('effects', on);
+    document.documentElement.classList.toggle('calm', !on);
+  },
+};
+document.documentElement.classList.toggle('calm', !effects.on);
+/** The switch for it, as it stands in the briefing and beside the volume. */
+export const effectsSwitch = () =>
+  `<button class="tg ${effects.on ? 'yes' : ''}" data-effects="1" aria-pressed="${effects.on}">Flashing lights and shaking</button>`;

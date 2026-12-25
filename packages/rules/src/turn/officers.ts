@@ -1,5 +1,5 @@
 import { able, civOut, danger, handsUp, out } from '../people.ts';
-import { WEAPON, WOUND } from '../numbers.ts';
+import { MUSIC, WEAPON, WOUND } from '../numbers.ts';
 import { roll } from '../random.ts';
 import type { Civilian, DoorState, Officer, Person, Shot, Step, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
@@ -516,6 +516,18 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         if (run(st.n, 'wait')) next();
         return;
       }
+      if (st.k === 'cut') {
+        if (S.music !== 'on' || !M.MUSIC || !near(o, M.MUSIC)) {
+          next();
+          continue;
+        }
+        face(o, M.MUSIC);
+        if (run(MUSIC.cut, 'cut')) {
+          ctx.silence(o);
+          next();
+        }
+        return;
+      }
       if (st.k === 'face') {
         o.look = st.to;
         face(o, st.to);
@@ -838,7 +850,8 @@ export function createOfficers(w: World, ctx: Turn): Officers {
       }
       if (st.k === 'listen') {
         if (run(R.listen, 'listen')) {
-          if (!preview) {
+          if (S.music === 'on') say('scout', o, 'Hears nothing but the music');
+          else if (!preview) {
             const z = zone(SIDES[st.d][1 - sideOf(S, o, st.d)]),
               F = field(S, o, 'n');
             let any = 0;

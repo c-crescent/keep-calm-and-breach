@@ -30,6 +30,20 @@ export function createEvents(w: World, ctx: Turn): Events {
           if (roll(S, c.id, 'jump') + (c.comply ? 25 : 0) < 22) bolt(c);
         }
   }
+  function silence(by: Person) {
+    if (preview || S.music !== 'on') return;
+    S.music = 'cut';
+    say('music', M.MUSIC!, 'The music stops', true, by);
+    for (const s of S.suspects) {
+      if (s === by || out(s) || !['calm', 'wary'].includes(s.mode)) continue;
+      s.from = at(by);
+      if (s.mode === 'wary') continue;
+      s.mode = 'wary';
+      s.goal = null;
+      s.think = 5 + (roll(S, s.id, 'hush') % 15);
+      say('alert', s, name(s) + ' notices that the music has stopped', squadSees(S, s));
+    }
+  }
   function bolt(c: Civilian) {
     if (c.wounded) return;
     const z = zone(c),
@@ -248,5 +262,5 @@ export function createEvents(w: World, ctx: Turn): Events {
     if (!mine && off(b) && b.hp > 0 && !b.stun && !b.track) face(b, a);
     noise(a, R.noise.shot, 'gunfire');
   }
-  return { noise, bolt, draw, openDoor, flashAt, hurt, shaken, shoot };
+  return { noise, silence, bolt, draw, openDoor, flashAt, hurt, shaken, shoot };
 }

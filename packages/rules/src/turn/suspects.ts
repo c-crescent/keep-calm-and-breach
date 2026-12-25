@@ -1,6 +1,6 @@
 import { able, civOut, handsUp, out } from '../people.ts';
 import { pick, roll } from '../random.ts';
-import { WEAPON } from '../numbers.ts';
+import { MUSIC, WEAPON } from '../numbers.ts';
 import type { Civilian, Officer, Person, Shot, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
 import { CALLS, type Call } from './calls.ts';
@@ -90,6 +90,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       say('aim', s, name(s) + ' takes aim', squadSees(S, s));
     }
   }
+  const byDecks = (s: Suspect, z: string) => ZT[z].some((t) => near(t, M.MUSIC!)) && !s.leader;
   const inHouse = (z: string | null) => !!z && z !== 'Outside';
   /** The team is close enough to be worth talking to, and can't see this person. */
   const inEarshot = (e: Suspect | Civilian, metres = 14) => {
@@ -134,7 +135,12 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     s.lured = (s.lured || 0) + 1;
     s.luredAt = S.turn;
     const hostage = S.civs.find((c) => !civOut(c) && zone(c) === z),
-      kind = pick(S, s.id, 'bait', ['cry', 'yield', 'noise', 'noise'] as const);
+      kind = pick(
+        S,
+        s.id,
+        'bait',
+        S.music === 'on' ? (['cry', 'yield'] as const) : (['cry', 'yield', 'noise', 'noise'] as const),
+      );
     if (kind === 'yield') {
       s.word = 'false';
       call(s, s, 'yield', true);
@@ -151,7 +157,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       z = zone(s) || s.home,
       here = ZT[z].filter((t) => !CHOKE[I(t)]);
     if ((s.drawn || 0) >= S.turn && s.goal) return;
-    if (typeof s.ajar === 'number') return;
+    if (typeof s.ajar === 'number' || s.mute) return;
     if (typeof s.ambush === 'number') {
       if (!s.goal && !bait(s, z) && roll(S, s.id, 'tire') < 12) {
         s.ambush = null;
@@ -165,7 +171,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         say('alert', s, name(s) + ' grows restless', squadSees(S, s));
         return;
       }
-      if (inEarshot(s, 10) && roll(S, s.id, 'clumsy') < 4) call(s, s, 'noise');
+      if (S.music !== 'on' && inEarshot(s, 10) && roll(S, s.id, 'clumsy') < 4) call(s, s, 'noise');
       if (r < 45 || (s.leader && r < 75)) {
         const d = pick(S, s.id, 'look', [
           [0, 1],
@@ -213,6 +219,18 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       s.goal = null;
       call(s, s, 'yield');
       say('alert', s, name(s) + ' has had enough and means it', false);
+      return;
+    }
+    // They can't hear the team coming either, and may do something about it
+    if (S.music === 'on' && byDecks(s, z) && roll(S, s.id, 'mute') < MUSIC.suspect) {
+      s.mute = 1;
+      s.goal = pick(
+        S,
+        s.id,
+        'decks',
+        TILES.filter((t) => near(t, M.MUSIC!) && zone(t) === z),
+      );
+      say('move', s, name(s) + ' heads for the decks', squadSees(S, s));
       return;
     }
     // What this room allows, and how tempting each is
@@ -274,7 +292,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       s.work = (s.work || 0) + 1;
       if (s.work <= 10) return;
       ctx.openDoor(D, s, 'open');
-      if (inEarshot(s, 9)) {
+      if (S.music !== 'on' && inEarshot(s, 9)) {
         S.heard.push(at(D));
         say('call', at(D), 'A door creaks');
       }
@@ -283,6 +301,17 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     s.ajar = null;
     s.ambush = D.id;
     s.goal = pick(S, s.id, 'corner', side.corner);
+  }
+  function mute(s: Suspect) {
+    if (S.music === 'on' && near(s, M.MUSIC!)) {
+      face(s, M.MUSIC!);
+      s.work = (s.work || 0) + 1;
+      if (s.work <= MUSIC.cut) return;
+      ctx.silence(s);
+    }
+    s.work = 0;
+    s.mute = 0;
+    s.think = 5;
   }
   // Suspects and civilians walk the same way; a wedged door has to be forced
   function stroll(e: Suspect | Civilian, wants: Want[]) {
@@ -449,6 +478,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         contact(s, seen[0]);
       } else {
         if (s.think && !--s.think) intend(s);
+        if (s.mute && !s.goal && !s.mv) return mute(s);
         if (typeof s.ajar === 'number' && !s.goal && !s.mv) return setAjar(s);
         const eye = typeof s.ambush === 'number' ? SIDES[s.ambush].find((p) => zone(p) === zone(s)) : s.watch;
         if (s.goal) {

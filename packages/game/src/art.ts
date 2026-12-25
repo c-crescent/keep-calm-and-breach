@@ -1,5 +1,6 @@
 /* Everything drawn on the map, as SVG text. No state and no rules: each function takes plain values. */
 import type { DoorInfo, DoorLook, Furniture, Look, OfficerFrame, Tile, WeaponId, Element as Unit } from '@kcb/rules';
+import { ICON } from './conditions.ts';
 import { E, M } from './rules.ts';
 import { D, type Surface } from './story.ts';
 
@@ -150,6 +151,166 @@ const FURN: Record<string, (o: Box) => string> = {
       circ(x + w / 2, y + h / 2, w / 2 - 8, '#868d92') +
       circ(x + w / 2, y + h / 2, 11, '#4b5055') +
       circ(x + w / 2 + 3, y + h / 2 - 3, 3, '#ff8a4c')
+    );
+  },
+  booth: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#4a2338', 12) +
+      rect(x + 5, y + 5, w - 10, h - 10, '#7d3a58', 8) +
+      Array.from({ length: Math.max(o.w, o.h) * 2 - 1 }, (_, i) =>
+        o.w >= o.h ? circ(x + 20 + i * 19, y + h / 2, 2, '#4a2338') : circ(x + w / 2, y + 20 + i * 19, 2, '#4a2338'),
+      ).join('')
+    );
+  },
+  decks: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#15171d', 3) +
+      rect(x + 2, y + h - 5, w - 4, 3, '#ff4fa0', 1) +
+      rect(x + w / 2 - 12, y + 5, 24, h - 14, '#2c3040', 2) +
+      [-7, 0, 7].map((i) => rect(x + w / 2 + i - 1.5, y + 9 + Math.abs(i), 3, 8, '#7fe3ee', 1)).join('')
+    );
+  },
+  podium: (o) =>
+    slab(o, '#23212f', 5) +
+    rect(...box(o, 6), '#5b5478', 4) +
+    rect(...box(o, 11), 'none', 3, 'stroke="#8d82b8" stroke-width="2"'),
+  pillar: (o) => slab(o, '#1c1e25', 4, 1) + rect(...box(o, 6), '#343844', 2),
+  speaker: (o) => {
+    const [x, y, w, h] = box(o, 1);
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#14161b', 3) +
+      Array.from(
+        { length: o.w * o.h },
+        (_, i) => circ(x + w / 2, y + 19 + i * C, 13, '#2b2e37') + circ(x + w / 2, y + 19 + i * C, 5, '#4a4e5b'),
+      ).join('')
+    );
+  },
+  stall: (o) =>
+    slab(o, '#6d8087', 2) + rect(...box(o, 6), '#93a7ae', 2) + rect(o.x * C + 12, o.y * C + 12, 16, 16, '#eef0ef', 7),
+  stove: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#3b4046', 3) +
+      rect(x + 4, y + 4, w - 8, h - 8, '#565d64', 2) +
+      path(`M${x + 6} ${y + h - 4}h${w - 12}`, '#ff9a4c', 2)
+    );
+  },
+  safe: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#3c444c', 3) +
+      rect(x + 5, y + 5, w - 10, h - 10, '#525c66', 2) +
+      circ(x + w / 2, y + h / 2, 7, '#c9ced2') +
+      circ(x + w / 2, y + h / 2, 3, '#3c444c')
+    );
+  },
+  // Coats, taller than a person when they hang
+  rail: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      n = Math.max(o.w, o.h) * 4;
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 2) +
+      rect(x, y, w, h, '#1d2026', 2) +
+      Array.from({ length: n }, (_, i) => {
+        const c = ['#3f5b52', '#7a4a42', '#3c4660', '#6b5a48', '#59405e'][(i * 3 + o.x) % 5];
+        return o.w >= o.h
+          ? rect(x + 2 + (i * (w - 4)) / n, y + 4, w / n - 2, h - 8, c, 3)
+          : rect(x + 4, y + 2 + (i * (h - 4)) / n, w - 8, h / n - 2, c, 3);
+      }).join('')
+    );
+  },
+  hearth: (o) => {
+    const [x, y, w, h] = box(o, 1);
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 3) +
+      rect(x, y, w, h, '#4b4a4c', 5) +
+      [
+        [4, 4, 24, 15],
+        [31, 4, 19, 15],
+        [53, 4, 20, 15],
+        [4, 59, 18, 14],
+        [25, 59, 26, 14],
+        [54, 59, 19, 14],
+        [4, 22, 13, 17],
+        [4, 42, 13, 14],
+        [61, 22, 12, 14],
+        [61, 39, 12, 17],
+      ]
+        .map(([a, b, c, d], i) => rect(x + a, y + b, c, d, i % 3 ? '#706d6c' : '#827e7b', 3))
+        .join('') +
+      rect(x + 20, y + 22, w - 40, h - 44, '#1a1210', 3)
+    );
+  },
+  billiard: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#5d3f28', 5) +
+      rect(x + 7, y + 7, w - 14, h - 14, '#2f7355', 2) +
+      [0, 0.5, 1]
+        .map(
+          (i) => circ(x + 8 + i * (w - 16), y + 8, 4, '#14100c') + circ(x + 8 + i * (w - 16), y + h - 8, 4, '#14100c'),
+        )
+        .join('')
+    );
+  },
+  piano: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#1c1714', 4) +
+      rect(x + 5, y + 5, w - 10, 10, '#f1eee6', 1) +
+      path(Array.from({ length: 9 }, (_, i) => `M${x + 11 + i * 7} ${y + 6}v5`).join(''), '#1c1714', 2.5) +
+      rect(x + 5, y + 19, w - 10, h - 24, '#2f2620', 2)
+    );
+  },
+  snowcat: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      rect(x - 1, y + 4, 15, h - 4, '#17191c', 5) +
+      rect(x + w - 14, y + 4, 15, h - 4, '#17191c', 5) +
+      path(
+        Array.from(
+          { length: Math.floor(h / 10) },
+          (_, i) => `M${x + 1} ${y + 10 + i * 10}h11M${x + w - 12} ${y + 10 + i * 10}h11`,
+        ).join(''),
+        '#3b4046',
+        3,
+      ) +
+      rect(x + 10, y + 12, w - 20, h - 20, '#b0483c', 7) +
+      rect(x + 16, y + 34, w - 32, 38, '#22303c', 5) +
+      rect(x + 20, y + 38, w - 40, 12, '#5f7f94', 3) +
+      rect(x - 2, y - 2, w + 4, 11, '#e0a83a', 3) +
+      path(`M${x + 18} ${y + 92}h${w - 36}M${x + 18} ${y + 104}h${w - 36}`, '#8a342b', 3)
+    );
+  },
+  logs: (o) =>
+    Array.from({ length: o.w * o.h * 5 }, (_, i) => {
+      const n = o.w * o.h,
+        t = Math.floor(i / 5),
+        [dx, dy] = [
+          [10, 11],
+          [29, 11],
+          [10, 29],
+          [29, 29],
+          [20, 20],
+        ][i % 5],
+        x = (o.x + (o.w > 1 ? t : 0)) * C + dx,
+        y = (o.y + (o.w > 1 ? 0 : t)) * C + dy;
+      return circ(x, y, 10, '#5b432e') + circ(x, y, 7.5, n && i % 2 ? '#b08a5e' : '#a17c52') + circ(x, y, 3, '#8a6843');
+    }).join(''),
+  bench: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#9b7448', 2) +
+      path(
+        o.w >= o.h
+          ? `M${x + 2} ${y + 11}h${w - 4}M${x + 2} ${y + 22}h${w - 4}`
+          : `M${x + 11} ${y + 2}v${h - 4}M${x + 22} ${y + 2}v${h - 4}`,
+        '#c79c68',
+        6,
+      )
     );
   },
   freezer: (o) => {
@@ -371,6 +532,117 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
     circ(0, -6, 5.5, '#a87d52') +
     circ(-5, -10, 2.5, '#9a7148') +
     circ(5, -10, 2.5, '#9a7148'),
+  vinyl: () =>
+    circ(0, -2, 13, '#0b0c0f') +
+    circ(0, -2, 9, 'none', 'stroke="#2b2e37" stroke-width="1.5"') +
+    circ(0, -2, 4, '#ff4fa0') +
+    path('M13 -14L5 -3', '#d6d8dc', 2),
+  cables: (w) => path(`M${-w / 2 + 6} 6q${w / 4} -22 ${w / 2 - 8} -4t${w / 2 - 6} 0`, '#0d0f13', 3),
+  streamers: () =>
+    ['#ff4fa0', '#3fd0e0', '#ffd23f']
+      .map((c, i) => path(`M${-26 + i * 9} ${-9 + i * 8}q8 -9 15 0t15 0t12 -3`, c, 2.5, 'opacity=".8"'))
+      .join('') +
+    Array.from({ length: 9 }, (_, i) =>
+      rect(
+        ((i * 23) % 64) - 32,
+        ((i * 17) % 30) - 15,
+        4,
+        3,
+        ['#ffd23f', '#3fd0e0', '#ff4fa0'][i % 3],
+        0,
+        'opacity=".8"',
+      ),
+    ).join(''),
+  heels: () => `<path d="M-10 -9q6 -3 7 5l1 9h-6zM4 -4q7 -2 6 6l-2 9h-5z" fill="#c23b5a"/>`,
+  handbag: () => rect(-9, -4, 18, 13, '#b98a3a', 3) + path('M-5 -4q5 -10 10 0', '#8a6428', 2),
+  phonelit: () =>
+    circ(0, 0, 17, '#8fc4ff', 'opacity=".18"') + rect(-4, -7, 8, 14, '#14161b', 2) + rect(-3, -5, 6, 10, '#a8d8ff', 1),
+  taps: () => rect(-13, -3, 26, 6, '#d6b25a', 2) + [-8, 0, 8].map((x) => circ(x, 0, 3.5, '#6d5320')).join(''),
+  cocktail: () =>
+    circ(-5, 2, 5, '#e9f2f3') + circ(-5, 2, 3.5, '#ff8a4c') + circ(7, -5, 5, '#e9f2f3') + circ(7, -5, 3.5, '#7fd6a0'),
+  stool: () => circ(1, 3, 10, '#0000002e') + circ(0, 0, 10, '#2a2c35') + circ(0, 0, 7, '#8a3d5c'),
+  stooldown: () => rect(-3, -2, 22, 4, '#8a8f99', 2) + circ(-5, 0, 9, '#8a3d5c'),
+  bulbs: (w) =>
+    rect(-w / 2 + 8, -18, w - 16, 6, '#cfd8dc', 1) +
+    Array.from({ length: 6 }, (_, i) => circ(-w / 2 + 14 + (i * (w - 28)) / 5, -9, 4, '#ffe9a8')).join(''),
+  rope: (_w, h) =>
+    path(`M0 ${-h / 2 + 10}q10 ${h / 4} 0 ${h / 2 - 10}t0 ${h / 2 - 10}`, '#8d2a3e', 4) +
+    [-h / 2 + 10, 0, h / 2 - 10].map((y) => circ(0, y, 5, '#d6b25a')).join(''),
+  tickets: () => rect(-12, -5, 10, 7, '#f3f1ea') + rect(0, -2, 10, 7, '#e8a9bd') + rect(-6, 4, 10, 7, '#f3f1ea'),
+  keg: () =>
+    circ(1, 4, 14, '#0000002e') + circ(0, 0, 14, '#9aa3a8') + circ(0, 0, 10, '#c3cacd') + circ(0, 0, 3, '#5b6167'),
+  butts: () => circ(0, 0, 8, '#4b5055') + path('M-4 -2l6 2M0 4l5 -3', '#f3f1ea', 2.5),
+  bucket: () => circ(0, 0, 12, '#c3cacd') + circ(0, 0, 9, '#dff1f6') + rect(-3, -13, 6, 18, '#3e6547', 3),
+  safeopen: () =>
+    rect(-14, -10, 24, 22, '#3c444c', 2) + rect(-10, -6, 16, 14, '#14161b', 1) + rect(11, -12, 4, 24, '#6d7883', 1),
+  cash: (w) =>
+    Array.from(
+      { length: w > 40 ? 8 : 4 },
+      (_, i) =>
+        `<rect x="-6" y="-3.5" width="12" height="7" fill="${i % 2 ? '#7fa87a' : '#93bb8c'}" stroke="#4d7a55" transform="translate(${((i * 29) % (w - 20)) - w / 2 + 10} ${((i * 13) % 24) - 12}) rotate(${i * 47})"/>`,
+    ).join(''),
+  faders: () =>
+    rect(-17, -11, 34, 22, '#15171d', 2) +
+    [-12, -6, 0, 6, 12]
+      .map(
+        (x, i) =>
+          path(`M${x} -7v14`, '#4a4e5b', 2) + rect(x - 2, -6 + ((i * 5) % 11), 4, 3, ['#ff4fa0', '#3fd0e0'][i % 2]),
+      )
+      .join(''),
+  embers: () =>
+    circ(0, 0, 60, 'url(#lampg)') +
+    circ(0, 0, 11, '#ff7a2c') +
+    circ(-3, 2, 6, '#ffc65c') +
+    path('M-9 5l18 -8M-8 -5l17 9', '#3a2316', 4),
+  antlers: () =>
+    path('M0 -8q-9 -2 -13 -11M-6 -10l-1 -8M0 -8q9 -2 13 -11M6 -10l1 -8', '#e6d8b8', 2.5) + circ(0, -9, 4, '#6d4a30'),
+  snowprints: () =>
+    [
+      [-6, 13],
+      [5, 5],
+      [-6, -4],
+      [5, -13],
+    ]
+      .map(
+        ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.5" ry="6" fill="#eef4f8" stroke="#9fb1bf" stroke-width="1"/>`,
+      )
+      .join(''),
+  blanket: () =>
+    rect(-14, -11, 28, 22, '#8a3b38', 4) +
+    path('M-14 -3h28M-14 5h28M-5 -11v22M5 -11v22', '#d8c79a', 1.5, 'opacity=".7"'),
+  books: () => rect(-10, -4, 14, 10, '#54708a', 1) + rect(-6, -9, 14, 10, '#a65f52', 1),
+  keys: (w) => rect(-w / 2 + 10, 4, w - 20, 9, '#00000030'),
+  plates: (w) =>
+    [-0.36, -0.12, 0.12, 0.36]
+      .flatMap((i) => [-9, 9].map((y) => circ(i * w, y, 6.5, '#f3f1ea') + circ(i * w, y, 4, '#dcd5c5')))
+      .join(''),
+  balls: () =>
+    [
+      ['#d9574a', -30, 9],
+      ['#e4b343', 10, -12],
+      ['#f3f1ea', 38, 6],
+      ['#4d82c4', -8, 14],
+      ['#14161b', 24, 16],
+      ['#d9574a', -44, -12],
+    ]
+      .map(([c, x, y]) => circ(+x, +y, 4.5, String(c)))
+      .join(''),
+  cue: () => path('M-30 0h60', '#c79c68', 3) + path('M-30 0h16', '#3a2316', 4),
+  rifles: () =>
+    path('M-50 -4h40M12 -4h26', '#1b1d20', 4) +
+    path('M-50 -4h13M12 -4h9', '#7a5434', 6) +
+    path('M-50 8h100', '#5b4733', 1.5),
+  shells: () =>
+    Array.from({ length: 7 }, (_, i) =>
+      rect(((i * 19) % 56) - 28, ((i * 11) % 20) - 10, 4, 8, i % 3 ? '#b0483c' : '#c9a24a', 1),
+    ).join(''),
+  skis: () => path('M-10 -16v32M-4 -16v32', '#b0483c', 4) + path('M6 -16v32M12 -16v32', '#4d82c4', 4),
+  cards: () =>
+    Array.from(
+      { length: 8 },
+      (_, i) =>
+        `<rect x="-4" y="-6" width="8" height="12" rx="1" fill="${i % 3 ? '#f7f5ee' : '#a65f52'}" stroke="#c9c1b0" transform="translate(${(i % 4) * 16 - 24} ${i > 3 ? 9 : -9}) rotate(${i * 31})"/>`,
+    ).join(''),
   clothes: () =>
     `<path d="M-13 -6q9 -9 16 0t9 8q-8 8 -17 5t-8 -13z" fill="#5c6680"/>` + rect(1, 4, 11, 7, '#a65f52', 3),
 };
@@ -380,11 +652,27 @@ const TONE: Record<Surface, string> = {
   t: '#d9dad5',
   g: '#c6c5bf',
   c: '#d8d2ca',
+  d: '#8a85a4',
+  p: '#a5849a',
   r: '#7d8387',
-  x: '#20262a',
+  n: '#dfe8f0',
+  x: '#6f7a80',
 };
-const surface = (p: Tile): Surface => (E.zone(p) === 'Outside' ? 'x' : D.surfaces[E.zone(p)!] || 'w');
+/** The colour of open ground, which runs on past the edge of the map. */
+export const ground = () => TONE[D.ground || 'x'];
+const surface = (p: Tile): Surface => (E.zone(p) === 'Outside' ? D.ground || 'x' : D.surfaces[E.zone(p)!] || 'w');
 const onPath = (x: number, y: number) => D.paths.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h);
+/** The floor below, seen dimly through an opening, with a rail round the edge. */
+const below = () =>
+  M.VOID.map(([x, y, w, h], i) => {
+    let g = '';
+    for (let b = y; b < y + h; b++)
+      for (let a = x; a < x + w; a++) g += rect(a * C, b * C, C + 0.5, C + 0.5, TONE[surface({ f: 0, x: a, y: b })]);
+    for (const o of M.FURNITURE)
+      if (!o.f && o.x < x + w && o.x + o.w > x && o.y < y + h && o.y + o.h > y) g += FURN[o.kind](o);
+    const edge = [x * C, y * C, w * C, h * C] as const;
+    return `<clipPath id="void${i}">${rect(...edge, '#000')}</clipPath><g clip-path="url(#void${i})">${g}${rect(...edge, '#0b0c12', 0, 'opacity=".38"')}</g>${rect(...edge, 'none', 2, 'stroke="#15171c" stroke-width="9"')}${rect(...edge, 'none', 2, 'stroke="#b9a06a" stroke-width="3.5"')}`;
+  }).join('');
 export function floor(f: number) {
   let g = '',
     lines = '',
@@ -412,16 +700,33 @@ export function floor(f: number) {
         continue;
       }
       if (c === 'o') {
-        g += rect(X, Y, C, C, '#0a0b0d');
+        if (!M.hole(x, y)) g += rect(X, Y, C, C, '#0a0b0d');
         continue;
       }
-      const k = 'DA'.includes(c) ? 'd' : surface({ f, x, y });
-      g += rect(X, Y, C + 0.5, C + 0.5, k === 'd' ? '#c9c1b0' : k === 'x' && onPath(x, y) ? '#30353a' : TONE[k]);
+      const k = 'DA'.includes(c) ? 'step' : surface({ f, x, y });
+      g += rect(
+        X,
+        Y,
+        C + 0.5,
+        C + 0.5,
+        k === 'step'
+          ? '#c9c1b0'
+          : k === 'x' && onPath(x, y)
+            ? '#99a0a3'
+            : k === 'n' && onPath(x, y) && E.zone({ f, x, y }) === 'Outside'
+              ? '#c3d0dc'
+              : TONE[k],
+      );
       lines += `M${X} ${Y}h${C}M${X} ${Y}v${C}`;
+      if (k === 'd' && (x * 5 + y * 3) % 7 < 2)
+        g += rect(X + 4, Y + 4, C - 8, C - 8, ['#d070b4', '#5fbfd4', '#9a86f0'][(x + y) % 3], 3, 'opacity=".45"');
       if (k === 'w')
         lines += `M${X} ${Y + 13}h${C}M${X} ${Y + 26}h${C}M${X + ((y * 17 + x * 23) % 34)} ${Y + ((x + y) % 3) * 13}v13`;
     }
-  g = `<path d="${roof}" fill="#23282d"/><path d="${roof}" fill="url(#roof)"/><path d="${eaves}" fill="#0c0e11"/>` + g;
+  g =
+    `<path d="${roof}" fill="${D.ground === 'n' ? '#9fb0c0' : '#23282d'}"/><path d="${roof}" fill="url(#roof)"${D.ground === 'n' ? ' opacity=".25"' : ''}/><path d="${eaves}" fill="#0c0e11"/>` +
+    g;
+  if (f && M.VOID.length) g += below();
   g += `<path d="${lines}" stroke="#00000017" fill="none"/>`;
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind === 'rug') g += decor(kind, x, y, w, h, a);
   for (const s of M.STAIRS) {
@@ -447,7 +752,7 @@ export function floor(f: number) {
   g += `<path d="${shade}" fill="#00000030"/>`;
   for (const o of M.FURNITURE) if (o.f === f) g += FURN[o.kind](o);
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind !== 'rug') g += decor(kind, x, y, w, h, a, f);
-  return { floor: g, wall: `<path d="${wall}" fill="#3a3e45"/>` + panes(f) };
+  return { floor: g, wall: `<path d="${wall}" fill="${D.light.wall}"/>` + panes(f) };
 }
 /** The mark of someone who looks in from outside: an eye and their name. x and y in tiles. */
 export const watcher = (w: { name: string }, x: number, y: number) =>
@@ -512,7 +817,9 @@ export function officer(o: OfficerFrame, el: Unit, mark: string, weapon: WeaponI
     (el === 'lead'
       ? STAR(11, '#101215')
       : `<text y="5" text-anchor="middle" font-size="15" font-weight="800" letter-spacing="-.5" fill="#fff">${mark}</text>`) +
-    (o.hp < o.max ? circ(15, -15, 6, '#ff5b45', 'stroke="#0c0d0f" stroke-width="2"') : '') +
+    (o.hp < o.max
+      ? circ(15, -15, 7.5, '#ff5b45', 'stroke="#0c0d0f" stroke-width="2"') + path('M11.5 -15h7M15 -18.5v7', '#fff', 2.5)
+      : '') +
     (o.stun ? text(-24, 'stunned') : '')
   );
 }
@@ -533,6 +840,11 @@ const WORD: Record<Look, string> = {
   secured: 'safe',
 };
 const skin = '#d9a27c';
+/** Suspects are diamonds and hostages are circles, so that nobody has to tell red from purple. */
+const HEAD = (c: string) =>
+  `<rect x="-10.5" y="-10.5" width="21" height="21" rx="3.5" fill="${c}" stroke="#0c0d0f" stroke-width="2" transform="rotate(45)"/>`;
+/** Beside a gun that is pointed at someone. */
+const ALARM = `<g transform="translate(19,-19)"><path d="M0 -11L11 8H-11z" fill="#ff5b45" stroke="#0c0d0f" stroke-width="2.5" stroke-linejoin="round"/>${path('M0 -4.5v6', '#fff', 2.8)}${circ(0, 5, 1.6, '#fff')}</g>`;
 export function person(l: Look, old: boolean, weapon: WeaponId) {
   const civ = ['scared', 'comply', 'panic', 'secured', 'wounded'].includes(l),
     gone = ['cuffed', 'checked'].includes(l),
@@ -558,12 +870,12 @@ export function person(l: Look, old: boolean, weapon: WeaponId) {
     } satisfies Record<Look, string>
   )[l];
   return (
-    `<g ${old ? 'opacity=".5"' : ''}><g class="turn">${arms}<ellipse rx="10" ry="19" fill="#24272c"/></g>${circ(0, 0, 12, c, 'stroke="#0c0d0f" stroke-width="2"')}${l === 'secured' || l === 'cuffed' || l === 'checked' ? path('M-5 0l4 4l7 -8', '#0c0d0f', 3) : ''}</g>` +
+    `<g ${old ? 'opacity=".5"' : ''}><g class="turn">${arms}<ellipse rx="10" ry="19" fill="#24272c"/></g>${civ ? circ(0, 0, 12, c, 'stroke="#0c0d0f" stroke-width="2"') : HEAD(c)}${l === 'secured' || l === 'cuffed' || l === 'checked' ? path('M-5 0l4 4l7 -8', '#0c0d0f', 3) : ''}${l === 'aim' || l === 'threat' ? ALARM : ''}</g>` +
     text(32, old ? 'last seen' : WORD[l], 13)
   );
 }
-// state: 0 shut, 1 open, 2 charge set, 3 wedged
-export function door(d: DoorInfo, st: DoorLook, sel: string | false | null) {
+// state: 0 shut, 1 open, 2 charge set, 3 wedged. swung: it opened during this turn
+export function door(d: DoorInfo, st: DoorLook, sel: string | false | null, swung = false) {
   const v = M.sides(d)[0].x === d.x,
     x = d.x * C,
     y = d.y * C,
@@ -572,7 +884,7 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null) {
   if (d.kind !== 'arch') {
     g =
       st === 1
-        ? rect(0, -4, 6, 38, '#f2efe8', 1)
+        ? rect(0, -4, 6, 38, '#f2efe8', 1, swung ? 'class="swung"' : '')
         : rect(0, 14, C, 12, out ? '#e9d9a8' : '#f2efe8', 1) +
           circ(33, 20, 2.5, '#6d583f') +
           (st === 2
@@ -586,6 +898,9 @@ export function door(d: DoorInfo, st: DoorLook, sel: string | false | null) {
     (sel ? target(d, sel) : '')
   );
 }
+/** Where the music can be cut: a note over the decks, struck through once it is off. */
+export const note = (p: Tile, on: boolean) =>
+  `<g transform="translate(${p.x * C + 20},${p.y * C - 14})" opacity="${on ? 1 : 0.6}"><circle r="15" fill="#0c0d0f" opacity=".85"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${on ? ICON.music : ICON.muted}"/></g></g>`;
 // The spot an order is for, in the colour of whoever gets it, with a dark edge so it shows on pale floors
 export const target = (p: Tile, colour: string) =>
   (
@@ -599,9 +914,9 @@ export const target = (p: Tile, colour: string) =>
         `<rect x="${p.x * C - 3}" y="${p.y * C - 3}" width="${C + 6}" height="${C + 6}" rx="8" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`,
     )
     .join('');
+/** Who a planned walk belongs to, where it ends. */
+export const tag = (x: number, y: number, el: Unit, mark: string) =>
+  `<g transform="translate(${x},${y})">${circ(0, 0, 10, COL[el], 'stroke="#0c0d0f" stroke-width="2"')}${el === 'lead' ? STAR(8, '#101215') : `<text y="4" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="-.4" fill="#fff">${mark}</text>`}</g>`;
 export const ring = (h: Tile, o = 1) =>
   `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#fff" stroke-width="3" opacity="${o}"><circle r="6"/><circle r="15" opacity=".7"/><circle r="24" opacity=".4"/></g>`;
-export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><pattern id="hat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#111316"/><rect width="1.5" height="9" fill="#181b1f"/></pattern>
-    <radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient>
-    <radialGradient id="torch"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset=".55" stop-color="#fff6dc" stop-opacity=".16"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
-    <radialGradient id="redg"><stop offset="0" stop-color="#ff2d2d" stop-opacity=".5"/><stop offset="1" stop-color="#ff2d2d" stop-opacity="0"/></radialGradient><radialGradient id="blueg"><stop offset="0" stop-color="#2d6bff" stop-opacity=".55"/><stop offset="1" stop-color="#2d6bff" stop-opacity="0"/></radialGradient></defs>`;
+export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient></defs>`;

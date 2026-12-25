@@ -1,16 +1,16 @@
 import * as Sound from './sound.ts';
 import * as Art from './art.ts';
 import { E } from './rules.ts';
-import { D } from './story.ts';
-import { COMMANDS, WEAPON, callsign, type Look, type Officer, type Pair, type Step } from '@kcb/rules';
-import { $, esc } from './dom.ts';
+import { COMMANDS, WEAPON, callsign, type Officer, type Pair, type Step } from '@kcb/rules';
+import { $, effectsSwitch, esc } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, undoable } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
-import { FLOORS, SCOPES, everyone, known, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
+import { drawStatus } from './status.ts';
+import { FLOORS, SCOPES, locked, me, men, plan, scopesUp, ui, type Group } from './state.ts';
 
 // ---- Panels
 export const ACT: Record<string, string> = {
@@ -36,6 +36,7 @@ export const ACT: Record<string, string> = {
   check: 'Check',
   treat: 'Treat',
   wedge: 'Wedge',
+  cut: 'Cut music',
   nosight: 'No clear throw',
   knock: 'Knock',
   stunned: 'Stunned',
@@ -89,6 +90,7 @@ const STEP: Partial<Record<Step['k'], string>> = {
   blow: 'Detonate',
   knock: 'Knock',
   wedge: 'Wedge',
+  cut: 'Cut the music',
 };
 export const stepText = (s: Step) => (s.k === 'move' ? (s.quiet ? 'Crouch' : 'Walk') : STEP[s.k] || s.k);
 export const k = (a: KeyName) => `<kbd>${label(KEYS[a])}</kbd>`;
@@ -123,15 +125,6 @@ export function hint() {
         : 'Pick a spot to walk to, or choose Team and pick a door.'
       : 'Plan your move, or press Go.';
 }
-/** How long the wounded hostage has left. It keeps its place in the bar after it stops. */
-function countdown() {
-  const c = ui.view.clock;
-  if (!c) return '';
-  const past = ui.playing && ui.playing.turn === ui.view.turn ? Math.floor(ui.playing.i / 10) : 0,
-    left = Math.max(0, (c.last - ui.view.turn + 1) * 5 - past),
-    text = c.end || `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-  return `<span class="timer ${c.end === 'dead' || (!c.end && left <= 60) ? 'low' : ''}">${cap(D.wounded!.replace('the ', ''))} <b>${text}</b></span>`;
-}
 export function panels() {
   const src = ui.playing ? ui.playing.frames : ui.pv.frames,
     F = ui.playing ? ui.playing.frames[ui.playing.i] : src[0],
@@ -143,14 +136,6 @@ export function panels() {
   $('status').textContent =
     secs({ turn: ui.playing ? ui.playing.turn : ui.view.turn, t: ui.playing ? ui.playing.i : 0 }) +
     (ui.playing ? '' : '. Time is stopped');
-  const count2 = (kind: string, ...looks: Look[]) =>
-      everyone(kind).filter((id) => looks.includes(known(id)!.look)).length,
-    sec = count2('s', 'cuffed', 'checked'),
-    safe = count2('c', 'secured'),
-    dead = count2('c', 'down');
-  $('counts').innerHTML =
-    countdown() +
-    `<span><b>${sec}</b> of ${D.intel.suspects} suspects secured</span><span><b>${safe}</b> of ${D.intel.hostages} hostages safe${dead ? `, <b style="color:var(--sus)">${dead} dead</b>` : ''}</span>`;
   const mode = (l: Officer[], w: Group) => {
       const agg = l.length && l.every((o) => ui.orders.officers[o.id].mode === 'aggressive');
       return `<button class="roe ${agg ? 'agg' : ''}" data-mode="${w}" ${busy || !l.length ? 'disabled' : ''}>${agg ? 'Aggressive' : 'Justified'}${k('mode').replace('<kbd', w === ui.scope || (ui.scope === 'team' && w === 'blue') ? '<kbd' : '<kbd class="rest"')}</button>`;
@@ -279,6 +264,7 @@ export function panels() {
   ] as const)
     $(id).querySelector('kbd')!.textContent = label(KEYS[a]);
   $('soundB').firstChild!.textContent = Sound.on ? 'Sound on' : 'Sound off';
+  drawStatus();
   drawPanel();
   drawMenu();
   clock();
@@ -292,7 +278,7 @@ export function drawPanel() {
   el.innerHTML =
     ui.panel === 'log'
       ? `<h2>Radio log</h2><ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`
-      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume">`;
+      : `<h2>Keys</h2><p>Pick a key to change it. 1 to 4 pick you, the team, Blue or Green. 5 and 6 show the ground floor or upstairs. With a menu open, numbers choose from it. Arrows walk one tile, Space is Go and Esc closes. Drag a map that is bigger than the screen to look around.</p>${NAMES.map(([a, t]) => `<div class="row"><button class="key ${ui.asking === a ? 'ask' : ''}" data-key="${a}">${ui.asking === a ? 'Press' : label(KEYS[a])}</button><span>${t}</span></div>`).join('')}<button class="wide" data-key="reset">Restore the usual keys</button><h2 style="margin-top:20px">Sound</h2><input type="range" id="vol" min="0" max="100" value="${Sound.on ? Sound.vol * 100 : 0}" aria-label="Volume"><h2 style="margin-top:20px">Music</h2><input type="range" id="musicVol" min="0" max="100" value="${Sound.music * 100}" aria-label="Music volume"><h2 style="margin-top:20px">Effects</h2>${effectsSwitch()}`;
   el.scrollTop = top;
 }
 export const say = (t: string) => {
@@ -317,6 +303,7 @@ export const NAMES: [KeyName, string][] = [
   ['replay', 'Replay the last turn'],
   ['save', 'Save'],
   ['log', 'Radio log'],
+  ['status', 'Objectives in full or on one line'],
   ['sound', 'Sound on or off'],
   ['keys', 'This list'],
 ];

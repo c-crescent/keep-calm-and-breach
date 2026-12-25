@@ -101,23 +101,8 @@ header {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.count {
-  margin-inline-start: auto;
-  display: flex;
-  gap: 22px;
-}
-.count .timer {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.count .timer b {
-  display: inline-block;
-  min-width: 2.4em;
-}
-.count .low b {
-  color: var(--sus);
-}
 .tools {
+  margin-inline-start: auto;
   display: flex;
 }
 #crew {
@@ -226,13 +211,19 @@ header {
   background: #ffffff26;
 }
 .floors .hot::after {
-  content: '';
+  content: '!';
   position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
-  width: 9px;
-  height: 9px;
+  inset-block-start: 9px;
+  inset-inline-end: 9px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  font:
+    800 12px/16px Manrope,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  color: #1b0703;
   background: var(--sus);
 }
 #feed {
@@ -289,7 +280,28 @@ header {
 .drag #map {
   cursor: grabbing;
 }
-#map text {
+#world,
+#light,
+#over,
+#impact {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#world {
+  isolation: isolate;
+}
+/* Tints the floor below it. What the team needs to read is drawn above it */
+#light {
+  mix-blend-mode: multiply;
+}
+#light,
+#over,
+#impact {
+  pointer-events: none;
+}
+#over text {
   font-family: Manrope, system-ui, sans-serif;
   pointer-events: none;
 }
@@ -353,7 +365,8 @@ header,
 .acts {
   transition: opacity 0.4s;
 }
-#map [data-z] {
+#map [data-z],
+#over [data-z] {
   transition: opacity 0.6s;
 }
 #menu {
@@ -383,6 +396,156 @@ header,
     0 0 5px #000,
     0 1px 3px #000;
   white-space: nowrap;
+}
+/* Objectives and modifiers, over the top right of the map */
+#goals {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  width: 290px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #0f1012b3;
+  backdrop-filter: blur(2px);
+  transition: opacity 0.15s;
+}
+#goals.folded {
+  width: auto;
+  padding: 0;
+}
+/* While you aim, clicks go to the map below */
+#goals.through {
+  opacity: 0.3;
+  pointer-events: none;
+}
+#goals .head,
+#goals .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px 6px;
+  border-radius: 8px;
+  text-align: start;
+}
+#goals .line {
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+#goals .line kbd {
+  margin-inline-end: 4px;
+}
+#goals .line > span:not(.time) {
+  display: grid;
+  padding: 3px;
+  border-radius: 6px;
+}
+#goals .line i {
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: #ffffff3d;
+}
+#goals .fold {
+  margin-inline-start: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#goals .line .fold {
+  margin-inline-start: 4px;
+  transform: rotate(180deg);
+}
+#goals .head,
+#goals h2 {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--soft);
+}
+#goals h2 {
+  margin: 8px 8px 0;
+  padding: 6px 0 4px;
+  border-top: 1px solid #ffffff24;
+}
+#goals li {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: default;
+}
+#goals li > svg {
+  flex: none;
+  margin-top: 1px;
+}
+#goals .what {
+  flex: 1;
+}
+#goals .top {
+  display: flex;
+  gap: 8px;
+  line-height: 20px;
+}
+#goals .top b {
+  flex: 1;
+}
+#goals .time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#goals .short {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--soft);
+}
+#goals .fresh {
+  background: #ffffff24;
+}
+#goals .done,
+#goals .off {
+  color: var(--dim);
+}
+#goals :is(.done, .off, .lost) b {
+  color: var(--soft);
+}
+#goals .lost,
+#goals :is(.lost, .hurt) .short,
+#goals .line .hurt,
+#goals .low {
+  color: #ff7a66;
+}
+#goals .low {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The whole sentence, beside the row */
+#goals .tip {
+  position: absolute;
+  right: calc(100% + 18px);
+  top: 0;
+  width: 250px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--white);
+  color: #101215;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  box-shadow: 0 6px 24px #000a;
+  visibility: hidden;
+}
+#goals li:is(:hover, :focus-visible) .tip {
+  visibility: visible;
 }
 .item {
   height: 44px;
@@ -572,7 +735,7 @@ header,
   color: #101215;
 }
 .seg.b {
-  background: var(--sus);
+  background: repeating-linear-gradient(135deg, #0003 0 4px, transparent 4px 9px) var(--sus);
   color: #1b0703;
 }
 .track i {
@@ -729,7 +892,19 @@ output {
   font-size: 17px;
   margin-top: 10px;
 }
+/* Keeps the text readable over whatever the picture shows behind it */
+#brief .in > div:first-child {
+  position: relative;
+}
+#brief .in > div:first-child::before {
+  content: '';
+  position: absolute;
+  inset: -200px -40px -400px -400px;
+  z-index: -1;
+  background: linear-gradient(90deg, #07090da6 80%, #07090d00);
+}
 #brief .in {
+  z-index: 0;
   grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
 }
 #brief .story {
@@ -739,8 +914,36 @@ output {
   font-size: 17px;
   align-content: start;
 }
-#brief .story .fact {
+/* What to do and what is special about the place */
+.aims {
+  margin-top: 26px;
+  max-width: 56ch;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: #0f1012b3;
+}
+.aims ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.aims ul + h2 {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff24;
+}
+.aims li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
   color: var(--soft);
+}
+.aims svg,
+.aims b {
+  color: var(--ink);
+}
+.aims b {
+  display: block;
 }
 .sheet {
   background: #15171bf0;
@@ -883,21 +1086,6 @@ output {
     opacity: 0;
   }
 }
-.lr {
-  animation: beam 1.5s ease-in-out infinite;
-}
-.lb {
-  animation: beam 1.5s -0.75s ease-in-out infinite;
-}
-@keyframes beam {
-  0%,
-  100% {
-    opacity: 0.1;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
 .tv {
   animation: tv 3.1s steps(1) infinite;
 }
@@ -924,17 +1112,11 @@ output {
 @media (prefers-reduced-motion: reduce) {
   *,
   .drop,
-  .lr,
-  .lb,
   .tv,
   .beacon-r,
   .beacon-b {
     animation: none !important;
     transition: none !important;
-  }
-  .lr,
-  .lb {
-    opacity: 0.4;
   }
 }
 @media (max-width: 1240px) {
@@ -942,10 +1124,6 @@ output {
     grid-template-columns: 240px minmax(0, 1fr);
     column-gap: 12px;
     padding-inline: 12px;
-  }
-  .count {
-    gap: 12px;
-    font-size: 14px;
   }
   #msg {
     width: 200px;
@@ -999,11 +1177,6 @@ output {
   header {
     flex-wrap: wrap;
     gap: 4px 14px;
-  }
-  .count {
-    margin: 0;
-    flex-wrap: wrap;
-    gap: 2px 14px;
   }
   .tools {
     flex-wrap: wrap;
@@ -1265,15 +1438,21 @@ output {
 }
 #idle {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 5px;
+  right: 7px;
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 #idle i {
-  width: 8px;
-  height: 8px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
+  font:
+    800 9px/13px Manrope,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  color: #101215;
   opacity: 0;
   transition: opacity 0.25s;
   background: #fff;
@@ -1287,4 +1466,39 @@ output {
 }
 #idle .on {
   opacity: 1;
+}
+/* Doors that open during a turn swing on their hinge */
+.swung {
+  transform-origin: 3px 34px;
+  animation: swing 0.24s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+@keyframes swing {
+  from {
+    transform: rotate(90deg);
+  }
+}
+/* Flashing lights and shaking turned off */
+.calm .tv,
+.calm .beacon-r,
+.calm .beacon-b {
+  animation: none;
+  opacity: 0.5;
+}
+/* The same switch on the light panel */
+.panel .tg,
+.panel .tg.yes,
+.panel .tg:hover {
+  color: #101215;
+}
+.panel .tg::before {
+  background: #0000002e;
+}
+.panel .tg::after {
+  background: #5b6067;
+}
+.panel .tg.yes::before {
+  background: #101215;
+}
+.panel .tg.yes::after {
+  background: #f5f5f2;
 }

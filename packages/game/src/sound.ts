@@ -300,6 +300,7 @@ function mix() {
 export function setMusic(c: Cue) {
   cue = c;
   heat = 0;
+  if (c !== 'mission') for (const name in wanted) void source(name, null);
   mix();
 }
 /** How tense things are, from tension.ts. It rises at once and settles slowly. */
@@ -345,7 +346,7 @@ export async function source(name: string, h: Heard | null) {
   const m = machines[name],
     t = A.currentTime;
   if (!m) return;
-  m.g.gain.setTargetAtTime(h ? (1 - h.far) ** 1.2 : 0, t, h ? 0.3 : 0.02);
+  m.g.gain.setTargetAtTime(h ? (1 - h.far) ** (loops[name].carries ? 0.5 : 1.2) : 0, t, h ? 0.3 : 0.02);
   if (!h) return;
   m.f.frequency.setTargetAtTime(16000 * 0.02 ** h.muffle, t, 0.3);
   m.p.pan.setTargetAtTime(h.x * 0.6, t, 0.3);
