@@ -1,9 +1,32 @@
 /* What a map looks and feels like, apart from its layout: the briefing, the lived-in details and the room notes. */
 
+import type { Flicker } from './shade.ts';
+
 /** [floor, kind, x, y, width, height, turn in degrees] */
 export type Decor = [floor: number, kind: string, x: number, y: number, w: number, h: number, turn?: number];
 /** What a floor is made of: wood, tiles, bare concrete, carpet, a flat roof, or the ground outside. It rains on the last two. */
 export type Surface = 'w' | 't' | 'g' | 'c' | 'r' | 'x';
+/** A lamp: floor, where it stands and how far it reaches in tiles, its colour as #rrggbb, how it behaves, and the group
+    it is switched with. The middle of tile (x, y) is x + 0.5, y + 0.5. Walls and shut doors stop its light. */
+export type Lamp = [
+  floor: number,
+  x: number,
+  y: number,
+  reach: number,
+  colour: string,
+  flicker?: Flicker,
+  group?: string,
+];
+/** The light of a map. It is only for show and changes nothing in the rules.
+    The floor is multiplied by these colours, so white leaves it as it is and black hides it. Lamps add to them. */
+export interface Light {
+  /** Where no lamp reaches: outside, on the ground floor and upstairs. Rooms under the open sky get the first. */
+  ambient: [outside: string, ground: string, upstairs: string];
+  /** Colour of the dark over what the team can't see. Keep it nearly black. */
+  dark: string;
+  wall: string;
+  lamps: Lamp[];
+}
 export interface Story {
   title: string;
   place: string;
@@ -27,6 +50,7 @@ export interface Story {
   labels: Record<string, [x: number, y: number]>;
   /** Paved strips outside: x, y, width, height. */
   paths: [x: number, y: number, w: number, h: number][];
+  light: Light;
   /** Where the police cars throw their light: first red, then blue. In tiles. */
   beacons: [red: [x: number, y: number], blue: [x: number, y: number]];
   /** The scene behind the briefing and the debrief. lit: while it is still going on. */

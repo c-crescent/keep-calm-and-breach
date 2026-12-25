@@ -2,10 +2,12 @@ import * as Sound from './sound.ts';
 import { E } from './rules.ts';
 import { D } from './story.ts';
 import { openFrame, type Frame, type GameEvent, type Tile, type TurnReport } from '@kcb/rules';
+import { timing } from './light.ts';
 import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
 import { $, calmMotion, esc } from './dom.ts';
 import { CAP, draw, people, reveal } from './map.ts';
+import { impact, settle } from './impact.ts';
 import { desk } from './missions.ts';
 import { freshOrders, given } from './orders.ts';
 import { panels, say } from './panels.ts';
@@ -48,6 +50,7 @@ export function follow(first = false) {
   if (first) P.f = f;
   else if (f !== P.f) ui.floor = P.f = f;
 }
+let seen = 0;
 export function step(now: number) {
   if (!ui.playing) return;
   const P = ui.playing;
@@ -60,6 +63,8 @@ export function step(now: number) {
     panels();
     say('Moving.');
   }
+  timing(now - seen);
+  seen = now;
   let moved = false;
   if (now - P.last > 1000) P.last = now - 100;
   while (ui.playing && now - P.last >= 100) {
@@ -72,7 +77,7 @@ export function step(now: number) {
   if (moved) draw();
   const F = P.frames[P.i],
     G = P.frames[Math.min(P.i + 1, P.frames.length - 1)];
-  const t = calmMotion ? 0 : Math.min(1, (now - P.last) / 100),
+  const t = calmMotion ? 0 : Math.max(0, Math.min(1, (now - P.last) / 100)), // below 0 while a blow makes time stand still
     [a, b] = [F, G].map((q) => q.officers.find((o) => o.id === ui.view.player)!);
   if (!ui.looked && a.f === ui.floor) reveal(a.f === b.f ? { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t } : a);
   people(F, G, t);
@@ -167,11 +172,7 @@ export function tick(F: Frame) {
       clearTimeout(calmDown);
       calmDown = window.setTimeout(() => $('game').classList.remove('danger'), 1500);
     }
-    if ((e.type === 'shot' || e.type === 'blast' || e.type === 'flash') && !calmMotion && e.f === ui.floor)
-      $('map').animate(
-        [{ transform: 'translate(3px,-2px)' }, { transform: 'translate(-2px,2px)' }, { transform: 'none' }],
-        90,
-      );
+    P.last += impact(e);
   }
   F.officers.forEach((o, i) => {
     if (o.act === 'walk' && P.i % 5 === i % 5)
@@ -219,6 +220,7 @@ export function finish() {
         ui.notes.push({ turn: P.turn, t: 50, from: who(o.id)!, v: '', text: D.notes[z] });
       }
     });
+  settle();
   ui.playing = null;
   ui.bubbles = [];
   ui.scrub = 0;

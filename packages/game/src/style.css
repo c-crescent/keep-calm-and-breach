@@ -116,6 +116,8 @@ header {
 }
 .count .low b {
   color: var(--sus);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .tools {
   display: flex;
@@ -226,13 +228,19 @@ header {
   background: #ffffff26;
 }
 .floors .hot::after {
-  content: '';
+  content: '!';
   position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
-  width: 9px;
-  height: 9px;
+  inset-block-start: 9px;
+  inset-inline-end: 9px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  font:
+    800 12px/16px Manrope,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  color: #1b0703;
   background: var(--sus);
 }
 #feed {
@@ -289,7 +297,28 @@ header {
 .drag #map {
   cursor: grabbing;
 }
-#map text {
+#world,
+#light,
+#over,
+#impact {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#world {
+  isolation: isolate;
+}
+/* Tints the floor below it. What the team needs to read is drawn above it */
+#light {
+  mix-blend-mode: multiply;
+}
+#light,
+#over,
+#impact {
+  pointer-events: none;
+}
+#over text {
   font-family: Manrope, system-ui, sans-serif;
   pointer-events: none;
 }
@@ -353,7 +382,8 @@ header,
 .acts {
   transition: opacity 0.4s;
 }
-#map [data-z] {
+#map [data-z],
+#over [data-z] {
   transition: opacity 0.6s;
 }
 #menu {
@@ -572,7 +602,7 @@ header,
   color: #101215;
 }
 .seg.b {
-  background: var(--sus);
+  background: repeating-linear-gradient(135deg, #0003 0 4px, transparent 4px 9px) var(--sus);
   color: #1b0703;
 }
 .track i {
@@ -883,21 +913,6 @@ output {
     opacity: 0;
   }
 }
-.lr {
-  animation: beam 1.5s ease-in-out infinite;
-}
-.lb {
-  animation: beam 1.5s -0.75s ease-in-out infinite;
-}
-@keyframes beam {
-  0%,
-  100% {
-    opacity: 0.1;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
 .tv {
   animation: tv 3.1s steps(1) infinite;
 }
@@ -924,17 +939,11 @@ output {
 @media (prefers-reduced-motion: reduce) {
   *,
   .drop,
-  .lr,
-  .lb,
   .tv,
   .beacon-r,
   .beacon-b {
     animation: none !important;
     transition: none !important;
-  }
-  .lr,
-  .lb {
-    opacity: 0.4;
   }
 }
 @media (max-width: 1240px) {
@@ -1265,15 +1274,21 @@ output {
 }
 #idle {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 5px;
+  right: 7px;
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 #idle i {
-  width: 8px;
-  height: 8px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
+  font:
+    800 9px/13px Manrope,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  color: #101215;
   opacity: 0;
   transition: opacity 0.25s;
   background: #fff;
@@ -1287,4 +1302,39 @@ output {
 }
 #idle .on {
   opacity: 1;
+}
+/* Doors that open during a turn swing on their hinge */
+.swung {
+  transform-origin: 3px 34px;
+  animation: swing 0.24s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+@keyframes swing {
+  from {
+    transform: rotate(90deg);
+  }
+}
+/* Flashing lights and shaking turned off */
+.calm .tv,
+.calm .beacon-r,
+.calm .beacon-b {
+  animation: none;
+  opacity: 0.5;
+}
+/* The same switch on the light panel */
+.panel .tg,
+.panel .tg.yes,
+.panel .tg:hover {
+  color: #101215;
+}
+.panel .tg::before {
+  background: #0000002e;
+}
+.panel .tg::after {
+  background: #5b6067;
+}
+.panel .tg.yes::before {
+  background: #101215;
+}
+.panel .tg.yes::after {
+  background: #f5f5f2;
 }
