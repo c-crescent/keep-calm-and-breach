@@ -1,0 +1,82 @@
+import type { Orders, Slot, ToHost } from '@kcb/rules';
+import { D } from './story.ts';
+import { ask } from './connection.ts';
+import { debrief } from './debrief.ts';
+import { $ } from './dom.ts';
+import { fit, resetMap } from './map.ts';
+import { OFF, freshOrders } from './orders.ts';
+import { refresh } from './refresh.ts';
+import { clear, show, ui, type Note, type Scope, type Toggles } from './state.ts';
+
+// What this screen adds to a save. orders are left out once a turn is under way
+interface Desk {
+  turn: number;
+  orders: Orders | null;
+  tog: Toggles;
+  notes: Note[];
+  scope: Scope;
+  seenRooms: string[];
+  floor: number;
+}
+export const desk = (draft: Orders | null = ui.orders): Desk => ({
+  turn: ui.view.turn,
+  orders: draft && { cmd: draft.cmd, officers: draft.officers },
+  tog: ui.orders.tog,
+  notes: ui.notes,
+  scope: ui.scope,
+  seenRooms: ui.seenRooms,
+  floor: ui.floor,
+});
+export const save = () => ask({ type: 'save', slot: 'auto', desk: desk() });
+export async function load(slot: Slot) {
+  const r = await ask({ type: 'load', slot });
+  const d = (r.desk || {}) as Partial<Desk>;
+  clear();
+  show(r.view);
+  ui.log = r.log;
+  ui.canReplay = r.canReplay;
+  ui.notes = d.notes || [];
+  ui.scope = d.scope || 'you';
+  ui.seenRooms = d.seenRooms || [];
+  ui.floor = d.floor || 0;
+  ui.orders = { cmd: {}, officers: {}, tog: d.tog || OFF() };
+  if (d.orders && (d.turn === undefined || d.turn === ui.view.turn)) Object.assign(ui.orders, d.orders);
+  else freshOrders();
+  openGame();
+}
+export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>) {
+  const r = await ask(message);
+  clear();
+  show(r.view);
+  ui.log = [];
+  ui.canReplay = false;
+  ui.scope = 'you';
+  ui.floor = 0;
+  ui.seenRooms = [];
+  freshOrders();
+  ui.notes = [
+    {
+      turn: 1,
+      t: 0,
+      text:
+        'All units, you have the house. ' +
+        D.intel.suspects +
+        ' armed, ' +
+        D.intel.hostages +
+        ' hostages. Go when ready.',
+      from: 'Control',
+      v: '',
+    },
+  ];
+  openGame();
+}
+export function openGame() {
+  $('brief').hidden = $('end').hidden = true;
+  $('game').hidden = false;
+  $('title').textContent = D.title;
+  resetMap();
+  ui.hot = [0, 0];
+  fit();
+  refresh();
+  if (ui.view.over) debrief();
+}

@@ -1,0 +1,246 @@
+import * as Sound from './sound.ts';
+import { E } from './rules.ts';
+import { D } from './story.ts';
+import { openFrame, type Frame, type GameEvent, type Tile, type TurnReport } from '@kcb/rules';
+import { ask } from './connection.ts';
+import { debrief } from './debrief.ts';
+import { $, calmMotion, esc } from './dom.ts';
+import { CAP, draw, people } from './map.ts';
+import { desk } from './missions.ts';
+import { freshOrders, given } from './orders.ts';
+import { panels, say } from './panels.ts';
+import { lines, report, secs, who } from './radio.ts';
+import { refresh } from './refresh.ts';
+import { me, off, scopesUp, show, ui } from './state.ts';
+
+// ---- Playing a turn: a held breath, then five seconds nobody can stop
+export function play(fr: Frame[], turn: number, done: (() => void) | null, opts: { quick?: boolean } = {}) {
+  ui.bubbles = [];
+  ui.tool = ui.menu = null;
+  ui.hot = [0, 0];
+  const old = lines();
+  ui.playing = {
+    frames: fr,
+    i: 0,
+    turn,
+    done,
+    hush: !calmMotion && !opts.quick,
+    last: performance.now(),
+    said: old,
+    zones: fr[0].officers.map((o) => E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) })),
+  };
+  follow(true);
+  panels();
+  draw();
+  say(ui.playing.hush ? 'Stand by.' : 'Moving.');
+  if (ui.playing.hush) Sound.play('go', { dry: true });
+  else Sound.time(true);
+  requestAnimationFrame(step);
+}
+/** Shows the floor that your officer is on, whenever they change floors. */
+export function follow(first = false) {
+  const P = ui.playing!,
+    { f } = P.frames[P.i].officers.find((o) => o.id === ui.view.player)!;
+  if (first) P.f = f;
+  else if (f !== P.f) ui.floor = P.f = f;
+}
+export function step(now: number) {
+  if (!ui.playing) return;
+  const P = ui.playing;
+  if (P.hush) {
+    if (now - P.last < 620) return requestAnimationFrame(step);
+    P.hush = false;
+    P.last = now;
+    Sound.time(true);
+    panels();
+    say('Moving.');
+  }
+  let moved = false;
+  if (now - P.last > 1000) P.last = now - 100;
+  while (ui.playing && now - P.last >= 100) {
+    P.last += 100;
+    P.i++;
+    moved = true;
+    if (P.i >= P.frames.length) return finish();
+    tick(P.frames[P.i]);
+  }
+  if (moved) draw();
+  const F = P.frames[P.i],
+    G = P.frames[Math.min(P.i + 1, P.frames.length - 1)];
+  people(F, G, calmMotion ? 0 : Math.min(1, (now - P.last) / 100));
+  requestAnimationFrame(step);
+}
+export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> = {
+  door: (e) =>
+    /kicked|holds/.test(e.text!)
+      ? 'kick'
+      : /charge blows/.test(e.text!)
+        ? 'blast'
+        : /Locked/.test(e.text!)
+          ? 'latch'
+          : /wedged|set/.test(e.text!)
+            ? 'latch'
+            : 'creak',
+  flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
+  blast: () => 'blast',
+  shout: () => 'shout',
+  knock: () => 'knock',
+  cuff: () => 'cuff',
+  safe: () => 'radio',
+  clear: () => 'radio',
+  lure: () => 'cry',
+  panic: () => 'cry',
+  force: () => 'kick',
+  hit: (e) => (/down|killed/.test(e.text!) ? 'body' : null),
+  shot: (e) => e.gun,
+  scout: () => 'radio',
+  radio: () => 'radio',
+  up: () => 'murmur',
+  mark: () => 'radio',
+};
+export const ear = (e: Tile & { type?: string }) => {
+  const P = ui.playing!,
+    l = P.frames[P.i].officers.find((o) => o.id === ui.view.player)!,
+    d = Math.hypot(e.x - l.x, e.y - l.y) + (e.f === l.f ? 0 : 6);
+  return { x: (e.x - l.x) / 9, far: Math.min(0.92, d / 26), muffled: e.f !== l.f || e.type === 'steps' };
+};
+let calmDown = 0,
+  fade = 0;
+export function tick(F: Frame) {
+  const P = ui.playing!;
+  let news = false;
+  for (const e of F.ev) {
+    if (!e.seen) continue;
+    const n = NOISE[e.type] && NOISE[e.type](e);
+    if (n) Sound.play(n, ear(e));
+    if (e.type === 'steps') {
+      Sound.play('step', { ...ear(e), v: 1.6 });
+      if (P.i % 4 === 0) Sound.play('murmur', { ...ear(e), v: 0.5 });
+    }
+    const c =
+      e.type === 'hit'
+        ? e.who && e.who[0] === 'o'
+          ? /is down/.test(e.text!)
+            ? 'Officer down!'
+            : 'Hit!'
+          : 'Hit'
+        : e.type === 'door' && /Locked|holds/.test(e.text!)
+          ? 'Locked'
+          : e.type === 'scout'
+            ? e.text
+            : CAP[e.type];
+    ui.bubbles.push({
+      ...e,
+      at: P.i,
+      cap: c,
+      lift: ui.bubbles.filter(
+        (b) => b.cap && b.f === e.f && P.i - b.at < 13 && Math.abs(b.x - e.x) < 4 && Math.abs(b.y - e.y) < 2,
+      ).length,
+    });
+    if (e.type !== 'steps' && e.f !== ui.floor) ui.hot[e.f] = 1;
+    const r = e.type !== 'steps' && report(e);
+    if (r) {
+      P.said = [{ ...r, turn: e.turn, t: e.t }, ...P.said];
+      news = true;
+    }
+    if (['shot', 'aim', 'threat'].includes(e.type) || (e.type === 'hit' && e.who![0] === 'o')) {
+      $('game').classList.add('danger');
+      clearTimeout(calmDown);
+      calmDown = window.setTimeout(() => $('game').classList.remove('danger'), 1500);
+    }
+    if ((e.type === 'shot' || e.type === 'blast' || e.type === 'flash') && !calmMotion && e.f === ui.floor)
+      $('map').animate(
+        [{ transform: 'translate(3px,-2px)' }, { transform: 'translate(-2px,2px)' }, { transform: 'none' }],
+        90,
+      );
+  }
+  F.officers.forEach((o, i) => {
+    if (o.act === 'walk' && P.i % 5 === i % 5)
+      Sound.play('step', { ...ear(o), v: o.id === ui.view.player ? 0.5 : 0.3 });
+    if (['flash'].includes(o.act) && P.i % 6 === 0) Sound.play('pin', ear(o));
+    const z = E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) });
+    if (z && o.hp > 0 && z !== P.zones[i]) {
+      P.zones[i] = z;
+      if (D.notes[z] && !ui.seenRooms.includes(z) && !P.replay) {
+        ui.seenRooms.push(z);
+        ui.notes.push({
+          turn: P.turn,
+          t: P.i,
+          from: who(o.id)!,
+          v: off(o.id)!.el === 'lead' ? '' : 'v-' + off(o.id)!.el,
+          text: D.notes[z],
+        });
+        P.said = [ui.notes.at(-1)!, ...P.said];
+        news = true;
+        if (o.f === ui.floor) title(z, D.notes[z]);
+      }
+    }
+  });
+  follow();
+  if (news || P.i % 5 === 0) panels();
+  else {
+    $('status').textContent = secs({ turn: P.turn, t: P.i });
+  }
+}
+export function title(a: string, b: string) {
+  const p = $('place');
+  p.innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`;
+  p.classList.add('on');
+  clearTimeout(fade);
+  fade = window.setTimeout(() => p.classList.remove('on'), 2600);
+}
+export function finish() {
+  const P = ui.playing!,
+    d = P.done;
+  for (const F of P.frames.slice(P.i + 1))
+    F.officers.forEach((o) => {
+      const z = E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) });
+      if (z && o.hp > 0 && D.notes[z] && !P.replay && !ui.seenRooms.includes(z)) {
+        ui.seenRooms.push(z);
+        ui.notes.push({ turn: P.turn, t: 50, from: who(o.id)!, v: '', text: D.notes[z] });
+      }
+    });
+  ui.playing = null;
+  ui.bubbles = [];
+  ui.scrub = 0;
+  Sound.time(false);
+  Sound.play('stop', { dry: true });
+  d && d();
+  ui.floor = me().f;
+  refresh();
+  if (ui.view.over && !P.replay) setTimeout(debrief, calmMotion ? 0 : 900);
+}
+export async function go() {
+  if (ui.playing) return finish();
+  if (ui.view.over) return debrief();
+  if (ui.waiting) return;
+  Sound.start();
+  ui.waiting = true;
+  let r: TurnReport;
+  try {
+    r = (await ask({ type: 'orders', turn: ui.view.turn, orders: given(), desk: desk(null) })).report;
+  } catch (e) {
+    return say((e as Error).message + '.');
+  } finally {
+    ui.waiting = false;
+  }
+  ui.canReplay = true;
+  ui.frames = r.frames.map(openFrame);
+  ui.lastTurn = r.turn;
+  play(ui.frames, r.turn, () => {
+    show(r.view);
+    ui.log = ui.log.concat(r.log);
+    freshOrders();
+    if (!scopesUp().includes(ui.scope)) ui.scope = 'you';
+  });
+}
+export async function replay() {
+  if (!ui.canReplay || ui.playing || ui.waiting) return;
+  if (!ui.frames) {
+    const r = (await ask({ type: 'replay' })).report;
+    ui.frames = r.frames.map(openFrame);
+    ui.lastTurn = r.turn;
+  }
+  play(ui.frames!, ui.lastTurn, null, { quick: true });
+  ui.playing!.replay = true;
+}

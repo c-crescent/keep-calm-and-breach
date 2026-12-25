@@ -1,0 +1,4 @@
+# Spaces between tags show up on the page, so HTML is laid out by hand
+*.html
+packages/rules/test/recording.json
+packages/rules/test/save-0.1.json

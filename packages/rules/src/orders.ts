@@ -1,0 +1,168 @@
+/* Checks orders that arrive from a player. The host trusts nothing in them: anything that is not a legal order is
+   dropped, and the progress of a step already under way (how far a lock is picked, say) comes from the host. */
+import { COMMANDS, ENTRY } from './commands.ts';
+import type { Rules } from './rules.ts';
+import { DEFAULT_KITS, KITS } from './numbers.ts';
+import type {
+  Command,
+  CommandKind,
+  KitId,
+  MapData,
+  Officer,
+  OfficerOrders,
+  Orders,
+  Setup,
+  State,
+  Step,
+  Tile,
+} from './types.ts';
+
+const MOST_STEPS = 200;
+type Loose = Record<string, unknown>;
+const loose = (v: unknown): Loose => (v && typeof v === 'object' ? (v as Loose) : {});
+const same = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const x = a as Loose,
+    y = b as Loose,
+    keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+  return [...keys].every((k) => same(x[k], y[k]));
+};
+
+/** A way in that the map has, and equipment that exists. Anything else falls back to the usual choice. */
+export function checkSetup(map: MapData, raw: unknown): Setup {
+  const { start, kits } = loose(raw),
+    wanted = Array.isArray(kits) ? kits : [];
+  return {
+    start: typeof start === 'number' && map.SPAWNS.squad[start] ? start : 0,
+    kits: DEFAULT_KITS.map((usual, i) =>
+      typeof wanted[i] === 'string' && Object.hasOwn(KITS, wanted[i]) ? (wanted[i] as KitId) : usual,
+    ),
+  };
+}
+
+export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
+  const { DOORS, M, W, H, ZT } = rules,
+    input = loose(raw),
+    given = loose(input.officers);
+  const tile = (v: unknown): Tile | null => {
+    const { f, x, y } = loose(v) as Partial<Tile>;
+    return (f === 0 || f === 1) && Number.isInteger(x) && Number.isInteger(y) && x! >= 0 && x! < W && y! >= 0 && y! < H
+      ? { f, x: x!, y: y! }
+      : null;
+  };
+  const standable = (v: unknown) => {
+    const t = tile(v);
+    return t && !M.solid(t.f, t.x, t.y) ? t : null;
+  };
+  const door = (v: unknown) => (typeof v === 'number' && DOORS[v] ? v : null);
+  // Only someone the team has seen can be picked. Anything else would tell the player whether they exist.
+  const person = (v: unknown, kind: 's' | 'c') =>
+    typeof v === 'string' && v[0] === kind && Object.hasOwn(S.known, v) ? v : null;
+
+  function freshStep(v: unknown): Step | null {
+    const s = loose(v);
+    switch (s.k) {
+      case 'move': {
+        const to = standable(s.to);
+        return to && { k: 'move', to, quiet: !!s.quiet, ...(s.key ? { key: 1 } : {}) };
+      }
+      case 'face': {
+        const to = tile(s.to);
+        return to && { k: 'face', to };
+      }
+      case 'flash': {
+        const to = standable(s.to);
+        return to && { k: 'flash', to };
+      }
+      case 'wait':
+        return { k: 'wait', n: 10 };
+      case 'mark':
+        return { k: 'mark' };
+      case 'arrest':
+      case 'check': {
+        const id = person(s.id, 's');
+        return id ? { k: s.k, id } : null;
+      }
+      case 'secure': {
+        const id = person(s.id, 'c');
+        return id ? { k: 'secure', id } : null;
+      }
+      case 'camera':
+      case 'listen':
+      case 'knock':
+      case 'open':
+      case 'kick':
+      case 'charge':
+      case 'blow':
+      case 'wedge': {
+        const d = door(s.d);
+        return d === null ? null : { k: s.k, d };
+      }
+      default:
+        return null;
+    }
+  }
+  // The start of a plan is usually what is left of the last one. Keep the host's copy of those steps. A walk may be sent elsewhere.
+  function plan(o: Officer, v: unknown): Step[] {
+    const out: Step[] = [];
+    (Array.isArray(v) ? v : []).slice(0, MOST_STEPS).forEach((raw, i) => {
+      const had = o.plan[i],
+        s = loose(raw);
+      if (had && same(had, s)) return out.push(had);
+      const step = freshStep(s);
+      if (
+        step &&
+        step.k === 'move' &&
+        had?.k === 'move' &&
+        same({ ...had, to: 0, quiet: 0 }, { ...s, to: 0, quiet: 0 })
+      )
+        return out.push({ ...had, to: step.to, quiet: step.quiet });
+      if (step) out.push(step);
+      return 0;
+    });
+    return out;
+  }
+  function command(v: unknown): Command | null {
+    if (!v) return null;
+    const c = loose(v),
+      k = c.k as CommandKind;
+    if (typeof k !== 'string' || !Object.hasOwn(COMMANDS, k)) return null;
+    const base: Command = {
+      k,
+      quiet: !!c.quiet,
+      mark: !!c.mark && ENTRY.includes(k),
+      g: typeof c.g === 'string' ? c.g.slice(0, 20) : '',
+    };
+    if (k === 'follow' || k === 'hold') return base;
+    if (k === 'move' || k === 'flash' || k === 'look') {
+      const to = k === 'look' ? tile(c.to) : standable(c.to);
+      return to && { ...base, to };
+    }
+    if (k === 'arrest' || k === 'check' || k === 'secure') {
+      const id = person(c.id, k === 'secure' ? 'c' : 's');
+      return id ? { ...base, id } : null;
+    }
+    if (k === 'sweep')
+      return typeof c.zone === 'string' && c.zone !== 'Outside' && Object.hasOwn(ZT, c.zone)
+        ? { ...base, zone: c.zone }
+        : null;
+    const d = door(c.d);
+    return d === null ? null : { ...base, d, ...(c.also === 'camera' || c.also === 'listen' ? { also: c.also } : {}) };
+  }
+
+  const cmd = loose(input.cmd),
+    blue = command(cmd.blue),
+    green = command(cmd.green),
+    officers: Record<string, OfficerOrders> = {};
+  for (const o of S.officers) {
+    const g = loose(given[o.id]),
+      own = o.id === S.player;
+    officers[o.id] = {
+      mode: g.mode === 'aggressive' || g.mode === 'justified' ? g.mode : o.mode,
+      ...(typeof g.quiet === 'boolean' ? { quiet: g.quiet } : {}),
+      ...(own ? { stop: !!g.stop, plan: 'plan' in g ? plan(o, g.plan) : o.plan } : {}),
+    };
+  }
+  return { cmd: { ...(blue ? { blue } : {}), ...(green ? { green } : {}) }, officers };
+}

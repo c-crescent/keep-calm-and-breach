@@ -1,0 +1,270 @@
+import * as Sound from './sound.ts';
+import { E, M } from './rules.ts';
+import { C } from './art.ts';
+import { briefing } from './briefing.ts';
+import { ask } from './connection.ts';
+import { $, button, store } from './dom.ts';
+import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
+import { draw, view } from './map.ts';
+import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, target } from './menu.ts';
+import { desk } from './missions.ts';
+import {
+  add,
+  change,
+  flashesLeft,
+  flick,
+  flip,
+  low,
+  markWaiting,
+  myEnd,
+  nextScope,
+  press,
+  setScope,
+  undo,
+  whole,
+} from './orders.ts';
+import { drawPanel, panels, say } from './panels.ts';
+import { finish, go, replay } from './playback.ts';
+import { refresh } from './refresh.ts';
+import { FLOORS, SCOPES, locked, plan, scopesUp, ui, type Group, type Scope, type Toggle } from './state.ts';
+
+$('map').addEventListener('click', (ev) => {
+  Sound.start();
+  if (locked()) return;
+  const b = $('stage').getBoundingClientRect(),
+    x = Math.floor((ev.clientX - b.left - view.x) / view.k / C),
+    y = Math.floor((ev.clientY - b.top - view.y) / view.k / C),
+    to = { f: ui.floor, x, y };
+  if (M.cell(ui.floor, x, y) === ' ') {
+    ui.menu = null;
+    return refresh();
+  }
+  if (ui.tool === 'face') return add({ k: 'face', to });
+  const d = M.doorAt(ui.floor, x, y);
+  if (ui.tool === 'flash' && !M.solid(ui.floor, x, y)) return add({ k: 'flash', to });
+  if (d) return doorMenu(d.id);
+  const p = personAt(to);
+  if (p) return openMenu(menuFor(p));
+  if (M.solid(ui.floor, x, y)) {
+    ui.menu = null;
+    refresh();
+    return say(
+      M.wall(ui.floor, x, y)
+        ? 'That is a wall.'
+        : M.cell(ui.floor, x, y) === 'o'
+          ? 'That is the stairwell.'
+          : 'Furniture is in the way.',
+    );
+  }
+  const o = ui.view.officers.find((o) => o.hp > 0 && E.same(o, to));
+  if (o && !ui.menu) return officerMenu(o);
+  if (ui.scope !== 'you') return openMenu({ kind: 'tile', to });
+  if (ui.menu) {
+    ui.menu = null;
+    return refresh();
+  }
+  if (!E.same(myEnd(), to)) add({ k: 'move', to, quiet: low() });
+});
+$('map').addEventListener('contextmenu', (ev) => {
+  ev.preventDefault();
+  if (ui.menu || ui.tool) {
+    ui.menu = ui.tool = null;
+    refresh();
+  }
+});
+export const DO: Record<KeyName, () => void> = {
+  door: nextDoor,
+  suspect: () => {
+    const t = target();
+    t ? openMenu(t) : say('Nobody to pick yet.');
+  },
+  face: () => {
+    ui.tool = ui.tool === 'face' ? null : 'face';
+    ui.scope = 'you';
+    ui.menu = null;
+    refresh();
+  },
+  flash: () => {
+    if (flashesLeft() < 1) return say('You have no flashbangs left.');
+    ui.tool = ui.tool === 'flash' ? null : 'flash';
+    ui.scope = 'you';
+    ui.menu = null;
+    refresh();
+  },
+  wait: () => add({ k: 'wait', n: 10 }),
+  mark: () =>
+    markWaiting() && !plan().some((s) => s.k === 'mark') ? add({ k: 'mark' }) : say('Nobody is waiting for your mark.'),
+  quiet: () => flick('quiet'),
+  onmark: () => (ui.scope === 'you' ? flick('mark', ['blue', 'green']) : flick('mark')),
+  stop: () =>
+    press(() => {
+      ui.orders.officers[ui.view.player].stop = !ui.orders.officers[ui.view.player].stop;
+    }),
+  follow: () => whole({ k: 'follow' }, 'The team falls in on you.'),
+  hold: () => whole({ k: 'hold' }, 'The team holds here.'),
+  undo,
+  replay,
+  mode: () => flip(ui.scope),
+  next: () => setScope(nextScope()),
+  floor: () => {
+    ui.floor = 1 - ui.floor;
+    ui.hot[ui.floor] = 0;
+    ui.menu = null;
+    ui.playing ? (panels(), draw()) : refresh();
+  },
+  save: async () => {
+    if (ui.playing) return;
+    say(
+      (await ask({ type: 'save', slot: 'slot', desk: desk() })).ok
+        ? 'Saved. Load it from the briefing screen.'
+        : 'This browser will not let the game save.',
+    );
+  },
+  sound: () => {
+    Sound.start();
+    Sound.toggle();
+    panels();
+  },
+  log: () => {
+    ui.panel = ui.panel === 'log' ? null : 'log';
+    drawPanel();
+  },
+  keys: () => {
+    ui.panel = ui.panel === 'keys' ? null : 'keys';
+    ui.asking = null;
+    drawPanel();
+  },
+};
+document.addEventListener('click', (ev) => {
+  const b = button(ev);
+  if (!b || b.disabled || $('game').hidden) return;
+  Sound.start();
+  const d = b.dataset;
+  if (ev.detail) b.blur();
+  if (d.scope) return setScope(d.scope as Scope);
+  if (d.item) return choose(d.item === 'x' ? 'x' : +d.item);
+  if (d.mode) return flip(d.mode as Scope);
+  if (d.tog) {
+    const [w, a] = d.tog.split(':');
+    return a === 'stop' ? DO.stop() : flick(a as Toggle, [w as Group]);
+  }
+  if (d.floor) {
+    if (+d.floor !== ui.floor) DO.floor();
+    return;
+  }
+  if (d.key) {
+    if (d.key === 'reset') {
+      resetKeys();
+      panels();
+    } else {
+      ui.asking = d.key as KeyName;
+      drawPanel();
+    }
+    return;
+  }
+  if (d.do && !locked()) DO[d.do as KeyName]();
+});
+for (const [id, a] of [
+  ['saveB', 'save'],
+  ['soundB', 'sound'],
+  ['logB', 'log'],
+  ['keysB', 'keys'],
+  ['replay', 'replay'],
+] as const)
+  $(id).addEventListener('click', () => DO[a]());
+$('go').addEventListener('click', go);
+$('menuB').addEventListener('click', () => {
+  if (ui.playing) finish();
+  briefing();
+});
+$('scrub').addEventListener('input', () => {
+  ui.scrub = +$('scrub').value;
+  ui.menu = null;
+  $('menu').hidden = true;
+  draw();
+});
+$('scrub').addEventListener('pointerup', () => $('scrub').blur());
+document.addEventListener('input', (ev) => {
+  const el = ev.target as HTMLInputElement;
+  if (el.id === 'vol') {
+    Sound.start();
+    Sound.volume(+el.value / 100);
+    $('soundB').firstChild!.textContent = Sound.on ? 'Sound on' : 'Sound off';
+  }
+});
+const ARROWS: Record<string, [x: number, y: number]> = {
+  arrowup: [0, -1],
+  arrowdown: [0, 1],
+  arrowleft: [-1, 0],
+  arrowright: [1, 0],
+};
+const keyFor = (q: string) => (Object.keys(KEYS) as KeyName[]).find((a) => KEYS[a] === q);
+document.addEventListener('keydown', (ev) => {
+  const q = ev.key.toLowerCase(),
+    at = ev.target as HTMLElement,
+    n = +q;
+  if ($('game').hidden || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  Sound.start();
+  if (ui.asking) {
+    ev.preventDefault();
+    if (q === 'escape') ui.asking = null;
+    else if (!RESERVED.test(q)) {
+      const other = keyFor(q);
+      if (other) KEYS[other] = KEYS[ui.asking];
+      KEYS[ui.asking] = q;
+      store.set('keys', KEYS);
+      ui.asking = null;
+    }
+    return panels();
+  }
+  if (at.tagName === 'INPUT' && q.startsWith('arrow')) return;
+  if (q === ' ') {
+    if (at.tagName === 'BUTTON' && at.id !== 'go') return;
+    ev.preventDefault();
+    if (!ev.repeat) go();
+    return;
+  }
+  if (q === 'escape') {
+    if (ui.panel) {
+      ui.panel = null;
+      return drawPanel();
+    }
+    ui.tool = ui.menu = null;
+    return refresh();
+  }
+  if (/^[1-9]$/.test(q)) {
+    if (ui.menu) return choose(n - 1);
+    const c = SCOPES[n - 1];
+    if (FLOORS[n - 5]) {
+      if (ui.floor !== n - 5) DO.floor();
+      return;
+    }
+    if (!c || locked()) return;
+    return scopesUp().includes(c[0])
+      ? setScope(c[0])
+      : say(c[1] + (c[0] === 'team' ? ' has nobody left standing.' : ' is down.'));
+  }
+  const arrow = ARROWS[q],
+    act = keyFor(q);
+  if (arrow && !locked()) {
+    ev.preventDefault();
+    const e = myEnd(),
+      to = M.steps(e)
+        .map((s) => s[0])
+        .find((t) => t.x === e.x + arrow[0] && t.y === e.y + arrow[1]);
+    if (!to) return;
+    ui.scope = 'you';
+    return change(() => {
+      const l = plan().at(-1);
+      if (l && l.k === 'move' && l.key) {
+        l.to = to;
+        l.quiet = low();
+      } else plan().push({ k: 'move', to, quiet: low(), key: 1 });
+      ui.floor = to.f;
+    });
+  }
+  if (!act || (act === 'next' && at !== document.body)) return;
+  if (locked() && !['floor', 'sound', 'log', 'keys', 'replay'].includes(act)) return;
+  ev.preventDefault();
+  DO[act]();
+});

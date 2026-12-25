@@ -1,0 +1,417 @@
+/* The shapes shared by the rules, the host and the screen. Everything here is plain JSON. */
+
+/** A square metre of the map: f = floor (0 ground, 1 upstairs), then column and row. */
+export interface Tile {
+  f: number;
+  x: number;
+  y: number;
+}
+/** A tile and the direction someone on it faces. */
+export interface Pose extends Tile {
+  fx: number;
+  fy: number;
+}
+
+// ---- Maps
+export type DoorKind = 'door' | 'arch' | 'outside';
+export interface DoorInfo extends Tile {
+  id: number;
+  name: string;
+  kind: DoorKind;
+}
+export interface Furniture extends Tile {
+  kind: string;
+  w: number;
+  h: number;
+  hard: boolean;
+}
+export interface Stairs {
+  name: string;
+  x: number[];
+  low: number[];
+  high: number[];
+  up: number;
+}
+export type Spot = [floor: number, x: number, y: number];
+export type RoomRect = [floor: number, name: string, x: number, y: number, w: number, h: number];
+export interface Spawns {
+  squad: { name: string; face: [number, number]; at: Spot[] }[];
+  leader: Spot[];
+  count: [least: number, most: number];
+  suspects: Spot[];
+  civilians: Spot[];
+}
+/** A map as written by hand. createMap() works out the rest. */
+export interface MapData {
+  id: string;
+  W: number;
+  H: number;
+  FOOT: { x: number; y: number; w: number; h: number };
+  ROOMS: RoomRect[];
+  DOORS: [floor: number, x: number, y: number, name: string, kind: DoorKind][];
+  STAIRS: Stairs[];
+  HARD: string[];
+  FURNITURE: [floor: number, kind: string, x: number, y: number, w: number, h: number][];
+  SPAWNS: Spawns;
+}
+
+// ---- Equipment
+export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun';
+export type ArmourId = 'none' | 'light' | 'heavy';
+export type KitId = 'assault' | 'breacher' | 'scout';
+
+// ---- People
+export interface Moving extends Tile {
+  of: number;
+  ox: number;
+  oy: number;
+  t: number;
+  n: number;
+  done?: boolean;
+  via?: Tile[];
+}
+interface Body extends Pose {
+  id: string;
+  n: number;
+  hp: number;
+  max: number;
+  armour: ArmourId;
+  stun: number;
+  mv?: Moving | null;
+  look?: Tile | null;
+  path?: Tile[] | null;
+  wait?: number;
+  track?: number;
+  aim?: number;
+  step?: number;
+  stepT?: number;
+}
+export type Mode = 'justified' | 'aggressive';
+export type Element = 'lead' | 'blue' | 'green';
+export type Pair = 'blue' | 'green';
+export interface Officer extends Body {
+  el: Element;
+  kit: KitId;
+  weapon: WeaponId;
+  flash: number;
+  charge: number;
+  wedge: number;
+  camera: number;
+  mode: Mode;
+  stop: boolean;
+  /** Door and side the camera looks into, while it is under a door. */
+  cam: [door: number, side: number] | null;
+  plan: Step[];
+  act: string;
+  track: number;
+  cd: number;
+  shout: number;
+  wait: number;
+  g?: string;
+  low?: boolean;
+  halt?: boolean;
+  home?: { fx: number; fy: number } | null;
+  tgt?: string | null;
+  met?: number;
+  pathTo?: number;
+  /** ms1, ms2 ...: whether this officer sees that suspect at the moment. Host only. */
+  [seen: `ms${string}`]: number;
+}
+export type SuspectMode = 'calm' | 'wary' | 'contact' | 'fight' | 'threat' | 'up' | 'fake' | 'cuffed';
+export interface Suspect extends Body {
+  leader?: boolean;
+  weapon: WeaponId;
+  mode: SuspectMode;
+  morale: number;
+  flashed: number;
+  timer: number;
+  aim: number;
+  cd: number;
+  goal: Tile | null;
+  think: number;
+  unseen: number;
+  home: string;
+  from: Tile | null;
+  checked?: number;
+  challenged?: number;
+  ambush?: number | null;
+  lured?: number;
+  drawn?: number;
+  held?: string | null;
+  watch?: Tile;
+  work?: number;
+  pinned?: number;
+  away?: number;
+  lost?: number;
+  lastBad?: boolean;
+}
+export interface Civilian extends Body {
+  mode: 'scared' | 'secured';
+  nerve: number;
+  calls: number;
+  goal: Tile | null;
+  unseen: number;
+  comply?: number;
+  jump?: number;
+  work?: number;
+}
+export type Person = Officer | Suspect | Civilian;
+
+/** How a person looks to someone who sees them. */
+export type Look =
+  | 'armed'
+  | 'aim'
+  | 'threat'
+  | 'up'
+  | 'fake'
+  | 'stunned'
+  | 'cuffed'
+  | 'down'
+  | 'checked'
+  | 'scared'
+  | 'comply'
+  | 'panic'
+  | 'secured';
+/** Where the team last saw someone. gone = they looked again and nobody was there. */
+export interface Sighting extends Tile {
+  turn: number;
+  look: Look;
+  gone?: number;
+}
+
+export interface DoorState extends Tile {
+  id: number;
+  open: boolean;
+  arch: boolean;
+  locked: boolean;
+  trapped: boolean;
+  charge: boolean;
+  wedged: boolean;
+  knowLock: boolean;
+  knowTrap: boolean;
+  /** What the team last saw: open or shut. */
+  seen: boolean;
+  /** Set when a suspect opened it out of sight: what the team still believes about it. */
+  thought?: { charge: boolean; wedged: boolean; locked: boolean; trapped: boolean };
+}
+
+// ---- Orders
+/** Counters that a step picks up while it is carried out. */
+interface Progress {
+  t?: number;
+  t2?: number;
+  no?: number;
+  no2?: number;
+  w?: number;
+  /** The door being opened on the way, and for how long. */
+  on?: number;
+  n0?: number;
+}
+export type DoorWork = 'camera' | 'listen' | 'knock' | 'open' | 'kick' | 'charge' | 'blow' | 'wedge';
+/** Something done to a person. auto = the officer decided it, nobody ordered it. */
+interface Handling {
+  id: string;
+  quiet?: boolean;
+  auto?: number;
+}
+export type StepOf =
+  | { k: 'move'; to: Tile; quiet?: boolean; must?: number; careful?: number; key?: number }
+  | { k: 'face'; to: Tile }
+  | { k: 'flash'; to: Tile; g?: string }
+  | { k: 'wait'; n: number }
+  | { k: 'mark' }
+  | { k: 'ahead' }
+  | { k: 'follow' }
+  | ({ k: 'arrest' } & Handling)
+  | ({ k: 'check' } & Handling)
+  | ({ k: 'secure' } & Handling)
+  | { k: 'cover'; id: string; quiet?: boolean }
+  | { k: DoorWork; d: number }
+  | { k: 'hold'; code: string; base?: number }
+  | { k: 'until'; n: number; d?: number; bang?: string; gone?: number }
+  | { k: 'guard'; post?: number }
+  | { k: 'sweep'; g: string; quiet?: boolean; to?: number; off?: number; alone?: number; jam?: number };
+export type Step = StepOf & Progress;
+export type StepKind = Step['k'];
+
+export type CommandKind =
+  | 'stack'
+  | 'open'
+  | 'bang'
+  | 'kick'
+  | 'blow'
+  | 'camera'
+  | 'listen'
+  | 'draw'
+  | 'wedge'
+  | 'clear'
+  | 'bangin'
+  | 'sweep'
+  | 'move'
+  | 'look'
+  | 'flash'
+  | 'arrest'
+  | 'check'
+  | 'secure'
+  | 'follow'
+  | 'hold';
+/** An order to a pair. Both pairs act as one when their g matches. */
+export interface Command {
+  k: CommandKind;
+  d?: number;
+  to?: Tile;
+  id?: string;
+  zone?: string;
+  also?: 'camera' | 'listen';
+  quiet?: boolean;
+  mark?: boolean;
+  g?: string | number;
+}
+export interface OfficerOrders {
+  mode: Mode;
+  plan?: Step[];
+  stop?: boolean;
+  quiet?: boolean;
+}
+export type Commands = Partial<Record<Pair, Command>>;
+/** One turn's orders. Only the player's own officer has a plan; the pairs get commands. */
+export interface Orders {
+  cmd: Commands;
+  officers: Record<string, OfficerOrders>;
+}
+
+// ---- The mission, as the host holds it. Never send this to a player: see view.ts.
+export interface Setup {
+  start: number;
+  kits: KitId[];
+}
+export interface Flying extends Tile {
+  of: number;
+  ox: number;
+  oy: number;
+  t: number;
+  g?: string;
+}
+export interface Heard extends Tile {
+  told?: number;
+  calm?: boolean;
+  lure?: number;
+}
+export interface Sweep {
+  zone: string;
+  seen: Record<number, number>;
+  done?: number;
+  posts?: Record<string, { i: number }>;
+}
+export interface Stats {
+  shots: number;
+  bad: number;
+  arrests: number;
+  killsOk: number;
+  killsBad: number;
+  civBySquad: number;
+}
+export type Outcome = 'won' | 'lost' | null;
+export interface State {
+  v: number;
+  /** Which map, by its id. */
+  map: string;
+  seed: number;
+  setup: Setup;
+  turn: number;
+  rules: typeof import('./numbers.ts').RULES;
+  rolls: Record<string, number>;
+  over: Outcome;
+  why?: string;
+  flying: Flying[];
+  heard: Heard[];
+  known: Record<string, Sighting>;
+  player: string;
+  marks: number;
+  bangs: Record<string, number>;
+  sweeps: Record<string, Sweep>;
+  quiet: number;
+  knocks: number;
+  cmdN: number;
+  task: Record<Pair, string>;
+  stats: Stats;
+  officers: Officer[];
+  suspects: Suspect[];
+  civs: Civilian[];
+  doors: DoorState[];
+  radio?: number;
+  fire?: Record<string, number> | null;
+}
+
+// ---- What happened, tenth of a second by tenth of a second
+export interface GameEvent extends Tile {
+  t: number;
+  turn: number;
+  type: string;
+  who?: string;
+  text?: string;
+  /** Whether the team saw or heard it. */
+  seen: boolean;
+  // Shots only
+  at?: string;
+  gun?: WeaponId;
+  tf?: number;
+  tx?: number;
+  ty?: number;
+  hit?: boolean;
+  off?: boolean;
+}
+export interface OfficerFrame extends Pose {
+  id: string;
+  hp: number;
+  max: number;
+  act: string;
+  stun: number;
+  track: number;
+}
+export interface PersonFrame extends Pose {
+  id: string;
+  n: number;
+  look: Look;
+  vis: boolean;
+  last: Sighting | null;
+  /** Suspects only. Filled in for the team's view. */
+  weapon?: WeaponId;
+}
+/** 0 shut, 1 open, 2 charge set, 3 wedged */
+export type DoorLook = 0 | 1 | 2 | 3;
+export interface Frame {
+  ev: GameEvent[];
+  /** One entry per tile: 1 where the team can see. */
+  vis: Uint8Array;
+  doors: DoorLook[];
+  fly: Flying[];
+  heard: Heard[];
+  officers: OfficerFrame[];
+  suspects: PersonFrame[];
+  civs: PersonFrame[];
+}
+export interface TurnResult {
+  state: State;
+  frames: Frame[];
+  log: GameEvent[];
+}
+
+// ---- Used while a turn runs
+export type Walker = 'o' | 's' | 'n';
+export interface Want {
+  e: Person;
+  to: Tile;
+  quiet?: boolean;
+  via?: Tile[] | null;
+  push?: number;
+}
+export type Shot = [from: Officer | Suspect, at: Person];
+export type Hit = [who: Person, hits: number, by: Officer | Suspect];
+export type Say = (
+  type: string,
+  p: Tile & { id?: string | number },
+  text: string,
+  seen?: boolean,
+  by?: Person | null,
+) => void;

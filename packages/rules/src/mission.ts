@@ -1,0 +1,176 @@
+import { hash } from './random.ts';
+import { ARMOUR, DEFAULT_KITS, KITS, RULES } from './numbers.ts';
+import type { ArmourId, Civilian, DoorState, Officer, Setup, Spot, State, Suspect, Tile } from './types.ts';
+import type { World } from './world.ts';
+
+export function createMission(w: World) {
+  const { DOORS, M, ZD, dist, same, zone } = w;
+
+  // ---- New mission. setup: { start: index into SPAWNS.squad, kits: five kit names }
+  function newMission(seed: number, setup: Partial<Setup> = {}, rules: Partial<State['rules']> = {}): State {
+    const r = (...n: (string | number)[]) => hash(seed, 'setup', ...n) % 100,
+      take = (list: Spot[], n: string) => list.splice(((r(n) * list.length) / 100) | 0, 1)[0],
+      T = ([f, x, y]: Spot): Tile => ({ f, x, y });
+    const kits = setup.kits || DEFAULT_KITS,
+      start = M.SPAWNS.squad[setup.start || 0];
+    const S: State = {
+      officers: [],
+      suspects: [],
+      civs: [],
+      doors: [],
+      v: 2,
+      map: M.id,
+      seed,
+      setup: { start: setup.start || 0, kits },
+      turn: 1,
+      rules: { ...RULES, ...rules },
+      rolls: {},
+      over: null,
+      flying: [],
+      heard: [],
+      known: {},
+      player: 'o1',
+      marks: 0,
+      bangs: {},
+      sweeps: {},
+      quiet: 0,
+      knocks: 0,
+      cmdN: 0,
+      task: { blue: 'Following you', green: 'Following you' },
+      stats: { shots: 0, bad: 0, arrests: 0, killsOk: 0, killsBad: 0, civBySquad: 0 },
+    };
+    S.officers = start.at.map(([f, x, y], i): Officer => {
+      const k = KITS[kits[i]];
+      return {
+        id: 'o' + (i + 1),
+        n: i + 1,
+        el: (['lead', 'blue', 'blue', 'green', 'green'] as const)[i],
+        f,
+        x,
+        y,
+        fx: start.face[0],
+        fy: start.face[1],
+        kit: kits[i],
+        weapon: k.weapon,
+        armour: k.armour,
+        hp: ARMOUR[k.armour].hits,
+        max: ARMOUR[k.armour].hits,
+        flash: k.flash,
+        charge: k.charge,
+        wedge: k.wedge,
+        camera: k.camera,
+        mode: 'justified',
+        stop: false,
+        stun: 0,
+        cam: null,
+        look: null,
+        plan: i ? [{ k: 'follow' }] : [],
+        act: 'hold',
+        track: 0,
+        cd: 0,
+        shout: 0,
+        wait: 0,
+      };
+    });
+    // The leader waits upstairs with one hostage. The rest are spread over both floors.
+    const L = T(take(M.SPAWNS.leader.slice(), 'leader')),
+      used = [L],
+      spread = (list: Spot[], n: string, gap: [most: number, apart: number], bad: (p: Tile) => boolean) => {
+        const all = list.map(T);
+        for (let i = all.length - 1; i > 0; i--) {
+          const j = hash(seed, n, i) % (i + 1);
+          [all[i], all[j]] = [all[j], all[i]];
+        }
+        const out: Tile[] = [];
+        for (const p of all)
+          if (out.length < gap[0] && !bad(p) && !used.some((q) => q.f === p.f && dist(p, q) < gap[1])) {
+            out.push(p);
+            used.push(p);
+          }
+        return out;
+      };
+    const [least, most] = M.SPAWNS.count,
+      count = least + (((r('count') * (most - least + 1)) / 100) | 0),
+      wing: Tile[] = [];
+    for (const gap of [3.5, 2, 1])
+      if (wing.length < count - 1)
+        wing.push(...spread(M.SPAWNS.suspects, 'wing', [count - 1 - wing.length, gap], (p) => zone(p) === zone(L)));
+    S.suspects = [L, ...wing].map((p, i): Suspect => {
+      const q = r('gun' + i),
+        [fx, fy] = [
+          [0, 1],
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+        ][r('face' + i) % 4],
+        armour: ArmourId = i ? (r('arm' + i) < 15 ? 'light' : 'none') : 'light';
+      return {
+        id: 's' + (i + 1),
+        n: i + 1,
+        leader: !i,
+        ...p,
+        fx,
+        fy,
+        weapon: i ? (q < 60 ? 'pistol' : q < 80 ? 'shotgun' : 'smg') : 'rifle',
+        armour,
+        hp: ARMOUR[armour].hits,
+        max: ARMOUR[armour].hits,
+        morale: ((i ? 40 : 62) + (r('morale' + i) * (i ? 45 : 30)) / 100) | 0,
+        mode: 'calm',
+        stun: 0,
+        flashed: 0,
+        timer: 0,
+        aim: 0,
+        cd: 0,
+        goal: null,
+        think: 0,
+        unseen: 0,
+        home: zone(p)!,
+        from: null,
+      };
+    });
+    const mate = M.SPAWNS.civilians.map(T).filter((p) => zone(p) === zone(L) && !same(p, L))[0];
+    if (mate) used.push(mate);
+    S.civs = [...(mate ? [mate] : []), ...spread(M.SPAWNS.civilians, 'civ', [mate ? 3 : 4, 2], () => false)].map(
+      (p, i): Civilian => ({
+        id: 'c' + (i + 1),
+        n: i + 1,
+        ...p,
+        fx: 0,
+        fy: 1,
+        hp: 2,
+        max: 2,
+        armour: 'none',
+        mode: 'scared',
+        stun: 0,
+        nerve: r('nerve' + i),
+        calls: 0,
+        goal: null,
+        unseen: 0,
+      }),
+    );
+    const lead = ZD[zone(L)!];
+    S.doors = DOORS.map((d): DoorState => ({
+      id: d.id,
+      f: d.f,
+      x: d.x,
+      y: d.y,
+      open: d.kind === 'arch',
+      arch: d.kind === 'arch',
+      locked:
+        d.kind === 'outside'
+          ? r('lock' + d.id) < 60
+          : lead.includes(d.id)
+            ? r('lock' + d.id) < 70
+            : d.kind === 'door' && r('lock' + d.id) < 12,
+      trapped: d.kind !== 'arch' && r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
+      charge: false,
+      wedged: false,
+      knowLock: false,
+      knowTrap: false,
+      seen: d.kind === 'arch',
+    }));
+    return S;
+  }
+  return { newMission };
+}

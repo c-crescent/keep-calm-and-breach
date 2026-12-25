@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Two-storey house layout</title>
+<meta name="claude:search" content="An explorable floor plan of a two-storey house, the first map for a turn-based tactical police game. Tap a tile to stand an officer there and see what they can see, turn them, open and close doors, and step through each doorway to find the blind corners where an ambush could wait. Shows stairs, furniture cover, ways in and possible starting positions.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f3036;--deep:#0a2227;--panel:#173f46;--line:#2d5a61;--ink:#f1f6f3;--soft:#b4cdca;--go:#ffd23f;--sus:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,button{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+header,main{max-width:1320px;margin:auto;padding:14px 16px 0}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px}h2{font-size:22px;margin:0 0 6px;font-weight:600}
+header p{margin:0;color:var(--soft);max-width:70ch}
+.floors{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.floors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.floors h2{margin:0;padding:8px 12px 0}.floors>div{background:var(--deep);border-radius:10px;overflow:hidden}
+svg{display:block;width:100%;cursor:crosshair;touch-action:manipulation;user-select:none}
+svg text{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;pointer-events:none}
+#msg{background:var(--deep);border-radius:10px;margin:12px 0;padding:10px 14px;font-weight:500;min-height:46px}
+.panel{display:grid;gap:20px;padding-bottom:36px;grid-template-columns:minmax(0,1fr)}@media(min-width:760px){.panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+button,select{font-size:17px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:6px 12px;cursor:pointer}select{width:100%;font-family:inherit;font-size:16px;margin-bottom:8px}
+button:hover{border-color:var(--soft)}button.on{background:var(--ink);color:var(--deep)}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+kbd{font:inherit;font-size:13px;border:1px solid;border-radius:4px;padding:0 5px;margin-inline-start:7px;opacity:.75}
+dl{display:grid;grid-template-columns:22px 1fr;gap:6px 10px;margin:0;align-items:center}dd{margin:0}dt{width:20px;height:20px;border-radius:4px}
+</style></head><body>
+<header><h1>Two-storey house</h1><p>Tap a tile to stand an officer there. Lit tiles are what they see. Tap a door to open or close it.</p></header>
+<main>
+<div class="floors"><div><h2>Ground floor</h2><svg id="f0" role="img" aria-label="Ground floor plan"></svg></div><div><h2>Upstairs</h2><svg id="f1" role="img" aria-label="Upstairs plan"></svg></div></div>
+<div id="msg" aria-live="polite"></div>
+<div class="panel">
+<section><h2>Walk through a doorway</h2><select id="door" aria-label="Doorway"></select>
+<div class="bar" id="stage"><button data-s="0">Before the door</button><button data-s="1">In the doorway</button><button data-s="2">One step in</button><button data-s="flip">From the other side</button></div>
+<h2>Officer</h2><div class="bar"><button data-do="left">Turn left<kbd>Q</kbd></button><button data-do="right">Turn right<kbd>E</kbd></button><button data-do="all">See all round<kbd>A</kbd></button></div>
+<div class="bar"><button data-do="open">Open every door</button><button data-do="shut">Close every door</button></div></section>
+<section><h2>Show</h2><div class="bar"><button data-t="people">Starting positions</button><button data-t="names">Room names</button></div>
+<dl><dt style="background:#ff5a3c"></dt><dd>Blind spot within 3 m past the chosen door</dd>
+<dt style="background:#d93a1c;border-radius:50%"></dt><dd>A suspect may start here</dd>
+<dt style="background:#d93a1c;border:3px solid #ffd23f;border-radius:50%"></dt><dd>The barricaded leader may start here</dd>
+<dt style="background:#fff;border-radius:50%"></dt><dd>A family member may start here</dd>
+<dt style="background:#4d8dff;border-radius:50%"></dt><dd>The squad may start here</dd>
+<dt style="background:#5b6d73"></dt><dd>Strong cover, such as cabinets and the car</dd>
+<dt style="background:#a485c9"></dt><dd>Light cover, such as beds and tables</dd></dl></section>
+</div></main>
+<script type="module" src="/src/layout.ts"></script></body></html>

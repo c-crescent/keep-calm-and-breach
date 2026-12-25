@@ -1,0 +1,376 @@
+import { hyp } from './tables.ts';
+import type {
+  Command,
+  CommandKind,
+  DoorState,
+  DoorWork,
+  Officer,
+  Orders,
+  Pair,
+  Say,
+  State,
+  Step,
+  Tile,
+} from './types.ts';
+import type { World } from './world.ts';
+
+// ---- Commands: { k, d, to, id, zone, quiet, mark, g }. Both elements act as one when g matches.
+export const COMMANDS: Record<CommandKind, string> = {
+  stack: 'Stack up',
+  open: 'Open and clear',
+  bang: 'Open, bang and clear',
+  kick: 'Kick and clear',
+  blow: 'Blow the door and clear',
+  camera: 'Check under the door',
+  listen: 'Listen at the door',
+  draw: 'Knock and wait in ambush',
+  wedge: 'Wedge shut',
+  clear: 'Move in and clear',
+  bangin: 'Bang and clear',
+  sweep: 'Clear this room',
+  move: 'Move here',
+  look: 'Cover this spot',
+  flash: 'Flashbang here',
+  arrest: 'Challenge and arrest',
+  check: 'Check the body',
+  secure: 'Secure',
+  follow: 'Follow',
+  hold: 'Hold here',
+};
+/** Commands that end with the pair inside the room. */
+export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'blow', 'clear', 'bangin'];
+export type Commands = ReturnType<typeof createCommands>;
+export function createCommands(w: World) {
+  const { CHOKE, DOORS, I, SIDES, TILES, ZT, at, dist, far, field, lineIf, near, same, sideOf, zone } = w;
+
+  const doing = (c: Command, room: string | null): string =>
+    (
+      ({
+        stack: 'Stacking up',
+        follow: 'Following you',
+        hold: 'Holding position',
+        camera: 'Checking under the door',
+        listen: 'Listening at the door',
+        draw: 'Waiting in ambush',
+        wedge: 'Wedging the door',
+        move: 'Moving',
+        look: 'Covering',
+        flash: 'Throwing a flashbang',
+        arrest: 'Making an arrest',
+        check: 'Checking a suspect',
+        secure: 'Securing a hostage',
+      }) as Partial<Record<CommandKind, string>>
+    )[c.k] || (room ? 'Clearing the ' + room[0].toLowerCase() + room.slice(1) : COMMANDS[c.k]);
+  // Why a group cannot do something, or null
+  function cannot(S: State, men: Officer[], k: CommandKind | DoorWork, d?: number): string | null {
+    if (!men.length) return 'Nobody left to do it';
+    const D: DoorState | undefined = S.doors[d!];
+    if (['bang', 'bangin', 'flash'].includes(k) && !men.some((o) => o.flash)) return 'No flashbangs left';
+    if (k === 'blow' && !men.some((o) => o.charge) && !(D && D.charge)) return 'No breaching charge';
+    if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
+    if (k === 'wedge' && !men.some((o) => o.wedge)) return 'No wedges left';
+    if (k === 'wedge' && D && (D.wedged || D.arch)) return D.arch ? 'There is no door to wedge' : 'Already wedged';
+    return null;
+  }
+  // Where a door's group stands: beside it, not in front of it. lat = offset along the wall, dep = distance from it.
+  function frame(d: number, i: number) {
+    const D = DOORS[d],
+      a = SIDES[d][i],
+      v = a.x === D.x;
+    return {
+      a,
+      lat: (p: Tile) => (v ? p.x - D.x : p.y - D.y),
+      dep: (p: Tile) => (v ? (p.y - D.y) * (a.y - D.y) : (p.x - D.x) * (a.x - D.x)),
+    };
+  }
+  function posts(S: State, d: number, i: number, wing = 0) {
+    const { a, lat, dep } = frame(d, i),
+      z = zone(a)!,
+      F = field(S, a, 'o');
+    return ZT[z]
+      .filter((p) => p.f === a.f && !same(p, a) && dep(p) > 0 && F.D[I(p)] <= 26 && dist(p, a) < 4.3)
+      .map((p): [number, Tile] => {
+        const l = lat(p);
+        return [
+          hyp(l, dep(p) - 1) +
+            (l === 0 ? 3 : 0) +
+            (wing && l * wing < 0 ? 1.2 : 0) +
+            (CHOKE[I(p)] ? 1.4 : 0) +
+            (F.D[I(p)] / 5 > dist(p, a) + 2 ? 3 : 0),
+          p,
+        ];
+      })
+      .sort((x, y) => x[0] - y[0])
+      .map((x) => x[1]);
+  }
+  // Where each officer goes on entering, and the corner to check on the way in
+  function beats(S: State, d: number, i: number, n: number) {
+    const { a, lat, dep } = frame(d, i),
+      z = zone(a)!,
+      F = field(S, a, 'o'),
+      taken = new Set<number>(),
+      out: { spot: Tile | null; corner: Tile }[] = [];
+    const free = ZT[z].filter((p) => p.f === a.f && dep(p) > 0 && CHOKE[I(p)] < 1 && F.D[I(p)] <= 30),
+      all = ZT[z].filter((p) => p.f === a.f);
+    for (let q = 0; q < n; q++) {
+      const s = q % 2 ? 1 : -1,
+        wl = q < 2 ? 2 : 1,
+        wd = q < 2 ? 1.6 : 3.4;
+      let best: [number, Tile] | null = null;
+      for (const p of free) {
+        if (taken.has(I(p))) continue;
+        const c = hyp(lat(p) - s * wl, dep(p) - wd) + (lat(p) * s < 0 ? 1.5 : 0);
+        if (!best || c < best[0]) best = [c, p];
+      }
+      if (best) taken.add(I(best[1]));
+      const corner =
+        all.filter((p) => lat(p) * s > 0).sort((x, y) => dep(x) - dep(y) || Math.abs(lat(y)) - Math.abs(lat(x)))[0] ||
+        all[0];
+      out.push({ spot: best && best[1], corner });
+    }
+    return out;
+  }
+
+  function compile(S: State, orders: Orders, say: Say) {
+    const cmd = orders.cmd,
+      me = S.officers.find((o) => o.id === S.player)!,
+      live = (el: Pair) => S.officers.filter((o) => o.el === el && o.id !== S.player && o.hp > 0),
+      jobs: [Command, Pair[]][] = [];
+    if (cmd.blue && cmd.green && cmd.blue.g === cmd.green.g) jobs.push([cmd.blue, ['blue', 'green']]);
+    else for (const el of ['blue', 'green'] as const) if (cmd[el]) jobs.push([cmd[el], [el]]);
+    let mine: Tile = me;
+    for (const s of me.plan) if (s.k === 'move') mine = s.to;
+    const used = new Set([I(mine)]),
+      watching = (o: Officer, d?: number) => !!o.cam && (d === undefined || o.cam[0] === d) && near(o, DOORS[o.cam[0]]);
+    for (const [c, els] of jobs) {
+      const men = els.flatMap(live);
+      if (!men.length) continue;
+      const no = cannot(S, men, c.k, c.d);
+      if (no) {
+        for (const el of els) S.task[el] = no;
+        say(
+          'cant',
+          men[0],
+          (els.length > 1 ? 'Team' : els[0] === 'blue' ? 'Blue' : 'Green') + " can't do that: " + no.toLowerCase(),
+        );
+        continue;
+      }
+      const g = 'g' + ++S.cmdN,
+        q = !!c.quiet,
+        set = (o: Officer, plan: Step[]) => {
+          o.plan = plan;
+          o.look = null;
+          o.path = null;
+          o.cam = null;
+          o.g = g;
+        };
+      const by = (p: Tile) => men.slice().sort((a, b) => far(S, a, p) - far(S, b, p) || a.n - b.n),
+        take = (list: Tile[]) => {
+          const t = list.find((p) => !used.has(I(p)));
+          if (t) used.add(I(t));
+          return t;
+        };
+      const d = c.d!,
+        D = S.doors[d],
+        to = c.to!,
+        name = (z: string | null) => {
+          for (const el of els) S.task[el] = doing(c, z);
+        };
+      name(null);
+      if (c.k === 'follow') {
+        men.forEach((o) => set(o, [{ k: 'follow' }]));
+        continue;
+      }
+      if (c.k === 'hold') {
+        men.forEach((o) => (watching(o) ? (o.plan = []) : set(o, [{ k: 'guard' }])));
+        continue;
+      }
+      if (c.k === 'look') {
+        men.forEach((o) => set(o, [{ k: 'face', to }]));
+        continue;
+      }
+      if (c.k === 'move') {
+        const F = field(S, to, 'o'),
+          z = zone(to),
+          spots = TILES.filter((t) => F.D[I(t)] < 22 && (same(t, to) || (zone(t) === z && !CHOKE[I(t)]))).sort(
+            (a, b) => F.D[I(a)] - F.D[I(b)],
+          );
+        by(to).forEach((o) => set(o, [{ k: 'move', to: take(spots) || to, quiet: q }, { k: 'guard' }]));
+        continue;
+      }
+      if (c.k === 'flash') {
+        const o = by(to).find((o) => o.flash)!;
+        set(o, [{ k: 'flash', to: to, g }, ...o.plan.filter((s) => s.k !== 'flash')]);
+        continue;
+      }
+      if (c.k === 'arrest' || c.k === 'check' || c.k === 'secure') {
+        const id = c.id!,
+          l = by(S.known[id] || me);
+        set(l[0], [{ k: c.k, id, quiet: q }, { k: 'guard' }]);
+        if (l[1]) set(l[1], [...(c.k === 'arrest' ? [{ k: 'cover', id, quiet: q } as const] : []), { k: 'guard' }]);
+        continue;
+      }
+      if (c.k === 'sweep') {
+        name(c.zone!);
+        S.sweeps[g] = { zone: c.zone!, seen: {} };
+        men.forEach((o) => set(o, [{ k: 'sweep', g, quiet: q }]));
+        continue;
+      }
+      // Everything else happens at a door
+      for (const o of S.officers) if (o.hp > 0 && !men.includes(o) && watching(o)) used.add(I(o));
+      if (['camera', 'listen', 'stack'].includes(c.k) && !D.open && scout(S, c, men, D, set, used, watching, by, g, q))
+        continue;
+      const side = sideOf(S, by(D)[0], d),
+        front = SIDES[d][side],
+        back = SIDES[d][1 - side],
+        target = zone(back)!,
+        post: Record<string, Tile> = {};
+      const L: Record<string, Tile[]> = { blue: posts(S, d, side, -1), green: posts(S, d, side, 1) };
+      const go = (o: Officer): Step => ({ k: 'move', to: post[o.id], quiet: q, must: o === w ? 1 : 0 }),
+        beside = (o: Officer) => near(post[o.id], D);
+      const need = c.k === 'camera' || c.k === 'wedge' ? c.k : c.k === 'blow' && !D.charge ? 'charge' : null,
+        line = by(front),
+        w = line.find((o) => !need || o[need])!; // whoever works the door gets the first place beside it
+      for (const o of [w, ...line.filter((o) => o !== w)])
+        post[o.id] =
+          (o === w && take(L[o.el].concat(L[o.el === 'blue' ? 'green' : 'blue']).filter((p) => near(p, D)))) ||
+          take(L[o.el]) ||
+          take(L.blue.concat(front)) ||
+          front;
+      const wGo: Step[] = beside(w) ? [go(w)] : [go(w), { k: 'move', to: front, quiet: q, must: 1 }],
+        face: Step = { k: 'face', to: at(D) };
+      if (c.k === 'stack' || c.k === 'camera' || c.k === 'listen' || c.k === 'wedge') {
+        men.forEach((o) => set(o, [go(o), face]));
+        if (c.k !== 'stack') set(w, [...wGo, { k: c.k, d }, ...(c.k === 'camera' ? [] : [face])]);
+        continue;
+      }
+      const code: Step = { k: 'hold', code: g },
+        mark: Step[] = c.mark ? [{ k: 'hold', code: 'M', base: S.marks }] : [];
+      if (c.k === 'draw') {
+        men.forEach((o) => set(o, [go(o), code, ...(o === w ? [{ k: 'knock', d } as const] : []), face]));
+        continue;
+      }
+      name(target);
+      S.sweeps[g] = { zone: target, seen: {} };
+      const work: DoorWork = c.k === 'kick' ? 'kick' : c.k === 'blow' ? 'charge' : 'open',
+        open: Step[] = D.open ? [] : [{ k: work, d }];
+      let thrower: Officer | null | undefined = null,
+        aim: [number, Tile] | null = null,
+        step = false;
+      if (c.k === 'bang' || c.k === 'bangin') {
+        thrower =
+          men
+            .filter((o) => o !== w)
+            .concat(w)
+            .find((o) => o.flash && near(post[o.id], D)) || men.find((o) => o.flash);
+        const known = [...S.suspects]
+            .map((s) => S.known[s.id])
+            .filter((k) => k && !['down', 'cuffed'].includes(k.look) && zone(k) === target),
+          tiles = ZT[target].filter((t) => t.f === D.f),
+          mid = (list: Tile[]) => ({
+            x: list.reduce((a, k) => a + k.x, 0) / list.length,
+            y: list.reduce((a, k) => a + k.y, 0) / list.length,
+          }),
+          goal = mid(known.length ? known : tiles);
+        for (const from of [post[thrower!.id], front]) {
+          for (const t of tiles)
+            if (lineIf(from, t, [d]) && dist(t, D) >= 2.2 && dist(t, from) <= S.rules.throwMax) {
+              const e = hyp(t.x - goal.x, t.y - goal.y);
+              if (!aim || e < aim[0]) aim = [e, t];
+            }
+          if (aim) {
+            step = from === front;
+            break;
+          }
+        }
+        if (!aim) thrower = null;
+      }
+      const first = (o: Officer) => (o === w ? 1 : o === thrower ? 2 : 0),
+        order = men.slice().sort((a, b) => first(a) - first(b) || b.n - a.n),
+        B = beats(S, d, 1 - side, order.length);
+      order.forEach((o, i) => {
+        const p: Step[] = o === w ? [...wGo] : [go(o)];
+        p.push(code);
+        if (c.k === 'blow' && o === w && !D.open)
+          p.push(...(D.charge ? [] : open), { k: 'move', to: post[w.id] }, ...mark, { k: 'blow', d });
+        else p.push(...mark, ...(o === w ? open : []));
+        if (o === thrower) {
+          p.push({ k: 'until', d: d, n: 1 });
+          if (step) p.push({ k: 'move', to: front });
+          p.push({ k: 'flash', to: aim![1], g });
+          if (step) p.push(go(o));
+        }
+        p.push(thrower ? { k: 'until', bang: g, n: 1 + i * 6 } : { k: 'until', d: d, n: 1 + i * 6 });
+        if (B[i].spot)
+          p.push(
+            { k: 'move', to: back },
+            { k: 'face', to: B[i].corner },
+            { k: 'move', to: B[i].spot!, careful: 1 },
+            { k: 'ahead' },
+          );
+        p.push({ k: 'sweep', g });
+        set(o, p);
+      });
+    }
+  }
+
+  // Camera and listening work together at one door. Whoever already has the camera under it stays put. Returns false if there is only one job to do.
+  function scout(
+    S: State,
+    c: Command,
+    men: Officer[],
+    D: DoorState,
+    set: (o: Officer, plan: Step[]) => void,
+    used: Set<number>,
+    watching: (o: Officer, d?: number) => boolean,
+    by: (p: Tile) => Officer[],
+    g: string,
+    q: boolean,
+  ) {
+    const d = c.d!,
+      due = (k: 'camera' | 'listen') =>
+        c.k === k || c.also === k || men.some((o) => o.plan.some((s) => s.k === k && s.d === d));
+    const holder = men.find((o) => watching(o, d)),
+      cam = !holder && due('camera') && men.some((o) => o.camera),
+      ear = due('listen');
+    if (!holder && !(cam && ear)) return false;
+    const side = sideOf(S, holder || by(D)[0], d),
+      front = SIDES[d][side],
+      face: Step = { k: 'face', to: at(D) },
+      rest = men.filter((o) => o !== holder),
+      post: Record<string, Tile> = {};
+    if (holder) {
+      holder.g = g;
+      holder.look = null;
+      holder.path = null;
+      holder.plan = [];
+      used.add(I(holder));
+    }
+    const near1 = by(front).filter((o) => o !== holder),
+      spots = [...new Set([posts(S, d, side, -1), posts(S, d, side, 1)].flat())],
+      take = (beside?: boolean) => {
+        const p = spots.find((p) => !used.has(I(p)) && (!beside || near(p, D)));
+        if (p) used.add(I(p));
+        return p;
+      };
+    const w = cam ? near1.find((o) => o.camera) : null;
+    if (w) post[w.id] = take(true) || front;
+    let l = ear ? near1.find((o) => o !== w) : null;
+    if (l) {
+      const p = take(true);
+      if (p) post[l.id] = p;
+      else l = null;
+    } // no room beside the door: the camera officer does both
+    for (const o of rest) if (!post[o.id]) post[o.id] = take() || front;
+    for (const o of rest)
+      set(o, [
+        { k: 'move', to: post[o.id], quiet: q, must: o === w || o === l ? 1 : 0 },
+        ...(o === w ? [{ k: 'camera', d } as const] : []),
+        ...(ear && (o === l || (o === w && !l)) ? [{ k: 'listen', d } as const] : []),
+        ...(o === w ? [] : [face]),
+      ]);
+    if (holder && ear && !l) holder.plan = [{ k: 'listen', d }];
+    return true;
+  }
+  return { doing, cannot, frame, posts, beats, compile, scout };
+}

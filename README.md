@@ -6,21 +6,51 @@ Version 0.1 ([what's in it](CHANGELOG.md)). One mission so far: a two-storey hou
 
 ## Play
 
-Play the latest version at https://c-crescent.github.io/keep-calm-and-breach/. To run it yourself, there is no build step: open `index.html` in a browser. Press `?` in the game for the keys, which you can change.
+Play the latest version at https://c-crescent.github.io/keep-calm-and-breach/. Press `?` in the game for the keys, which you can change.
+
+To run it yourself you need [Node.js](https://nodejs.org) 22.18 or later:
+
+    npm install
+    npm run dev
+
+Then open the address it prints. Changes show up as you save.
 
 ## Where things are
 
-- `game/engine.js`: the rules. `resolveTurn(state, orders)` has no side effects and always gives the same result for the same orders. The numbers to tune are at the top.
-- `game/ui.js`, `art.js`, `sound.js`, `style.css`: the screen, the drawing, the sounds (generated in the browser; the rain can use a recording at `game/audio/rain.mp3`) and the look
-- `maps/house/house.js`: the layout, meant to be edited by hand. `details.js` holds the briefing, furniture and room notes. `index.html` shows the layout with a line-of-sight explorer.
-- `prototype/`: the first one-room prototype, kept for reference
+The rules and the screen are two packages, and only messages pass between them.
+
+**`packages/rules`** knows nothing about browsers or servers.
+
+- `src/turn/`: what happens in a turn. `resolveTurn(state, orders)` has no side effects and always gives the same result for the same orders. The numbers to tune are in `src/numbers.ts`.
+- `src/maps/`: each map is plain data, meant to be edited by hand. `src/map.ts` works out the rest.
+- `src/host.ts`: holds a mission. It takes orders in, checks them, plays the turn and answers only with what the team can see.
+- `src/view.ts`: the line that hidden facts must not cross. Anything new in the state stays hidden until it is added here.
+- `src/protocol.ts`: the messages. They are plain JSON.
+
+**`packages/game`** is the screen: map, menus, sound and look.
+
+- `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
+- `src/story.ts`, `src/maps/`: each map's briefing, furniture details and room notes
+- `public/audio/rain.mp3`: the rain. All other sounds are made in the browser.
+- `maps/house/index.html`: a page that shows the house's layout and what can be seen from where
+
+`prototype/` is the first one-room prototype, kept for reference.
+
+### Adding a map
+
+1. Describe the layout in `packages/rules/src/maps/`, export it from `src/index.ts`, and add it to `MAPS` in `test/map.test.ts`.
+2. Describe its story in `packages/game/src/maps/`.
+3. Give it to the host in `packages/game/src/local-host.ts`.
+
+The screen still shows only one map. Choosing between maps comes with the second one.
 
 ## Tests
 
-    node maps/house/house.test.js
-    node game/engine.test.js
-    node game/engine.test.js balance 30
+    npm test               all checks
+    npm run typecheck
+    npm run format         tidies the code
+    npm run balance -- 30  plays 30 missions for each way of entering and reports how they went
 
-The last one plays 30 missions for each way of entering and reports how they went.
+One test compares play with a recording made on version 0.1. When you change the rules on purpose, record again with `npm run record -w @kcb/rules`.
 
-Every push to `main` runs the first two, then puts the game on GitHub Pages.
+Pull requests are tested. Every push to `main` is tested too, then put on GitHub Pages.
