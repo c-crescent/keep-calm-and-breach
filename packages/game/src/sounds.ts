@@ -74,7 +74,7 @@ export const LOOPS = {
   rain: { file: 'rain.mp3', from: 0.5, to: 60.5, v: 0.5 },
   room: { file: 'room.mp3', from: 0.5, to: 9.0, v: 0.16 },
   fire: { file: 'fire.mp3', from: 0.5, to: 25.5, v: 0.5 },
-  wind: { file: 'wind.mp3', from: 0.5, to: 16.8, v: 0.6 },
+  wind: { file: 'wind.mp3', from: 0.5, to: 16.8, v: 0.35 },
   club: { file: 'club.mp3', from: 0.5, to: 120.5, v: 2.2, carries: true },
   low: { file: 'music-low.mp3', from: 0.5, to: 84.5, v: 0.16 },
   high: { file: 'music-high.mp3', from: 0.5, to: 84.5, v: 0.2 },
