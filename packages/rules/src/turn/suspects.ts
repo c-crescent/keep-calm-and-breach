@@ -3,6 +3,7 @@ import { pick, roll } from '../random.ts';
 import { WEAPON } from '../numbers.ts';
 import type { Civilian, Officer, Person, Shot, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
+import { CALLS, type Call } from './calls.ts';
 import type { Suspects, Turn } from './turn.ts';
 
 export function createSuspects(w: World, ctx: Turn): Suspects {
@@ -41,7 +42,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     s.timer =
       ((s.drawn || 0) >= S.turn ? 12 : s.ambush !== undefined && s.ambush !== null ? 2 : ready ? 4 : 8) +
       (roll(S, s.id, 'react') % 6);
-    s.ambush = null;
+    s.ambush = s.ajar = null;
     if (o) {
       face(s, o);
       s.from = at(o);
@@ -60,10 +61,14 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       chance = Math.max(4, Math.min(90, R.nerve + pressure - s.morale)),
       r = roll(S, s.id, 'nerve');
     const c = !s.flashed && S.civs.find((c) => !civOut(c) && c.f === s.f && dist(c, s) < 3.3 && clearLine(S, s, c));
+    const flashed = s.flashed;
     s.flashed = 0;
     s.challenged = 0;
-    if (r < chance) {
-      if (s.morale > 45 && roll(S, s.id, 'fake') < 25) {
+    // Those who called out that they give up do so, and those who lied go through with the trick
+    const word = flashed ? undefined : s.word;
+    s.word = undefined;
+    if (r < chance || word) {
+      if (word ? word === 'false' : s.morale > 45 && roll(S, s.id, 'fake') < 25) {
         s.mode = 'fake';
         s.timer = 15 + (roll(S, s.id, 'fakewait') % 20);
       } else s.mode = 'up';
@@ -86,28 +91,72 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     }
   }
   const inHouse = (z: string | null) => !!z && z !== 'Outside';
+  /** The team is close enough to be worth talking to, and can't see this person. */
+  const inEarshot = (e: Suspect | Civilian, metres = 14) => {
+    if (squadSees(S, e)) return false;
+    const F = field(S, e, 'n');
+    return S.officers.some((o) => able(o) && F.D[I(o)] / 5 < metres);
+  };
+  function call(who: Suspect | Civilian, from: Tile, kind: Call, bait = false) {
+    const said = (S.said ||= []),
+      fresh = CALLS[kind].filter((l) => !said.includes(l)),
+      line = pick(S, who.id, 'line', fresh.length ? fresh : CALLS[kind]);
+    said.push(line);
+    S.heard.push({ ...at(from), ...(bait ? { lure: 1 } : {}) });
+    say('call', at(from), line);
+  }
+  function cry(c: Civilian) {
+    if (civOut(c) || c.comply || c.stun || c.goal || c.cried || !inEarshot(c, 10) || roll(S, c.id, 'cry') >= 10) return;
+    c.cried = 1;
+    call(c, c, 'cry');
+  }
+  /** Where to wait for whoever comes through door d into this room: out of sight beside it, or aiming at it. */
+  function lairs(z: string, d: number) {
+    const i = SIDES[d].findIndex((p) => zone(p) === z),
+      inside = SIDES[d][i],
+      here = ZT[z].filter((t) => !CHOKE[I(t)] && t.f === inside.f),
+      aim = here.filter((t) => lineIf(t, DOORS[d], [d])),
+      cover = aim.filter((t) =>
+        tilesTo(DOORS[d], t)
+          .slice(0, -1)
+          .some((c) => near(c, t) && 'sc'.includes(M.cell(c.f, c.x, c.y))),
+      );
+    return {
+      inside,
+      corner: here.filter((t) => dist(t, inside) < 3.4 && los(SIDES[d][1 - i], t) < 0 && los(inside, t) >= 0),
+      aim: cover.length ? cover : aim,
+    };
+  }
+  // Waiting in ambush: every few turns, something to draw the team in
+  function bait(s: Suspect, z: string) {
+    if ((s.lured || 0) > 2 || S.turn - (s.luredAt ?? -9) < 4 || !inEarshot(s) || roll(S, s.id, 'lure') >= 30)
+      return false;
+    s.lured = (s.lured || 0) + 1;
+    s.luredAt = S.turn;
+    const hostage = S.civs.find((c) => !civOut(c) && zone(c) === z),
+      kind = pick(S, s.id, 'bait', ['cry', 'yield', 'noise', 'noise'] as const);
+    if (kind === 'yield') {
+      s.word = 'false';
+      call(s, s, 'yield', true);
+    } else {
+      // A voice or a thrown thing that seems to come from the far end, or from where a hostage really is
+      const F = ZT[z].filter((t) => !CHOKE[I(t)] && clearLine(S, s, t)).sort((a, b) => dist(b, s) - dist(a, s));
+      call(s, kind === 'cry' && hostage ? hostage : F[0] || s, kind, true);
+    }
+    say('alert', s, name(s) + ' is baiting you from ' + place(s), false);
+    return true;
+  }
   function intend(s: Suspect) {
     const r = roll(S, s.id, 'plan'),
       z = zone(s) || s.home,
       here = ZT[z].filter((t) => !CHOKE[I(t)]);
     if ((s.drawn || 0) >= S.turn && s.goal) return;
-    if (typeof s.ambush === 'number' && !s.goal) {
-      if (!s.lured && S.quiet < 3 && roll(S, s.id, 'lure') < 30) {
-        s.lured = 1;
-        const p = here.slice().sort((a, b) => dist(b, s) - dist(a, s))[0];
-        S.heard.push({ ...p, lure: 1 });
-        say(
-          'lure',
-          p,
-          pick(S, s.id, 'line', [
-            '"Help! I\'m hurt!"',
-            '"OK, I give up! Come in!"',
-            '"Please, don\'t leave us!"',
-            'Something crashes',
-          ]),
-        );
-        say('alert', s, name(s) + ' is baiting you from a corner of ' + place(s), false);
-      } else if (roll(S, s.id, 'tire') < 12) s.ambush = null;
+    if (typeof s.ajar === 'number') return;
+    if (typeof s.ambush === 'number') {
+      if (!s.goal && !bait(s, z) && roll(S, s.id, 'tire') < 12) {
+        s.ambush = null;
+        s.word = undefined;
+      }
       return;
     }
     if (s.mode === 'calm') {
@@ -116,6 +165,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         say('alert', s, name(s) + ' grows restless', squadSees(S, s));
         return;
       }
+      if (inEarshot(s, 10) && roll(S, s.id, 'clumsy') < 4) call(s, s, 'noise');
       if (r < 45 || (s.leader && r < 75)) {
         const d = pick(S, s.id, 'look', [
           [0, 1],
@@ -141,7 +191,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       }
       return;
     }
-    // Wary: wait beside the door the noise came from, take cover facing it, or go looking
+    // Wary. They expect company through the door nearest to the noise.
     const src = s.from || SIDES[ZD[z][0]][0],
       F = field(S, src, 'n'),
       into = ZD[z]
@@ -149,38 +199,90 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         .sort((a, b) => a[0] - b[0])
         .map((q) => q[1]),
       d = into[0],
-      i = SIDES[d].findIndex((p) => zone(p) === z),
-      inside = SIDES[d][i],
-      by = (l: Tile[]) =>
+      D = S.doors[d],
+      { inside, corner, aim } = lairs(z, d),
+      by = (l: Tile[], n = 4) =>
         l
           .slice()
           .sort((a, b) => dist(s, a) - dist(s, b))
-          .slice(0, 4);
+          .slice(0, n);
     s.watch = at(DOORS[d]);
-    const corner = here.filter(
-        (t) => t.f === inside.f && dist(t, inside) < 3.4 && los(SIDES[d][1 - i], t) < 0 && los(inside, t) >= 0,
-      ),
-      sees = here.filter((t) => t.f === inside.f && lineIf(t, DOORS[d], [d])),
-      cover = sees.filter((t) =>
-        tilesTo(DOORS[d], t)
-          .slice(0, -1)
-          .some((c) => near(c, t) && 'sc'.includes(M.cell(c.f, c.x, c.y))),
-      );
-    if (r < 45 && corner.length) {
+    if (s.word === 'true') return;
+    if (s.morale < 55 && !s.leader && !s.word && inEarshot(s) && roll(S, s.id, 'enough') < 12) {
+      s.word = 'true';
+      s.goal = null;
+      call(s, s, 'yield');
+      say('alert', s, name(s) + ' has had enough and means it', false);
+      return;
+    }
+    // What this room allows, and how tempting each is
+    const back = into.slice(1).filter((e) => {
+        const q = zone(SIDES[e].find((p) => zone(p) !== z)!);
+        return !S.doors[e].wedged && !S.doors[e].trapped && inHouse(q) && lairs(q!, e).corner.length;
+      }),
+      plans: [how: 'corner' | 'aim' | 'ajar' | 'back' | 'hunt' | 'stay', weight: number][] = [
+        ['corner', corner.length ? 32 : 0],
+        ['aim', aim.length ? 24 : 0],
+        ['ajar', corner.length && !D.open && !D.locked && !D.trapped && !D.wedged && DOORS[d].kind === 'door' ? 14 : 0],
+        ['back', back.length && !s.leader && s.from ? 14 : 0],
+        ['hunt', !s.leader && s.from && s.morale > 50 ? 14 : 0],
+        ['stay', 10],
+      ];
+    let left = (r * plans.reduce((a, p) => a + p[1], 0)) / 100;
+    const how = plans.find((p) => (left -= p[1]) < 0)![0];
+    s.goal = null;
+    if (how === 'corner') {
       s.goal = pick(S, s.id, 'corner', by(corner));
       s.ambush = d;
       say('move', s, name(s) + ' slips into a corner beside the door in ' + place(s), squadSees(S, s));
-    } else if (r < 72 && (cover.length || sees.length))
-      s.goal = pick(S, s.id, 'cover', by(cover.length ? cover : sees));
-    else if (r < 90 && !s.leader && s.from && s.morale > 50) {
-      const from = s.from;
+    } else if (how === 'aim') {
+      s.goal = pick(S, s.id, 'cover', by(aim));
+      s.ambush = d;
+      say('move', s, name(s) + ' takes aim at the door in ' + place(s), squadSees(S, s));
+    } else if (how === 'ajar') {
+      s.goal = at(inside);
+      s.ajar = d;
+      say('move', s, name(s) + ' goes to open a door and wait behind it, in ' + place(s), squadSees(S, s));
+    } else if (how === 'back') {
+      const e = pick(S, s.id, 'back', back),
+        q = zone(SIDES[e].find((p) => zone(p) !== z)!)!;
+      s.goal = pick(S, s.id, 'corner', by(lairs(q, e).corner));
+      s.ambush = e;
+      if (inEarshot(s)) call(s, s, 'run', true);
+      say('move', s, name(s) + ' falls back to wait in the next room', squadSees(S, s));
+    } else if (how === 'hunt') {
+      const from = s.from!;
       const G = field(S, s, 's'),
         l = TILES.filter((t) => inHouse(zone(t)) && !CHOKE[I(t)] && dist(t, from) < 5 && G.D[I(t)] < 160);
       if (l.length) {
         s.goal = pick(S, s.id, 'hunt', l);
         say('move', s, name(s) + ' goes looking for the noise', squadSees(S, s));
       }
-    } else s.goal = null;
+    }
+  }
+  // At the door they mean to leave ajar: open it, then hide beside it
+  function setAjar(s: Suspect) {
+    const D = S.doors[s.ajar!],
+      z = zone(s),
+      side = z && SIDES[D.id].some((p) => same(p, s)) ? lairs(z, D.id) : null;
+    if (!side || !side.corner.length) {
+      s.ajar = null;
+      return;
+    }
+    face(s, D);
+    if (!D.open) {
+      s.work = (s.work || 0) + 1;
+      if (s.work <= 10) return;
+      ctx.openDoor(D, s, 'open');
+      if (inEarshot(s, 9)) {
+        S.heard.push(at(D));
+        say('call', at(D), 'A door creaks');
+      }
+    }
+    s.work = 0;
+    s.ajar = null;
+    s.ambush = D.id;
+    s.goal = pick(S, s.id, 'corner', side.corner);
   }
   // Suspects and civilians walk the same way; a wedged door has to be forced
   function stroll(e: Suspect | Civilian, wants: Want[]) {
@@ -347,6 +449,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
         contact(s, seen[0]);
       } else {
         if (s.think && !--s.think) intend(s);
+        if (typeof s.ajar === 'number' && !s.goal && !s.mv) return setAjar(s);
         const eye = typeof s.ambush === 'number' ? SIDES[s.ambush].find((p) => zone(p) === zone(s)) : s.watch;
         if (s.goal) {
           if (stroll(s, wants) && s.mode === 'wary' && eye) face(s, eye);
@@ -418,5 +521,5 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       }
     }
   }
-  return { contact, told, intend, suspect, civilian };
+  return { contact, told, call, cry, intend, suspect, civilian };
 }

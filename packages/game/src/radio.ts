@@ -100,8 +100,15 @@ export function report(e: GameEvent): Said | null {
       return say(e.text + '.', o || near);
     case 'force':
       return { from: 'Control', v: 'v-sus', text: 'Someone is forcing a wedged door.' };
-    case 'lure':
-      return { from: 'Voice', v: 'v-sus', text: e.text! };
+    case 'call':
+    case 'lure': // in saves from 0.1
+      return {
+        from: e.text![0] === '"' ? 'Voice' : 'Sound',
+        v: 'v-sus',
+        text: e.text! + (e.text![0] === '"' ? '' : '.'),
+      };
+    case 'ajar':
+      return say('This door was shut before. Someone has been here.');
     case 'blast':
       return { from: 'Control', v: 'v-sus', text: 'Trap! That door was rigged.' };
     case 'takeover':

@@ -55,7 +55,10 @@ export function createTurns(w: World, commands: Commands) {
     }
 
     if (!preview) {
-      for (const c of S.civs) c.jump = 0;
+      for (const c of S.civs) {
+        c.jump = 0;
+        ctx.cry(c);
+      }
       for (const s of S.suspects) if (!out(s) && !s.stun && (s.mode === 'calm' || s.mode === 'wary')) ctx.intend(s);
     }
     ctx.snap();

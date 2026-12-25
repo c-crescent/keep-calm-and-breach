@@ -135,7 +135,13 @@ export interface Suspect extends Body {
   checked?: number;
   challenged?: number;
   ambush?: number | null;
+  /** How many baits this suspect has laid, and on which turn the last one was. */
   lured?: number;
+  luredAt?: number;
+  /** Called out that they give up, and whether they mean it. */
+  word?: 'true' | 'false';
+  /** The door they are about to leave ajar. */
+  ajar?: number | null;
   drawn?: number;
   held?: string | null;
   watch?: Tile;
@@ -152,6 +158,7 @@ export interface Civilian extends Body {
   goal: Tile | null;
   unseen: number;
   comply?: number;
+  cried?: number;
   jump?: number;
   work?: number;
 }
@@ -333,6 +340,8 @@ export interface State {
   sweeps: Record<string, Sweep>;
   /** When each pair last saw each armed suspect, for Stop on contact: 'blue:s1' and the turn. */
   spotted?: Record<string, number>;
+  /** Lines already heard this mission, so that they don't repeat. */
+  said?: string[];
   quiet: number;
   knocks: number;
   cmdN: number;

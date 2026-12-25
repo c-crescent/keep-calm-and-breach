@@ -54,7 +54,8 @@ export function createEvents(w: World, ctx: Turn): Events {
     const list = S.suspects
       .filter((s) => !out(s) && !s.stun && !s.leader && ['calm', 'wary'].includes(s.mode) && F.D[I(s)] / 5 < 16)
       .sort((a, b) => F.D[I(a)] - F.D[I(b)] || a.n - b.n);
-    let taken = false;
+    let taken = false,
+      answered = false;
     for (const s of list) {
       s.think = 0;
       s.from = at(o);
@@ -67,6 +68,10 @@ export function createEvents(w: World, ctx: Turn): Events {
       } else if (s.mode === 'calm' && roll(S, s.id, 'ignore') >= k) {
         s.mode = 'wary';
         s.think = 6;
+        if (!answered && !squadSees(S, s) && roll(S, s.id, 'reply') < 50) {
+          answered = true;
+          ctx.call(s, s, 'reply');
+        }
         say('alert', s, name(s) + ' hears the knock and does not trust it', squadSees(S, s));
       }
     }

@@ -844,10 +844,15 @@ export function createOfficers(w: World, ctx: Turn): Officers {
                   l = ZT[zone(s)!] ? ZT[zone(s)!].filter((t) => dist(t, s) < 1.6) : [at(s)];
                 S.heard.push({ ...l[((j * l.length) / 100) | 0], calm: s.mode === 'calm' });
                 if (sus(s) && s.ambush === st.d) {
+                  const inside = SIDES[st.d][1 - sideOf(S, o, st.d)],
+                    beside = los(SIDES[st.d][1 - SIDES[st.d].indexOf(inside)], s) < 0;
                   say(
                     'scout',
-                    SIDES[st.d][1 - sideOf(S, o, st.d)],
-                    (s.lured ? 'That shout came from' : 'Slow breathing') + ' right beside the door',
+                    inside,
+                    beside
+                      ? (s.luredAt && S.turn - s.luredAt < 4 ? 'That came from' : 'Slow breathing') +
+                          ' right beside the door'
+                      : 'A gun is cocked, facing the door',
                     true,
                     o,
                   );
