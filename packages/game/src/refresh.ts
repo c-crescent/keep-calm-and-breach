@@ -1,11 +1,11 @@
-import * as Sound from './sound.ts';
 import { E } from './rules.ts';
 import { previewTurn } from '@kcb/rules';
 import { draw } from './map.ts';
 import { save } from './missions.ts';
 import { given } from './orders.ts';
 import { hint, panels, say } from './panels.ts';
-import { me, plan, ui, type Aim } from './state.ts';
+import { ambience } from './surroundings.ts';
+import { plan, ui, type Aim } from './state.ts';
 
 export function refresh() {
   if (!ui.playing) {
@@ -33,7 +33,3 @@ export const aims = (): Record<string, Aim[]> => {
   return o;
 };
 export const threat = () => Object.values(ui.view.known).some((k) => k.now && k.look === 'threat');
-export const ambience = () => {
-  const l = me();
-  Sound.scene(E.zone(l) === 'Outside', !ui.view.over && threat());
-};

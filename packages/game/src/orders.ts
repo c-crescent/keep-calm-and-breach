@@ -157,7 +157,7 @@ export const command = (c: Command) =>
           g,
         };
       }
-    Sound.play('radio', { dry: true, v: 0.8 });
+    Sound.play('key', { dry: true, v: 0.8 });
   });
 export function doorStep(k: DoorWork, d: number) {
   const p = myEnd(),

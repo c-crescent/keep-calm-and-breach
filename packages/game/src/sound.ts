@@ -1,32 +1,89 @@
-/* All sound is made in the browser with Web Audio, except the rain, which is a recording if public/audio/rain.mp3 is there.
-   Sound.play(name, { x, far, muffled }): x is -1 (left) to 1 (right), far is 0 (here) to 1 (barely heard). */
-// Set by start(), which waits for the first click or key: browsers allow no sound before that.
-let A: AudioContext,
-  master: GainNode,
-  beds: GainNode,
-  world: GainNode,
-  tone: BiquadFilterNode,
-  rev: ConvolverNode,
-  rain: GainNode,
-  loudness: AudioParam,
-  buf: AudioBuffer;
-let ring = 0,
-  place = true,
-  dread = false;
+/* Plays the recordings listed in sounds.ts. Nothing here makes a sound of its own.
+
+   effects ── (tone: dull while time is stopped) ─┐
+   radio ──── (small speaker) ────────────────────┼─ limiter ─┬─ volume ─ out
+   rain, room ────────────────────────────────────────────────┤
+   music ──── (makes way for quiet sounds) ───────────────────┘
+
+   Rain and music go past the limiter, so no gunshot can duck them. Nothing in the game may touch the rain. */
+import { LOOPS, OPERATOR, SOUNDS, type Loop, type Take } from './sounds.ts';
+import type { Heard } from './hearing.ts';
+
+const sounds: Record<string, Take> = SOUNDS,
+  loops: Record<string, Loop> = LOOPS;
+
+// ---- Settings
 export let on = true,
-  vol = 0.8;
+  vol = 0.8,
+  music = 0.7;
 try {
   const s = JSON.parse(localStorage.getItem('kcb-sound')!);
   if (s) {
     on = s.on;
     vol = s.vol;
+    music = s.music ?? music;
   }
 } catch (e) {}
 const keep = () => {
   try {
-    localStorage.setItem('kcb-sound', JSON.stringify({ on, vol }));
+    localStorage.setItem('kcb-sound', JSON.stringify({ on, vol, music }));
   } catch (e) {}
 };
+
+// ---- The files. They download as soon as the page opens, and are unpacked once sound may start
+const load = (file: string) =>
+  location.protocol === 'file:'
+    ? Promise.resolve(null)
+    : fetch(import.meta.env.BASE_URL + 'audio/' + file)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .catch(() => null);
+const files = new Map<string, Promise<ArrayBuffer | null>>(),
+  ready = new Map<string, AudioBuffer>(),
+  need = (f: string) => files.get(f) || files.set(f, load(f)).get(f)!;
+need(loops.rain.file);
+for (const s of Object.values(sounds)) s.files.forEach(need);
+for (const l of Object.values(OPERATOR)) l.forEach(need);
+for (const l of Object.values(loops)) need(l.file);
+async function unpack(f: string) {
+  if (ready.has(f)) return ready.get(f)!;
+  const data = await need(f);
+  if (!data) return null;
+  try {
+    const b = await A.decodeAudioData(data);
+    ready.set(f, b);
+    return b;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---- The mixing desk. Set by start(), which waits for the first click or key: browsers allow no sound before that
+let A: AudioContext,
+  loudness: AudioParam,
+  effects: GainNode,
+  world: GainNode,
+  tone: BiquadFilterNode,
+  room: ConvolverNode,
+  radio: AudioNode,
+  score: GainNode,
+  duck: GainNode,
+  beds: Record<Weather, GainNode>;
+const gain = (to: AudioNode, v = 1) => {
+  const g = A.createGain();
+  g.gain.value = v;
+  g.connect(to);
+  return g;
+};
+const filter = (to: AudioNode, type: BiquadFilterType, f: number, q = 0.7) => {
+  const b = A.createBiquadFilter();
+  b.type = type;
+  b.frequency.value = f;
+  b.Q.value = q;
+  b.connect(to);
+  return b;
+};
+const DULL = 900,
+  CLEAR = 15000;
 export function start() {
   if (A) {
     if (!here) listen();
@@ -34,66 +91,75 @@ export function start() {
   }
   if (!window.AudioContext) return;
   A = new AudioContext();
-  buf = A.createBuffer(1, A.sampleRate * 4, A.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const out = A.createGain();
-  out.gain.value = on && here ? vol : 0;
-  out.connect(A.destination);
+  const out = gain(A.destination, on && here ? vol : 0);
   loudness = out.gain;
   const limit = A.createDynamicsCompressor();
   limit.threshold.value = -10;
   limit.connect(out);
-  master = A.createGain();
-  master.connect(limit); // effects
-  beds = A.createGain();
-  beds.gain.value = 0;
-  beds.gain.setTargetAtTime(1, A.currentTime, 0.6);
-  beds.connect(out); // rain and house hum: past the limiter, so no effect can duck them
-  tone = A.createBiquadFilter();
-  tone.type = 'lowpass';
-  tone.frequency.value = 900;
-  tone.connect(master);
-  world = A.createGain();
-  world.connect(tone);
-  const ir = A.createBuffer(2, A.sampleRate * 1.1, A.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const r = ir.getChannelData(c);
-    for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 2 - 1) * (1 - i / r.length) ** 5;
-  }
-  rev = A.createConvolver();
-  rev.buffer = ir;
-  const wet = A.createGain();
-  wet.gain.value = 0.35;
-  rev.connect(wet);
-  wet.connect(world);
-  // One rainfall from start to end. Nothing in the game may touch it: not turns, orders, floors or effects.
-  rain = A.createGain();
-  rain.gain.value = 0.5;
-  rain.connect(beds);
-  pour();
-  loop('lowpass', 110, 0.7, 0.14);
-  for (const f of [41, 61.7]) {
-    const o = A.createOscillator(),
-      g = A.createGain(),
-      l = A.createOscillator(),
-      lg = A.createGain();
-    o.frequency.value = f;
-    g.gain.value = 0.035;
-    l.frequency.value = 0.07 + f / 900;
-    lg.gain.value = 0.025;
-    l.connect(lg);
-    lg.connect(g.gain);
-    o.connect(g);
-    g.connect(beds);
-    o.start();
-    l.start();
-  }
+  effects = gain(limit);
+  tone = filter(effects, 'lowpass', live ? CLEAR : DULL);
+  world = gain(tone);
+  room = A.createConvolver();
+  room.buffer = echo();
+  room.connect(gain(world, 0.3));
+  // A small speaker: no lows, no highs, and a little torn
+  const speaker = A.createWaveShaper();
+  speaker.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4) * 0.6);
+  speaker.connect(filter(gain(effects, 0.8), 'lowpass', 3000));
+  const highs = filter(speaker, 'highpass', 380, 0.9);
+  radio = filter(highs, 'peaking', 1700, 1);
+  (radio as BiquadFilterNode).gain.value = 7;
+  duck = gain(out);
+  score = gain(duck, music * music);
+  // One rainfall from start to end. Not turns, orders, floors, effects or music
+  beds = { rain: gain(out, 0), snow: gain(out, 0) };
+  void pour('rain', beds.rain, true);
+  void pour('wind', beds.snow, true);
+  void pour('room', gain(out), true);
+  sky();
+  void tune();
+  for (const f of files.keys()) void unpack(f);
   setInterval(idle, 4000);
   if (!here) A.suspend();
 }
-// Sound only while the game has the player's attention: not in another tab, nor behind another window. It fades out, then the
-// clock stops, so the rain carries on later from the very drop it stopped at.
+/** The echo of a furnished room: noise that dies away. It shapes the recordings and is never heard by itself. */
+function echo() {
+  const b = A.createBuffer(2, A.sampleRate * 0.9, A.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 5;
+  }
+  return b;
+}
+/** The weather belongs to the map. It changes only when another map opens, never during a mission. */
+export type Weather = 'rain' | 'snow';
+let outdoors: Weather = 'rain';
+function sky() {
+  for (const w of ['rain', 'snow'] as const) beds[w].gain.setTargetAtTime(w === outdoors ? 1 : 0, A.currentTime, 0.6);
+}
+export function weather(w: Weather = 'rain') {
+  if (w === outdoors) return;
+  outdoors = w;
+  if (A) sky();
+}
+/** Starts a loop that joins up with itself. */
+async function pour(name: string, to: AudioNode, anywhere = false, at = 0) {
+  const l = loops[name],
+    b = l && (await unpack(l.file));
+  if (!b) return null;
+  const s = A.createBufferSource(),
+    g = gain(to, l.v);
+  s.buffer = b;
+  s.loop = true;
+  s.loopStart = l.from;
+  s.loopEnd = l.to;
+  s.connect(g);
+  s.start(at, l.from + (anywhere ? Math.random() * (l.to - l.from) : 0));
+  return { s, g };
+}
+
+// ---- Sound only while the game has the player's attention: not in another tab, nor behind another window. It fades out,
+// then the clock stops, so the rain carries on later from the very drop it stopped at.
 const attention = () => !document.hidden && document.hasFocus();
 let here = attention(),
   pause = 0;
@@ -112,290 +178,197 @@ function listen() {
 }
 for (const e of ['focus', 'blur', 'pageshow']) addEventListener(e, () => setTimeout(listen));
 document.addEventListener('visibilitychange', listen);
-// The recording in audio/rain.mp3: one minute that joins up with itself, with a spare second each side of the loop.
-// Without the file (or when the page is opened straight from disk, where it can't be read), the rain is generated.
-const file =
-  location.protocol === 'file:'
-    ? Promise.resolve(null)
-    : fetch(import.meta.env.BASE_URL + 'audio/rain.mp3')
-        .then((r) => (r.ok ? r.arrayBuffer() : null))
-        .catch(() => null);
-async function pour() {
-  try {
-    const b = await A.decodeAudioData((await file)!),
-      s = A.createBufferSource();
-    s.buffer = b;
-    s.loop = true;
-    s.loopStart = 0.5;
-    s.loopEnd = 60.5;
-    s.connect(rain);
-    s.start(0, 0.5 + Math.random() * 50);
-    return;
-  } catch (e) {}
-  rain.gain.value = 0.1;
-  for (const [f, q, v, side, len] of [
-    [2600, 0.4, 1, -0.6, 7.3],
-    [3100, 0.4, 1, 0.6, 8.9],
-    [700, 0.5, 0.55, 0, 5.7],
-  ])
-    shower(f, q, v, side, len);
-}
-// Rain layers loop at different lengths, so the pattern never lines up and repeats
-function shower(f: number, q: number, v: number, side: number, len: number) {
-  const n = Math.floor(A.sampleRate * len),
-    nb = A.createBuffer(1, n, A.sampleRate),
-    d = nb.getChannelData(0),
-    s = A.createBufferSource(),
-    b = A.createBiquadFilter(),
-    g = A.createGain(),
-    p = A.createStereoPanner();
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  s.buffer = nb;
-  s.loop = true;
-  b.type = 'bandpass';
-  b.frequency.value = f;
-  b.Q.value = q;
-  g.gain.value = v;
-  p.pan.value = side;
-  s.connect(b);
-  b.connect(g);
-  g.connect(p);
-  p.connect(rain);
-  s.start();
-}
-function loop(type: BiquadFilterType, f: number, q: number, v: number) {
-  const s = A.createBufferSource(),
-    b = A.createBiquadFilter(),
-    g = A.createGain();
-  s.buffer = buf;
-  s.loop = true;
-  b.type = type;
-  b.frequency.value = f;
-  b.Q.value = q;
-  g.gain.value = v;
-  s.connect(b);
-  b.connect(g);
-  g.connect(beds);
-  s.start();
-  return g;
-}
-/** Where a sound comes from. x: -1 (left) to 1 (right). far: 0 (here) to 1 (barely heard). v: loudness. dry: not in the house at all. */
-interface Place {
-  x?: number;
-  far?: number;
-  muffled?: boolean;
+
+// ---- One sound
+/** Where a sound comes from, and how loud it is. dry: not in the building at all, such as a click on a button. */
+export interface Place extends Partial<Heard> {
   v?: number;
   dry?: boolean;
+  /** The team's own noise: nothing to listen for, so the music carries on. */
+  own?: boolean;
 }
-const chain = (o: Place) => {
-  const p = A.createStereoPanner(),
-    f = A.createBiquadFilter(),
-    g = A.createGain();
-  p.pan.value = Math.max(-1, Math.min(1, o.x || 0)) * 0.8;
-  f.type = 'lowpass';
-  f.frequency.value = o.muffled ? 420 : 14000 - 11000 * (o.far || 0);
-  g.gain.value = (o.v || 1) * (1 - 0.8 * (o.far || 0));
-  f.connect(g);
-  g.connect(p);
-  p.connect(o.dry ? master : world);
-  if (!o.dry) p.connect(rev);
-  return f;
-};
-function burst(
-  out: AudioNode,
-  t: number,
-  len: number,
-  type: BiquadFilterType,
-  f: number,
-  q: number,
-  v: number,
-  f2?: number,
-) {
-  const s = A.createBufferSource(),
-    b = A.createBiquadFilter(),
-    g = A.createGain();
-  s.buffer = buf;
-  b.type = type;
-  b.frequency.setValueAtTime(f, t);
-  if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + len);
-  b.Q.value = q;
-  g.gain.setValueAtTime(v, t);
-  g.gain.exponentialRampToValueAtTime(0.0008, t + len);
-  s.connect(b);
-  b.connect(g);
-  g.connect(out);
-  s.start(t, Math.random() * 3);
-  s.stop(t + len);
+/** Every take but the last one played */
+const last = new Map<string, string>();
+function choose(name: string, l: string[]) {
+  const have = l.filter((f) => ready.has(f)),
+    fresh = have.filter((f) => f !== last.get(name)),
+    f = (fresh.length ? fresh : have)[(Math.random() * (fresh.length || have.length)) | 0];
+  if (f) last.set(name, f);
+  return f && ready.get(f)!;
 }
-function beep(
-  out: AudioNode,
-  t: number,
-  len: number,
-  f: number,
-  v: number,
-  type: OscillatorType = 'sine',
-  f2?: number,
-) {
-  const o = A.createOscillator(),
-    g = A.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f, t);
-  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len);
-  g.gain.setValueAtTime(v, t);
-  g.gain.exponentialRampToValueAtTime(0.0008, t + len);
-  o.connect(g);
-  g.connect(out);
-  o.start(t);
-  o.stop(t + len);
-}
-// A voice without words: a buzzing tone shaped by two moving resonances
-function voice(out: AudioNode, t: number, beats: number, pitch: number, v: number, loud = false) {
-  for (let i = 0; i < beats; i++) {
-    const len = 0.1 + Math.random() * 0.1,
-      o = A.createOscillator(),
-      g = A.createGain();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(pitch * (1.05 + Math.random() * 0.2), t);
-    o.frequency.linearRampToValueAtTime(pitch * (loud ? 0.85 : 0.95), t + len);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(v, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + len);
-    for (const [f, q] of [
-      [400 + Math.random() * 400, 5],
-      [1100 + Math.random() * 900, 7],
-    ]) {
-      const b = A.createBiquadFilter();
-      b.type = 'bandpass';
-      b.frequency.value = f;
-      b.Q.value = q;
-      o.connect(b);
-      b.connect(g);
-    }
-    g.connect(out);
-    o.start(t);
-    o.stop(t + len + 0.02);
-    t += len + 0.02 + Math.random() * 0.05;
-  }
-}
-const MAKE: Record<string, (o: AudioNode, t: number) => void> = {
-  step: (o, t) => {
-    burst(o, t, 0.07, 'lowpass', 260, 1, 0.5);
-    burst(o, t + 0.02, 0.03, 'bandpass', 1800, 2, 0.05);
-  },
-  creak: (o, t) => {
-    for (let i = 0; i < 9; i++)
-      beep(o, t + i * 0.045 + Math.random() * 0.02, 0.05, 190 + i * 22 + Math.random() * 30, 0.07, 'sawtooth');
-    burst(o, t + 0.45, 0.06, 'lowpass', 500, 1, 0.4);
-  },
-  kick: (o, t) => {
-    beep(o, t, 0.25, 120, 1, 'sine', 38);
-    burst(o, t, 0.16, 'lowpass', 1400, 1, 1);
-    burst(o, t + 0.05, 0.3, 'bandpass', 2600, 1, 0.3);
-  },
-  latch: (o, t) => {
-    for (let i = 0; i < 4; i++) burst(o, t + i * 0.13 + Math.random() * 0.05, 0.025, 'bandpass', 3800, 6, 0.4);
-  },
-  rifle: (o, t) => {
-    burst(o, t, 0.32, 'lowpass', 5200, 0.7, 2, 300);
-    beep(o, t, 0.13, 190, 1.2, 'triangle', 45);
-  },
-  smg: (o, t) => {
-    burst(o, t, 0.17, 'lowpass', 4200, 0.7, 1.4, 500);
-    beep(o, t, 0.08, 230, 0.7, 'triangle', 70);
-  },
-  pistol: (o, t) => {
-    burst(o, t, 0.22, 'lowpass', 4600, 0.7, 1.5, 400);
-    beep(o, t, 0.09, 260, 0.8, 'triangle', 60);
-  },
-  shotgun: (o, t) => {
-    burst(o, t, 0.5, 'lowpass', 3000, 0.7, 2.2, 160);
-    beep(o, t, 0.22, 120, 1.5, 'triangle', 34);
-  },
-  flash: (o, t) => {
-    burst(o, t, 0.7, 'lowpass', 9000, 0.5, 2.6, 200);
-    beep(o, t, 0.3, 140, 1.6, 'triangle', 30);
-    deafen(2.6);
-  },
-  blast: (o, t) => {
-    burst(o, t, 1.3, 'lowpass', 2600, 0.5, 3, 60);
-    beep(o, t, 0.7, 80, 2, 'sine', 24);
-    deafen(1.8);
-  },
-  pin: (o, t) => {
-    beep(o, t, 0.06, 3100, 0.12);
-    beep(o, t + 0.09, 0.1, 2300, 0.1);
-  },
-  body: (o, t) => {
-    beep(o, t, 0.2, 85, 0.9, 'sine', 40);
-    burst(o, t + 0.03, 0.15, 'lowpass', 500, 1, 0.6);
-  },
-  cuff: (o, t) => {
-    for (let i = 0; i < 7; i++) burst(o, t + i * 0.03, 0.018, 'bandpass', 4600, 5, 0.5);
-  },
-  knock: (o, t) => {
-    for (let i = 0; i < 3; i++) {
-      beep(o, t + i * 0.19, 0.07, 190, 0.7, 'sine', 120);
-      burst(o, t + i * 0.19, 0.04, 'lowpass', 1200, 1, 0.5);
-    }
-  },
-  shout: (o, t) => voice(o, t, 4, 150, 1.3, true),
-  murmur: (o, t) => voice(o, t, (5 + Math.random() * 5) | 0, 105 + Math.random() * 40, 0.5),
-  cry: (o, t) => voice(o, t, 3, 290, 0.8, true),
-  radio: (o, t) => {
-    beep(o, t, 0.045, 1250, 0.09, 'square');
-    beep(o, t + 0.07, 0.06, 940, 0.07, 'square');
-  },
-  tick: (o, t) => beep(o, t, 0.04, 900, 0.06, 'triangle'),
-  go: (o, t) => {
-    beep(o, t, 0.05, 520, 0.1);
-    beep(o, t + 0.07, 0.08, 780, 0.1);
-  },
-  stop: (o, t) => beep(o, t, 0.09, 520, 0.08),
-  heart: (o, t) => {
-    beep(o, t, 0.14, 62, 0.9, 'sine', 40);
-    beep(o, t + 0.22, 0.16, 55, 0.6, 'sine', 36);
-  },
-  thunder: (o, t) => burst(o, t, 3.6, 'lowpass', 190, 0.6, 0.9, 50),
-  good: (o, t) => {
-    for (const [i, f] of [196, 247, 294].entries()) beep(o, t + i * 0.12, 1.4, f, 0.12);
-  },
-  bad: (o, t) => {
-    for (const [i, f] of [147, 139, 110].entries()) beep(o, t + i * 0.25, 1.8, f, 0.16, 'triangle');
-  },
-};
 export function play(name: string, o: Place = {}) {
-  if (!A || !on || !here || !MAKE[name]) return;
-  MAKE[name](chain(o), A.currentTime + 0.005);
+  const S = sounds[name];
+  if (!A || !on || !here || !S) return;
+  const b = choose(name, S.files);
+  if (!b) return;
+  const s = A.createBufferSource(),
+    p = A.createStereoPanner(),
+    far = o.far || 0;
+  p.pan.value = Math.max(-1, Math.min(1, o.x || 0)) * 0.8;
+  p.connect(o.dry ? effects : world);
+  if (!o.dry) p.connect(room);
+  s.buffer = b;
+  if (!S.steady) s.playbackRate.value = 0.95 + Math.random() * 0.1;
+  // Air and walls take the high notes first
+  s.connect(
+    filter(
+      gain(p, (S.v ?? 1) * (o.v ?? 1) * (1 - far) ** 1.6),
+      'lowpass',
+      16000 * (1 - 0.7 * far) * 0.02 ** (o.muffle || 0),
+    ),
+  );
+  s.start();
+  if (S.quiet && !o.own) hush(b.duration);
+  if (name === 'flash' || name === 'blast') deafen(name === 'flash' ? 2.6 : 1.8);
 }
+/** After a flashbang the world is dull for a while. */
+let ring = 0;
 function deafen(s: number) {
   if (A.currentTime < ring) return;
   ring = A.currentTime + s;
   tone.frequency.cancelScheduledValues(A.currentTime);
-  tone.frequency.setTargetAtTime(280, A.currentTime + 0.15, 0.05);
-  tone.frequency.setTargetAtTime(live ? 15000 : 900, A.currentTime + s * 0.6, 0.5);
-  beep(master, A.currentTime + 0.1, s, 4300, 0.05);
+  tone.frequency.setTargetAtTime(280, A.currentTime + 0.25, 0.05);
+  tone.frequency.setTargetAtTime(live ? CLEAR : DULL, A.currentTime + s * 0.6, 0.5);
 }
-// Time stopped: the world sounds far away. Running: it snaps back.
-let live = false,
-  beat = 0;
+
+// ---- Radio. One voice at a time: a click, the voice through a small speaker, a click
+let talking = 0;
+/** who picks the voice, so each officer keeps their own. kind is the event: the control room may have words for it. */
+export function talk(who: string, kind = '') {
+  if (!A || !on || !here || A.currentTime < talking) return;
+  const words = who === 'Control' && OPERATOR[kind] && choose('operator ' + kind, OPERATOR[kind]),
+    voices = (sounds.mumble?.files || []).filter((f) => ready.has(f)),
+    n = [...who].reduce((a, c) => a + c.charCodeAt(0), 0),
+    b = words || (voices.length ? ready.get(voices[n % voices.length])! : null),
+    t = A.currentTime + 0.01;
+  play('key', { dry: true });
+  if (!b) return;
+  // Words play whole. A murmur is a different second or so of the same voice each time
+  const len = words ? b.duration : Math.min(b.duration, 0.7 + Math.random() * 0.8),
+    s = A.createBufferSource(),
+    g = gain(radio, 0);
+  s.buffer = b;
+  if (!words) s.playbackRate.value = 0.94 + (n % 5) * 0.03;
+  s.connect(g);
+  const v = words ? 1 : (sounds.mumble.v ?? 1);
+  g.gain.setValueAtTime(0, t + 0.12);
+  g.gain.linearRampToValueAtTime(v, t + 0.16);
+  g.gain.setValueAtTime(v, t + 0.12 + len - 0.06);
+  g.gain.linearRampToValueAtTime(0, t + 0.12 + len);
+  s.start(t + 0.12, words ? 0 : Math.random() * (b.duration - len), len);
+  talking = t + len + 0.3;
+  setTimeout(() => play('key', { dry: true }), (len + 0.14) * 1000);
+}
+
+// ---- Time stopped: the world sounds far away. Running: it snaps back
+let live = false;
 export function time(run: boolean) {
   live = run;
   if (!A) return;
   tone.frequency.cancelScheduledValues(A.currentTime);
-  tone.frequency.setTargetAtTime(run ? 15000 : 900, A.currentTime, run ? 0.06 : 0.35);
+  tone.frequency.setTargetAtTime(run ? CLEAR : DULL, A.currentTime, run ? 0.06 : 0.35);
+  mix();
 }
-export function scene(outside: boolean, threat: boolean) {
-  place = outside;
+
+// ---- Music. A theme around the mission; during it a low layer, and a second one that comes up with danger
+export type Cue = 'theme' | 'mission' | 'off';
+let cue: Cue = 'off',
+  heat = 0,
+  calm = 0;
+const layers: Record<string, GainNode> = {};
+async function tune() {
+  await Promise.all(['theme', 'low', 'high'].map((n) => loops[n] && unpack(loops[n].file)));
+  // One piece in two layers: they start at the same moment, so that together they are the whole piece
+  const at = A.currentTime + 0.1;
+  for (const n of ['theme', 'low', 'high']) {
+    if (!loops[n]) continue;
+    layers[n] = gain(score, 0);
+    void pour(n, layers[n], false, at);
+  }
+  mix();
+}
+function mix() {
+  if (!A) return;
+  const to = (n: string, v: number, s: number) => layers[n]?.gain.setTargetAtTime(v, A.currentTime, s);
+  to('theme', cue === 'theme' ? 1 : 0, 1.2);
+  // Quieter while time runs, because that is when there is something to hear
+  // Nor does it play over a club's own music
+  const run = wanted.club ? 0 : live ? 0.5 : 1;
+  to('low', cue === 'mission' ? run : 0, 1.5);
+  to('high', cue === 'mission' ? run * heat : 0, heat > 0.5 ? 0.6 : 2.5);
+}
+export function setMusic(c: Cue) {
+  cue = c;
+  heat = 0;
+  if (c !== 'mission') for (const name in wanted) void source(name, null);
+  mix();
+}
+/** How tense things are, from tension.ts. It rises at once and settles slowly. */
+export function danger(t: number) {
+  clearTimeout(calm);
+  if (t >= heat) heat = t;
+  else calm = window.setTimeout(() => ((heat = t), mix()), 2500);
+  mix();
+}
+/** The music makes way for something quiet. */
+function hush(s: number) {
+  const g = duck.gain,
+    t = A.currentTime;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(0.25, t, 0.04);
+  g.setTargetAtTime(1, t + s + 0.4, 0.8);
+}
+
+// ---- Music and machines inside the building, such as a club's speakers. They play from a place, through walls and doors
+const machines: Record<string, { g: GainNode; f: BiquadFilterNode; p: StereoPannerNode; s: AudioBufferSourceNode }> =
+  {};
+const wanted: Record<string, Heard | null> = {};
+/** Plays a loop from sounds.ts at a place, moves it, or (with null) cuts it. */
+export async function source(name: string, h: Heard | null) {
+  if (!wanted[name] !== !h) {
+    wanted[name] = h;
+    mix();
+  }
+  wanted[name] = h;
+  if (!A || !loops[name]) return;
+  if (!machines[name] && h) {
+    await unpack(loops[name].file);
+    if (!wanted[name] || machines[name]) return source(name, wanted[name]);
+    const p = A.createStereoPanner(),
+      g = gain(p, 0),
+      f = filter(g, 'lowpass', 400);
+    p.connect(world);
+    const q = await pour(name, f);
+    if (!q) return;
+    machines[name] = { g, f, p, s: q.s };
+    h = wanted[name];
+  }
+  const m = machines[name],
+    t = A.currentTime;
+  if (!m) return;
+  m.g.gain.setTargetAtTime(h ? (1 - h.far) ** (loops[name].carries ? 0.5 : 1.2) : 0, t, h ? 0.3 : 0.02);
+  if (!h) return;
+  m.f.frequency.setTargetAtTime(16000 * 0.02 ** h.muffle, t, 0.3);
+  m.p.pan.setTargetAtTime(h.x * 0.6, t, 0.3);
+}
+
+// ---- Now and then, on its own
+let outside = true,
+  dread = false,
+  beat = 0;
+export function scene(isOutside: boolean, threat: boolean) {
+  outside = isOutside;
   dread = threat;
 }
 function idle() {
   if (!here || !on) return;
   beat++;
   if (dread) play('heart', { dry: true, v: 0.5 });
-  if (beat % 9 === 0 && Math.random() < 0.6)
-    play('thunder', { dry: true, v: place ? 0.5 : 0.25, x: Math.random() * 2 - 1 });
-  if (!place && beat % 5 === 0) play('creak', { muffled: true, far: 0.75, x: Math.random() * 2 - 1, v: 0.5 });
+  if (outdoors === 'rain' && beat % 9 === 0 && Math.random() < 0.6)
+    play('thunder', { dry: true, v: outside ? 0.5 : 0.25, muffle: outside ? 0 : 0.5, x: Math.random() * 2 - 1 });
 }
+
+// ---- The settings panel
 export function toggle() {
   on = !on;
   keep();
@@ -407,4 +380,9 @@ export function volume(v: number) {
   on = v > 0;
   keep();
   if (A) level(0.05);
+}
+export function musicVolume(v: number) {
+  music = v;
+  keep();
+  if (A) score.gain.setTargetAtTime(v * v, A.currentTime, 0.05);
 }

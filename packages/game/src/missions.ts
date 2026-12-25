@@ -1,3 +1,4 @@
+import * as Sound from './sound.ts';
 import type { Orders, Slot, ToHost } from '@kcb/rules';
 import { D } from './story.ts';
 import { openMap } from './maps/index.ts';
@@ -71,6 +72,8 @@ export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>)
 export function openGame() {
   $('brief').hidden = $('end').hidden = true;
   $('game').hidden = false;
+  Sound.setMusic('mission');
+  Sound.weather(D.weather);
   $('title').textContent = D.title;
   resetMap();
   ui.hot = [0, 0];

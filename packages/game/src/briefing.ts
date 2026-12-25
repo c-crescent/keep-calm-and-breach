@@ -44,6 +44,8 @@ export async function briefing() {
         (q.slot === 'auto' ? 'Continue' : 'Load save') + ': ' + titleOf(q.map) + ', turn ' + q.turn,
       ]);
   el.hidden = false;
+  Sound.setMusic('theme');
+  Sound.weather(D.weather);
   el.innerHTML =
     D.picture(true) +
     `<div class="in"><div><h1>${TITLE}</h1><p class="sub">${esc(D.title)}, ${esc(D.place)}. ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy ${D.weather || 'rain'}.</p><div class="story" style="margin-top:26px">${D.brief.map((b) => `<p>${esc(b)}</p>`).join('')}</div>${here()}</div>

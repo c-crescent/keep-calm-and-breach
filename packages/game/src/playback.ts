@@ -1,7 +1,7 @@
 import * as Sound from './sound.ts';
 import { E } from './rules.ts';
 import { D } from './story.ts';
-import { openFrame, type Frame, type GameEvent, type Tile, type TurnReport } from '@kcb/rules';
+import { openFrame, type Frame, type GameEvent, type TurnReport } from '@kcb/rules';
 import { timing } from './light.ts';
 import { ask } from './connection.ts';
 import { debrief } from './debrief.ts';
@@ -11,7 +11,9 @@ import { impact, settle } from './impact.ts';
 import { desk } from './missions.ts';
 import { freshOrders, given } from './orders.ts';
 import { panels, say } from './panels.ts';
+import { heard, surroundings } from './surroundings.ts';
 import { lines, report, secs, who } from './radio.ts';
+import { jolt } from './tension.ts';
 import { refresh } from './refresh.ts';
 import { remember } from './status.ts';
 import { me, off, scopesUp, show, ui } from './state.ts';
@@ -94,41 +96,30 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
           ? 'latch'
           : /wedged|set/.test(e.text!)
             ? 'latch'
-            : 'creak',
+            : 'door',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
   blast: () => 'blast',
   shout: () => 'shout',
   knock: () => 'knock',
   cuff: () => 'cuff',
-  safe: () => 'radio',
-  watch: () => 'radio',
-  clock: () => 'radio',
-  clear: () => 'radio',
   call: (e) =>
     /^"|sob/.test(e.text!)
       ? 'cry'
       : /creaks/.test(e.text!)
-        ? 'creak'
+        ? 'door'
         : /run|steps/i.test(e.text!)
           ? 'step'
           : /crash|falls|Glass/.test(e.text!)
-            ? 'kick'
+            ? 'crash'
             : 'latch',
   panic: () => 'cry',
   force: () => 'kick',
   hit: (e) => (/down|killed/.test(e.text!) ? 'body' : null),
   shot: (e) => e.gun,
-  scout: () => 'radio',
-  radio: () => 'radio',
   up: () => 'murmur',
-  mark: () => 'radio',
 };
-export const ear = (e: Tile & { type?: string }) => {
-  const P = ui.playing!,
-    l = P.frames[P.i].officers.find((o) => o.id === ui.view.player)!,
-    d = Math.hypot(e.x - l.x, e.y - l.y) + (e.f === l.f ? 0 : 6);
-  return { x: (e.x - l.x) / 9, far: Math.min(0.92, d / 26), muffled: e.f !== l.f || e.type === 'steps' };
-};
+/** Who speaks over the radio. The player is not on their own. */
+const RADIO = /^(Control|Lead|Blue|Green)/;
 let calmDown = 0,
   fade = 0;
 export function tick(F: Frame) {
@@ -137,10 +128,11 @@ export function tick(F: Frame) {
   for (const e of F.ev) {
     if (!e.seen) continue;
     const n = NOISE[e.type] && NOISE[e.type](e);
-    if (n) Sound.play(n, ear(e));
+    if (n) Sound.play(n, heard(e));
+    if (jolt(e)) Sound.danger(jolt(e));
     if (e.type === 'steps') {
-      Sound.play('step', { ...ear(e), v: 1.6 });
-      if (P.i % 4 === 0) Sound.play('murmur', { ...ear(e), v: 0.5 });
+      Sound.play('step', { ...heard(e), v: 1.6 });
+      if (P.i % 4 === 0) Sound.play('murmur', { ...heard(e), v: 0.5 });
     }
     const c =
       e.type === 'hit'
@@ -165,6 +157,8 @@ export function tick(F: Frame) {
     if (e.type !== 'steps' && e.f !== ui.floor) ui.hot[e.f] = 1;
     const r = e.type !== 'steps' && report(e);
     if (r) {
+      // Teammates and the control room are on the radio. Everyone else is in the building, and heard there
+      if (RADIO.test(r.from) && !['shout', 'knock'].includes(e.type)) Sound.talk(r.from, e.type);
       P.said = [{ ...r, turn: e.turn, t: e.t }, ...P.said];
       news = true;
     }
@@ -177,8 +171,8 @@ export function tick(F: Frame) {
   }
   F.officers.forEach((o, i) => {
     if (o.act === 'walk' && P.i % 5 === i % 5)
-      Sound.play('step', { ...ear(o), v: o.id === ui.view.player ? 0.5 : 0.3 });
-    if (['flash'].includes(o.act) && P.i % 6 === 0) Sound.play('pin', ear(o));
+      Sound.play('step', { ...heard(o), v: o.id === ui.view.player ? 0.5 : 0.3, own: true });
+    if (['flash'].includes(o.act) && P.i % 6 === 0) Sound.play('pin', heard(o));
     const z = E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) });
     if (z && o.hp > 0 && z !== P.zones[i]) {
       P.zones[i] = z;
@@ -198,6 +192,7 @@ export function tick(F: Frame) {
     }
   });
   follow();
+  surroundings();
   if (news || P.i % 5 === 0) panels();
   else {
     $('status').textContent = secs({ turn: P.turn, t: P.i });
@@ -226,7 +221,6 @@ export function finish() {
   ui.bubbles = [];
   ui.scrub = 0;
   Sound.time(false);
-  Sound.play('stop', { dry: true });
   d && d();
   ui.floor = me().f;
   if (!ui.looked) reveal(me());

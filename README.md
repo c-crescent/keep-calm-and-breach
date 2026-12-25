@@ -31,7 +31,8 @@ The rules and the screen are two packages, and only messages pass between them.
 
 - `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
 - `src/maps/`: each map's briefing, wording, furniture details, light and room notes. `src/story.ts` says what a story holds.
-- `public/audio/rain.mp3`: the rain. All other sounds are made in the browser.
+- `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
+- `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
 - `maps/index.html`: a page that shows any map's layout and what can be seen from where
 
 `prototype/` is the first one-room prototype, kept for reference.

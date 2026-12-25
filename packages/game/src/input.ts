@@ -225,6 +225,10 @@ $('scrub').addEventListener('input', () => {
 $('scrub').addEventListener('pointerup', () => $('scrub').blur());
 document.addEventListener('input', (ev) => {
   const el = ev.target as HTMLInputElement;
+  if (el.id === 'musicVol') {
+    Sound.start();
+    Sound.musicVolume(+el.value / 100);
+  }
   if (el.id === 'vol') {
     Sound.start();
     Sound.volume(+el.value / 100);
