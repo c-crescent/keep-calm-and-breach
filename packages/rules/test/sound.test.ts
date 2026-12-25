@@ -110,6 +110,6 @@ test('the team knows whether the music plays, and maps without music say nothing
   expect(teamView(C, S).music).toBe('on');
   expect(believedState(teamView(C, S)).music).toBe('on');
   expect('music' in teamView(P, P.newMission(1))).toBe(false);
-  expect(S.civs).toHaveLength(7);
-  expect(L.newMission(1).civs).toHaveLength(4);
+  expect(S.civs).toHaveLength(8);
+  expect(L.newMission(1).civs).toHaveLength(5);
 });

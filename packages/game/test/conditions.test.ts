@@ -34,11 +34,11 @@ test('a dead hostage is counted, and the objective only fails when the mission i
   expect(goal('hostages', view({ known }))).toMatchObject({
     state: 'on',
     hurt: true,
-    short: '1 of 3 to 5 safe, 1 dead',
+    short: '1 of 2 to 4 safe, 1 dead',
   });
   expect(goal('hostages', view({ known, over: 'lost' })).state).toBe('lost');
   expect(goal('hostages', view({ over: 'lost', officers: [] })).state).toBe('on');
-  expect(goal('suspects', view({ known })).short).toBe('1 of 4 to 6 secured');
+  expect(goal('suspects', view({ known })).short).toBe('1 of 3 to 5 secured');
   expect(goal('suspects', view({ known, over: 'won' })).state).toBe('done');
 });
 test('cutting the music changes its line', () => {

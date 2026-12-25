@@ -43,12 +43,13 @@ export const house: MapData = {
     [1, 'bed', 4, 4, 2, 3], [1, 'wardrobe', 7, 8, 2, 1], [1, 'table', 3, 8, 1, 1], [1, 'bath', 14, 3, 2, 1], [1, 'bed', 3, 14, 3, 2], [1, 'wardrobe', 3, 10, 1, 2], [1, 'table', 8, 15, 2, 1],
     [1, 'bed', 17, 3, 1, 2], [1, 'wardrobe', 20, 3, 1, 2], [1, 'boxes', 13, 14, 2, 1], [1, 'bed', 18, 14, 2, 2], [1, 'wardrobe', 22, 12, 1, 2]],
   // A mission draws from these lists, so positions differ on each attempt. [floor, x, y]
-  // count = suspects, leader included. The briefing says 4 to 6, so the player can't be sure.
+  // count = suspects, leader included. The briefing says 3 to 5, so the player can't be sure.
   // prettier-ignore
   SPAWNS: {
     squad: [{ name: 'Front drive', face: [0, -1], at: [[0, 13, 18], [0, 12, 18], [0, 11, 18], [0, 15, 18], [0, 16, 18]] }, { name: 'Back garden', face: [0, 1], at: [[0, 14, 0], [0, 13, 0], [0, 12, 0], [0, 15, 0], [0, 16, 0]] }, { name: 'Garage side', face: [-1, 0], at: [[0, 25, 13], [0, 25, 12], [0, 25, 11], [0, 25, 15], [0, 25, 16]] }],
     leader: [[1, 15, 15], [1, 6, 8], [1, 21, 15], [1, 4, 12]],
-    count: [5, 6],
+    count: [4, 5],
+    hostages: 3,
     suspects: [[0, 4, 14], [0, 8, 9], [0, 8, 7], [0, 4, 7], [0, 17, 5], [0, 12, 4], [0, 12, 10], [0, 17, 15], [0, 22, 13], [0, 21, 8], [0, 19, 10], [1, 11, 7], [1, 12, 11], [1, 15, 6], [1, 19, 10], [1, 18, 7], [1, 7, 13], [1, 8, 5]],
     civilians: [[0, 3, 7], [0, 15, 8], [0, 17, 6], [0, 9, 14], [0, 17, 9], [1, 3, 7], [1, 11, 3], [1, 7, 15], [1, 18, 3], [1, 17, 15], [1, 11, 15], [1, 22, 15]] },
 };
