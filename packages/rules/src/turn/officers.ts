@@ -11,7 +11,7 @@ type Facing = { fx: number; fy: number };
 export function createOfficers(
   w: World,
   ctx: Turn,
-  commands: Pick<Commands, 'refusal' | 'beside' | 'byWall'>,
+  commands: Pick<Commands, 'refusal' | 'beside' | 'byWall' | 'expand'>,
 ): Officers {
   const {
     CHOKE,
@@ -399,7 +399,15 @@ export function createOfficers(
         if (marker && !S.sticks?.some((q) => zone(q) === z)) marks = marker;
       }
       o.plan[0] = { k: 'guard', ...(W0.posts?.[o.id] ? { post: W0.posts[o.id].i } : {}) };
+      const own = o.id === S.player;
+      // The player's own officer goes on with their plan
+      if (own) o.plan.shift();
       if (marks) marks.plan.unshift({ k: 'stick' });
+      if (own) {
+        o.look = null;
+        o.act = 'cover';
+        return;
+      }
     }
     o.look = null;
     o.act = 'cover';
@@ -529,7 +537,7 @@ export function createOfficers(
           return st.t >= n;
         };
       if (st.k === 'move') {
-        if (o.track && o.id !== S.player && st.careful && !CHOKE[I(o)]) {
+        if (o.track && st.careful && !CHOKE[I(o)]) {
           o.act = 'cover';
           if (!o.mv) return;
         }
@@ -546,6 +554,14 @@ export function createOfficers(
       if (engaged) {
         o.act = 'engage';
         return;
+      }
+      if (st.k === 'order') {
+        const no = commands.expand(S, o, st.c);
+        if (no) {
+          say('cant', o, no);
+          next();
+        }
+        continue;
       }
       if (st.k === 'hold') {
         // Their door was opened, which releases them alone. The mark itself releases everyone.

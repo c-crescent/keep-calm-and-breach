@@ -1,5 +1,11 @@
 # Changelog
 
+## Next
+
+- **Clear rooms yourself.** Your own officer can now be told to open, bang, kick, ram or blow a door and clear the room behind it, or to clear a room you pick, like Blue and Green. They go in, look everywhere, arrest whoever gives up, see to hostages, bag evidence and leave a light stick. These orders join your plan, so you can walk somewhere first and go on afterwards.
+- **Light stick here.** Pick a spot and your officer walks there and drops one.
+- **Right-click the floor** on a computer for every order there. A click still walks.
+
 ## 0.5 (25 December 2026)
 
 Missions now ask for more than a safe building: a bomb to find, a witness to bring out, evidence and people wanted alive. Two more missions make nine, and the game can be played on a phone held sideways. Saves from earlier versions still open.

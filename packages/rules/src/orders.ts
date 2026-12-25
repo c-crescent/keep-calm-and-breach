@@ -1,6 +1,6 @@
 /* Checks orders that arrive from a player. The host trusts nothing in them: anything that is not a legal order is
    dropped, and the progress of a step already under way (how far a lock is picked, say) comes from the host. */
-import { COMMANDS, ENTRY } from './commands.ts';
+import { COMMANDS, ENTRY, OWN } from './commands.ts';
 import type { Rules } from './rules.ts';
 import { gearOf, NEW_GEAR } from './gear.ts';
 import type {
@@ -84,6 +84,12 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'mic':
       case 'stick':
         return { k: s.k };
+      case 'order': {
+        const c = command(s.c);
+        if (!c || !OWN.includes(c.k)) return null;
+        // Your officer needs no mark of your own, and drops light sticks as a step
+        return { k: 'order', c: { ...c, mark: false, stick: false } };
+      }
       case 'cut':
         return M.MUSIC ? { k: 'cut' } : null;
       case 'release':
