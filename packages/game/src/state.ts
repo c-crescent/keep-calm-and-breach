@@ -50,7 +50,7 @@ export interface Playing {
   replay?: boolean;
 }
 export type Bubble = Omit<GameEvent, 'at'> & { at: number; cap?: string | null; lift: number };
-export type Aim = Extract<Step, { k: 'flash' }>;
+export type Aim = Extract<Step, { k: 'flash' } | { k: 'gas' }>;
 
 interface Ui {
   view: TeamView;
@@ -64,14 +64,14 @@ interface Ui {
   frames: Frame[] | null;
   lastTurn: number;
   pv: { state: State; frames: Frame[]; log: GameEvent[] };
-  /** Flashbangs that each officer is going to throw. */
+  /** Flashbangs and tear gas that each officer is going to throw. */
   aimed: Record<string, Aim[]>;
   log: GameEvent[];
   notes: Note[];
   scope: Scope;
   hist: string[];
   menu: Menu | null;
-  tool: 'face' | 'flash' | null;
+  tool: 'face' | 'flash' | 'gas' | null;
   scrub: number;
   playing: Playing | null;
   floor: number;

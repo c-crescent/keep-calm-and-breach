@@ -980,15 +980,145 @@ output {
 .pick button.on small {
   color: #4b5057;
 }
-.kit {
+.crewpick {
   display: grid;
-  grid-template-columns: 30px 74px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.crewpick button {
+  background: var(--pill);
+  border-radius: 12px;
+  padding: 9px 4px 8px;
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+.crewpick .num {
+  font-style: normal;
+}
+.crewpick .blue .num {
+  background: var(--blue);
+}
+.crewpick .green .num {
+  background: var(--green);
+}
+.crewpick b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.crewpick span {
+  display: flex;
+  gap: 5px;
+  height: 17px;
+  color: var(--soft);
+}
+.crewpick u {
+  width: 17px;
+  border-radius: 4px;
+  border: 1.5px dashed #5b616a;
+}
+.crewpick button.on {
+  background: var(--white);
+  color: #101215;
+}
+.crewpick .on span {
+  color: #4b5057;
+}
+.load h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--soft);
+  margin: 14px 0 6px;
+}
+.pick.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pick.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.load .pick button {
+  font-size: 14.5px;
+  padding: 6px 11px;
+}
+.pick button.shut {
+  color: #8b9098;
+  background: repeating-linear-gradient(135deg, #1f2226 0 7px, #1a1c20 7px 14px);
+}
+.pick.items {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pick.items button {
+  display: flex;
   align-items: center;
+  gap: 10px;
+}
+.pick.items button.on:not(.shut) {
+  background: #3b4048;
+  color: var(--ink);
+}
+.pick.items .spent:not(.on) {
+  color: var(--dim);
+}
+.pick em,
+.slots em {
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 6px;
 }
-.kit b {
+.slots > * {
+  position: relative;
+  min-height: 78px;
+  border-radius: 12px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  padding: 8px;
+  text-align: center;
+  font-size: 14.5px;
+}
+.slots div {
+  border: 2px dashed #4a5058;
+  color: var(--dim);
+}
+.slots button {
+  background: var(--white);
+  color: #101215;
   font-weight: 700;
+}
+.slots i {
+  position: absolute;
+  top: 4px;
+  right: 9px;
+  font-style: normal;
+  font-size: 17px;
+  opacity: 0.55;
+}
+.slots button:hover i {
+  opacity: 1;
+}
+.about {
+  position: sticky;
+  bottom: 0;
+  margin-top: 6px;
+  padding: 8px 0;
+  min-height: 82px;
+  background: #15171b;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.about b {
+  color: var(--ink);
 }
 .kitnote {
   font-size: 14px;

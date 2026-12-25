@@ -109,7 +109,12 @@ export function createHost({
     switch (msg.type) {
       case 'new':
         if (!standing(progress()).open.includes(dataFor(msg.map).id)) throw new Error('That mission is not open yet');
-        return begin(rulesFor(msg.map).newMission(newSeed(), checkSetup(dataFor(msg.map), msg.setup)));
+        return begin(
+          rulesFor(msg.map).newMission(
+            newSeed(),
+            checkSetup(dataFor(msg.map), msg.setup, standing(progress()).unlocked),
+          ),
+        );
       case 'again': {
         const { state } = open();
         return begin(rulesFor(state.map).newMission(state.seed, state.setup));

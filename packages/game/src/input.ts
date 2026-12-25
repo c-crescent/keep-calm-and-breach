@@ -7,7 +7,7 @@ import { $, button, effects, store } from './dom.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
 import { paintLight } from './light.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
-import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, target } from './menu.ts';
+import { choose, doorMenu, menuFor, nextDoor, officerMenu, openMenu, personAt, PICKS, target } from './menu.ts';
 import { desk } from './missions.ts';
 import {
   add,
@@ -71,7 +71,7 @@ $('map').addEventListener('click', (ev) => {
   }
   if (ui.tool === 'face') return add({ k: 'face', to });
   const d = M.doorAt(ui.floor, x, y);
-  if (ui.tool === 'flash' && !M.solid(ui.floor, x, y)) return add({ k: 'flash', to });
+  if ((ui.tool === 'flash' || ui.tool === 'gas') && !M.solid(ui.floor, x, y)) return add({ k: ui.tool, to });
   if (d) return doorMenu(d.id);
   const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));
   if (p) return openMenu(menuFor(p));
@@ -275,8 +275,8 @@ document.addEventListener('keydown', (ev) => {
     ui.tool = ui.menu = null;
     return refresh();
   }
+  if (ui.menu && PICKS.includes(q)) return choose(PICKS.indexOf(q));
   if (/^[1-9]$/.test(q)) {
-    if (ui.menu) return choose(n - 1);
     const c = SCOPES[n - 1];
     if (FLOORS[n - 5]) {
       if (ui.floor !== n - 5) DO.floor();

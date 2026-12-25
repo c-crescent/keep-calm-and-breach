@@ -1,5 +1,6 @@
 /* What crosses the line between the host and a player. */
 import { expect, test } from 'vitest';
+import { usualGear } from '../src/gear.ts';
 import { createHost } from '../src/host.ts';
 import { previewTurn } from '../src/index.ts';
 import { house } from '../src/maps/house.ts';
@@ -32,7 +33,7 @@ function table(seed = 7) {
   const truth = (): State => (JSON.parse(saved.auto) as Save).state;
   return { ask, truth, saved, host };
 }
-const setup = { start: 0, kits: [] };
+const setup = { start: 0, gear: usualGear() };
 
 test('changing what the team cannot know changes nothing they are told, nor their preview', () => {
   for (let seed = 0; seed < 20; seed++) {

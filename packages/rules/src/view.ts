@@ -7,6 +7,7 @@ import type { Rules } from './rules.ts';
 import { score, type Score } from './score.ts';
 import type {
   Clock,
+  Cloud,
   Civilian,
   DoorState,
   Flying,
@@ -54,6 +55,7 @@ export interface TeamView {
   known: Record<string, Known>;
   heard: { f: number; x: number; y: number; told: boolean }[];
   flying: Flying[];
+  gas: Cloud[];
   marks: number;
   bangs: Record<string, number>;
   sweeps: Record<string, Sweep>;
@@ -113,6 +115,7 @@ const teamDoor = (d: DoorState): DoorState => ({
   seen: d.seen,
   knowLock: d.knowLock,
   knowTrap: d.knowTrap,
+  ...(d.sensor ? { sensor: true } : {}),
   ...believed(d),
 });
 const tile = (p: Tile): Tile => ({ f: p.f, x: p.x, y: p.y });
@@ -147,6 +150,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     known,
     heard: S.heard.map((h) => ({ ...tile(h), told: !!h.told })),
     flying: S.flying,
+    gas: S.gas || [],
     marks: S.marks,
     bangs: S.bangs,
     sweeps: S.sweeps,
@@ -184,6 +188,7 @@ export function teamFrames(S: State, frames: Frame[]): TeamFrame[] {
     vis: packTiles(f.vis),
     doors: f.doors,
     fly: f.fly,
+    ...(f.gas ? { gas: f.gas } : {}),
     heard: f.heard.map((h) => ({ ...tile(h), ...(h.told ? { told: 1 } : {}) })),
     officers: f.officers,
     suspects: people(f.suspects),
@@ -224,6 +229,7 @@ export function believedState(view: TeamView): State {
     rolls: {},
     over: v.over,
     flying: v.flying,
+    gas: v.gas,
     heard: [],
     known,
     ...(v.music ? { music: v.music } : {}),

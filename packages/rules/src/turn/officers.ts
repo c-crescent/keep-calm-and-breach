@@ -1,5 +1,5 @@
 import { able, civOut, danger, handsUp, out } from '../people.ts';
-import { MUSIC, WEAPON, WOUND } from '../numbers.ts';
+import { GEAR, MUSIC, WEAPON, WOUND } from '../numbers.ts';
 import { roll } from '../random.ts';
 import type { Civilian, DoorState, Officer, Person, Shot, Step, Suspect, Tile, Want } from '../types.ts';
 import type { World } from '../world.ts';
@@ -93,7 +93,17 @@ export function createOfficers(w: World, ctx: Turn): Officers {
   }
   const passable = (e: Person) => off(e) || civ(e) || handsUp(e) || e.stun > 0;
   const busy = (id: string, k: 'arrest' | 'check' | 'secure') =>
-    S.officers.some((q) => q.hp > 0 && q.plan[0] && q.plan[0].k === k && q.plan[0].id === id);
+    S.officers.some((q) => {
+      const st = q.hp > 0 && q.plan[0];
+      return st && (st.k === k || (k === 'arrest' && (st.k === 'pepper' || st.k === 'taser'))) && st.id === id;
+    });
+  /** The step under way, if it is to stun this suspect with spray or a taser. */
+  const softly = (o: Officer, s: Suspect) => {
+    const st = o.plan[0];
+    return st && (st.k === 'pepper' || st.k === 'taser') && st.id === s.id && o[st.k] ? st.k : null;
+  };
+  const within = (o: Officer, s: Tile, k: 'pepper' | 'taser') =>
+    o.f === s.f && dist(o, s) <= GEAR[k].range && clearLine(S, o, s);
   function walkTo(o: Officer, to: Tile, quiet: boolean | undefined, wants: Want[]) {
     // returns true when there, or as near as makes sense
     if (o.mv) {
@@ -404,13 +414,18 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         }
         o.track++;
         face(o, t);
-        const line = tilesTo(o, t).slice(0, -1),
+        const soft = softly(o, t),
+          line = tilesTo(o, t).slice(0, -1),
           clear = !line.some((c) => {
             const b = whoAt(c, o);
             return b && b !== t;
           }),
-          may =
-            o.mode === 'aggressive' ? !t.stun || t.mode === 'fight' : danger(t) && (t.aim >= 2 || t.mode === 'threat');
+          // Sent to spray or tase this one: no shot, unless they turn dangerous while still out of reach
+          may = soft
+            ? danger(t) && (t.aim >= 2 || t.mode === 'threat') && !within(o, t, soft)
+            : o.mode === 'aggressive'
+              ? !t.stun || t.mode === 'fight'
+              : danger(t) && (t.aim >= 2 || t.mode === 'threat');
         if (o.mode === 'justified' && !o.shout && !t.stun && !danger(t)) {
           o.shout = R.shoutEvery;
           say('shout', o, 'Police! Drop it!');
@@ -562,7 +577,8 @@ export function createOfficers(w: World, ctx: Turn): Officers {
               q.plan.some((x) =>
                 st.bang
                   ? x.k === 'flash' && x.g === st.bang
-                  : (x.k === 'open' || x.k === 'kick' || x.k === 'charge' || x.k === 'blow') && x.d === st.d,
+                  : (x.k === 'open' || x.k === 'kick' || x.k === 'ram' || x.k === 'charge' || x.k === 'blow') &&
+                    x.d === st.d,
               ),
           ) &&
           (st.gone = (st.gone || 0) + 1) > 8
@@ -651,8 +667,9 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         sweep(o, st, wants);
         return;
       }
-      if (st.k === 'flash') {
-        if (!o.flash) {
+      if (st.k === 'flash' || st.k === 'gas') {
+        const what = st.k === 'gas' ? 'tear gas' : 'flashbang';
+        if (!o[st.k]) {
           next();
           continue;
         }
@@ -661,7 +678,7 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         if (far || !clearLine(S, o, st.to)) {
           o.act = 'nosight';
           if ((st.t2 = (st.t2 || 0) + 1) > 30) {
-            say('cant', o, (far ? 'Too far to throw' : 'No clear line for') + ' the flashbang, keeping it');
+            say('cant', o, (far ? 'Too far to throw' : 'No clear line for') + ' the ' + what + ', keeping it');
             next();
           } else if (!far && st.t2 > 2 && o.id !== S.player) {
             // Someone may be standing where they meant to throw from. Take the nearest place that does have a line.
@@ -679,11 +696,68 @@ export function createOfficers(w: World, ctx: Turn): Officers {
           return;
         }
         face(o, st.to);
-        if (run(R.throwT, 'flash')) {
-          o.flash--;
-          S.flying.push({ ...at(st.to), of: o.f, ox: o.x, oy: o.y, t: 0, g: st.g });
+        if (run(R.throwT, st.k)) {
+          o[st.k]--;
+          S.flying.push({
+            ...at(st.to),
+            of: o.f,
+            ox: o.x,
+            oy: o.y,
+            t: 0,
+            g: st.g,
+            ...(st.k === 'gas' ? { gas: 1 } : {}),
+          });
           next();
         }
+        return;
+      }
+      if (st.k === 'pepper' || st.k === 'taser') {
+        const s = S.suspects.find((q) => q.id === st.id),
+          known = S.known[st.id],
+          { chance, noise, stun, time } = GEAR[st.k];
+        if (!s || out(s) || handsUp(s) || s.stun > time || !o[st.k]) {
+          next();
+          continue;
+        }
+        const seen = preview || squadSees(S, s) || !known,
+          goal: Tile = seen ? s : known; // where they were last seen, not where they are
+        if (!seen && near(o, goal)) {
+          say('lost', o, name(s) + ' is no longer there');
+          next();
+          continue;
+        }
+        if (!seen || !within(o, s, st.k)) {
+          st.t = 0;
+          if (walkTo(o, at(goal), st.quiet, wants) && (st.no2 = (st.no2 || 0) + 1) > 20) next();
+          return;
+        }
+        face(o, s);
+        if (!run(time, st.k)) return;
+        o[st.k]--;
+        if (!preview) {
+          const what = st.k === 'pepper' ? 'pepper spray' : 'taser',
+            miss = roll(S, o.id, st.k) >= chance,
+            vest = st.k === 'taser' && s.armour !== 'none';
+          say(
+            st.k,
+            s,
+            miss
+              ? 'The ' + what + ' misses ' + name(s)
+              : vest
+                ? 'Armour stops the ' + what + ' on ' + name(s)
+                : name(s) + (st.k === 'pepper' ? ' is blinded by ' : ' is dropped by the ') + what,
+            true,
+            o,
+          );
+          ctx.noise(o, noise, 'a struggle');
+          if (!miss && !vest) {
+            s.held = null;
+            ctx.daze(s, stun);
+          } else if (['calm', 'wary'].includes(s.mode)) ctx.contact(s, o);
+        }
+        // Missed: try again while there is any left
+        if (preview || s.stun || !o[st.k]) next();
+        else st.t = 0;
         return;
       }
       if (st.k === 'arrest' || st.k === 'check' || st.k === 'secure') {
@@ -811,6 +885,20 @@ export function createOfficers(w: World, ctx: Turn): Officers {
         }
         return;
       }
+      if (st.k === 'sensor') {
+        if (!o.sensor || D.sensor) {
+          next();
+          continue;
+        }
+        if (run(GEAR.sensor.time, 'sensor')) {
+          o.sensor--;
+          D.sensor = true;
+          say('door', D, 'Sensor on the door', true, o);
+          report(o, 'Sensor on the door, holding');
+          next();
+        }
+        return;
+      }
       if (st.k === 'camera') {
         if (!o.camera) {
           next();
@@ -914,6 +1002,25 @@ export function createOfficers(w: World, ctx: Turn): Officers {
             ctx.openDoor(D, o, 'kick');
             next();
           }
+        }
+        return;
+      }
+      if (st.k === 'ram') {
+        if (!o.ram) {
+          next();
+          continue;
+        }
+        if (run(GEAR.ram.time, 'ram')) {
+          const behind = SIDES[st.d][1 - sideOf(S, o, st.d)];
+          ctx.noise(D, R.noise.kick, 'a door being rammed');
+          ctx.openDoor(D, o, 'ram');
+          const who = whoAt(behind, o);
+          if (who && !preview) {
+            say('bean', who, name(who) + ' is knocked back by the door');
+            if (sus(who)) ctx.daze(who, GEAR.ram.stun);
+            else who.stun = Math.max(who.stun, GEAR.ram.stun);
+          }
+          next();
         }
         return;
       }

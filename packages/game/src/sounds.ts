@@ -59,6 +59,22 @@ export const SOUNDS = {
   pistol: { files: ['pistol-1.mp3', 'pistol-2.mp3', 'pistol-3.mp3'], v: 1.1 },
   // Shotgun
   shotgun: { files: ['shotgun-1.mp3', 'shotgun-2.mp3', 'shotgun-3.mp3'], v: 1.5 },
+  // Beanbag shotgun
+  beanbag: { files: ['beanbag-1.mp3', 'beanbag-2.mp3'], v: 1.1 },
+  // A door is rammed in
+  ram: { files: ['ram-1.mp3', 'ram-2.mp3'], v: 1.2 },
+  // Taser
+  taser: { files: ['taser-1.mp3'], v: 0.5 },
+  // Pepper spray
+  spray: { files: ['spray-1.mp3', 'spray-2.mp3'], v: 0.4 },
+  // Tear gas comes out
+  hiss: { files: ['hiss-1.mp3'], v: 0.5 },
+  // Someone in tear gas
+  cough: { files: ['cough-1.mp3', 'cough-2.mp3'], v: 0.6, quiet: true },
+  // A door sensor goes off
+  beep: { files: ['beep-1.mp3'], v: 0.35, steady: true },
+  // A shot hits the shield
+  clang: { files: ['clang-1.mp3', 'clang-2.mp3'], v: 0.7 },
 } satisfies Record<string, Take>;
 
 /** A stretch that joins up with itself, with spare sound on both sides of the join. In seconds. */
