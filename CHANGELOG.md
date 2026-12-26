@@ -2,6 +2,14 @@
 
 ## Next
 
+### One Last Job
+
+- **A new way to play: an endless run.** One team of five takes one mission after another, from the smallest map to the largest, until a mission fails. Whoever goes down is out for the rest of the run, and your own place passes to the next officer. Once every map has been played, each mission adds a suspect and more armour. The officers have random names and looks, and basic equipment. The run saves itself, keeps a record of your best, and changes nothing in your career. Leaving a mission ends the run.
+
+### Menu
+
+- **A main menu.** The game now opens on a menu with the introduction, Career and One Last Job. Settings, rules and the progress file are there too, and the progress file now holds your best run.
+
 ### Career
 
 - **Career stats.** Your saved career now counts suspects downed, how many of those were unjustified, and hostages rescued, besides arrests and wounds, for the team and for each officer. The team also has its missions won and hostages lost. Open Career stats from the mission select. The debrief says who did what. Careers from 0.5 and 0.6 go on, and the page says how many of their missions ended before this was counted.

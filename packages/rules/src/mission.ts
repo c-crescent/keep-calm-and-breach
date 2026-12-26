@@ -23,7 +23,13 @@ export function createMission(w: World) {
       v: 2,
       map: M.id,
       seed,
-      setup: { start: setup.start || 0, gear, ...(setup.crew ? { crew: setup.crew } : {}) },
+      setup: {
+        start: setup.start || 0,
+        gear,
+        ...(setup.crew ? { crew: setup.crew } : {}),
+        ...(setup.run ? { run: setup.run } : {}),
+        ...(setup.hard ? { hard: setup.hard } : {}),
+      },
       turn: 1,
       rules: { ...RULES, ...rules },
       rolls: {},
@@ -41,7 +47,8 @@ export function createMission(w: World) {
       task: { blue: 'Following you', green: 'Following you' },
       stats: { shots: 0, bad: 0, arrests: 0, killsOk: 0, killsBad: 0, civBySquad: 0 },
     };
-    S.officers = start.at.map(([f, x, y], i): Officer => {
+    // A run goes on with whoever is left
+    S.officers = start.at.slice(0, setup.run?.who.length || 5).map(([f, x, y], i): Officer => {
       const k = gear[i];
       return {
         id: 'o' + (i + 1),
@@ -91,7 +98,8 @@ export function createMission(w: World) {
         return out;
       };
     const [least, most] = M.SPAWNS.count,
-      count = least + (((r('count') * (most - least + 1)) / 100) | 0),
+      hard = setup.hard || 0,
+      count = least + (((r('count') * (most - least + 1)) / 100) | 0) + hard,
       wing: Tile[] = [];
     for (const gap of [3.5, 2, 1])
       if (wing.length < count - 1)
@@ -104,7 +112,8 @@ export function createMission(w: World) {
           [-1, 0],
           [0, -1],
         ][r('face' + i) % 4],
-        armour: ArmourId = i ? (r('arm' + i) < (M.SPAWNS.armoured ?? 15) ? 'light' : 'none') : 'light';
+        armoured = Math.min(80, (M.SPAWNS.armoured ?? 15) + 8 * hard),
+        armour: ArmourId = i ? (r('arm' + i) < armoured ? 'light' : 'none') : 'light';
       return {
         id: 's' + (i + 1),
         n: i + 1,

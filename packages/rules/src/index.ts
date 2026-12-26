@@ -29,6 +29,7 @@ export { lesson } from './maps/lesson.ts';
 export { MAPS } from './maps/index.ts';
 export { CREW, crewOf, noService, ROSTER, swapIn, usualCrew } from './roster.ts';
 export { createRules, type Rules } from './rules.ts';
+export { runOrder, runStep } from './run.ts';
 export { gradeOf } from './score.ts';
 export { believedState, openFrame, previewTurn } from './view.ts';
 export type { Known, Result, TeamFrame, TeamView, TurnReport } from './view.ts';

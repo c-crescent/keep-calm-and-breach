@@ -81,10 +81,10 @@ export function setSquad(next: Profile[]) {
   squad = readSquad(next);
   store.set('squad', squad);
 }
-/** Who of the roster is on the mission that is showing, by place. */
-let aboard: number[] = [];
-export function setAboard(crew: number[]) {
+/** Who is on the mission that is showing, by place. */
+let aboard: Profile[] = [];
+export function setAboard(crew: Profile[]) {
   aboard = crew;
 }
 /** An officer's profile by their id in a mission: o1 to o5. */
-export const profile = (id: string): Profile => squad[aboard[+id.slice(1) - 1]];
+export const profile = (id: string): Profile => aboard[+id.slice(1) - 1];

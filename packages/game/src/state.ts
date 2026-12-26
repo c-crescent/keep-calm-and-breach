@@ -2,7 +2,8 @@
    ui.view is all the screen knows about the mission. The host decides what is in it. */
 import type { KeyName } from './keys.ts';
 import { M } from './rules.ts';
-import { setAboard } from './squad.ts';
+import { runProfile } from './faces.ts';
+import { setAboard, squad } from './squad.ts';
 import {
   believedState,
   crewOf,
@@ -92,6 +93,8 @@ interface Ui {
   panel: Panel | null;
   seenRooms: string[];
   asking: KeyName | null;
+  /** The player has pressed Leave once in a run, where leaving ends it. */
+  quitting: boolean;
   /** What the mission just won has changed: nothing for one that was loaded. */
   won: Won | null;
 }
@@ -118,6 +121,7 @@ export const ui = {
   panel: null,
   seenRooms: [],
   asking: null,
+  quitting: false,
   won: null,
 } as unknown as Ui;
 
@@ -130,7 +134,8 @@ export const els = (): Pair[] => (ui.scope === 'team' ? ['blue', 'green'] : ui.s
 export const team = () => els().flatMap(men);
 export function show(v: TeamView) {
   ui.view = v;
-  setAboard(crewOf(v.setup.crew));
+  const { run, crew } = v.setup;
+  setAboard(run ? run.who.map((n) => runProfile(run.face, n)) : crewOf(crew).map((n) => squad[n]));
   ui.world = believedState(v);
 }
 /** Whether the map's music plays at this moment, also halfway through a turn being played. */

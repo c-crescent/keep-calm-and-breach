@@ -21,6 +21,7 @@ import {
   thingMenu,
 } from './menu.ts';
 import { desk } from './missions.ts';
+import { jobScreen } from './job.ts';
 import {
   add,
   change,
@@ -183,6 +184,7 @@ export const DO: Record<KeyName, () => void> = {
   },
   save: async () => {
     if (ui.playing) return;
+    if (ui.view.setup.run) return say('A run saves itself after every turn.');
     say(
       (await ask({ type: 'save', slot: 'slot', desk: desk() })).ok
         ? 'Saved. Load it from the mission select.'
@@ -260,9 +262,19 @@ phone.addEventListener('change', () => {
 });
 $('replay').addEventListener('click', () => replay());
 $('go').addEventListener('click', go);
-function leave() {
+async function leave() {
+  const run = ui.view.setup.run;
+  // Leaving a mission of a run ends the run, so it takes a second press
+  if (run && !ui.view.over && !ui.quitting) {
+    ui.quitting = true;
+    return panels();
+  }
   if (ui.playing) finish();
-  missionSelect();
+  if (!run) return missionSelect();
+  // The turn that was playing may have ended the mission: then the debrief is on its way
+  if (ui.view.over) return;
+  await ask({ type: 'run-quit' });
+  jobScreen();
 }
 $('scrub').addEventListener('input', () => {
   ui.scrub = +$('scrub').value;

@@ -1,0 +1,169 @@
+/* One Last Job: the run from mission to mission, and that it leaves the career alone. */
+import { expect, test } from 'vitest';
+import { createHost } from '../src/host.ts';
+import { MAPS } from '../src/index.ts';
+import type { Orders, RunInfo, State, ToHost, ToPlayer } from '../src/index.ts';
+import { createRules } from '../src/rules.ts';
+import { endMission, newRun, runGear, runOrder, runSetup, runStep } from '../src/run.ts';
+import { readSave, writeSave } from '../src/saves.ts';
+import { randomPlayer } from '../tools/random-player.ts';
+
+type Answer<T extends ToPlayer['type']> = Extract<ToPlayer, { type: T }>;
+function table(saved: Record<string, string> = {}) {
+  let seed = 1;
+  const host = createHost({
+    maps: MAPS,
+    storage: {
+      read: (slot) => saved[slot] ?? null,
+      write: (slot, text) => {
+        saved[slot] = text;
+        return true;
+      },
+    },
+    newSeed: () => seed++ * 7919,
+  });
+  const ask = <T extends ToPlayer['type']>(type: T, msg: ToHost): Answer<T> => {
+    const answer = host.handle(msg);
+    expect(answer.type, JSON.stringify(answer).slice(0, 200)).toBe(type);
+    return answer as Answer<T>;
+  };
+  const run = (msg: ToHost = { type: 'run' }): RunInfo => ask('run', msg).run!;
+  const truth = (): State => readSave(JSON.parse(saved.run).mission)!.state;
+  return { ask, run, truth, saved, host };
+}
+const none: Orders = { cmd: {}, officers: {} };
+/** Ends the mission under way as it is told to, with these officers down. */
+function end(saved: Record<string, string>, over: 'won' | 'lost', down: number[] = []) {
+  const run = JSON.parse(saved.run),
+    save = readSave(run.mission)!;
+  save.state.over = over;
+  for (const i of down) save.state.officers[i].hp = 0;
+  saved.run = JSON.stringify(endMission(run, save.state, MAPS, 5));
+}
+
+test('a run begins with five officers, basic equipment and the smallest map', () => {
+  const { run } = table(),
+    r = run({ type: 'run-new' });
+  expect(r.officers.map((o) => o.n)).toEqual([0, 1, 2, 3, 4]);
+  expect(r).toMatchObject({ cleared: 0, score: 0, map: 'house', turn: null, over: null });
+  // Nothing that the career unlocks, whatever is asked for
+  const greedy = r.officers.map((o) => ({ n: o.n, gear: { ...o.gear, weapon: 'breachgun', items: ['ram', 'gas'] } }));
+  for (const o of run({ type: 'run-kit', officers: greedy as never }).officers) {
+    expect(o.gear.weapon).not.toBe('breachgun');
+    expect(o.gear.items).toEqual([]);
+  }
+});
+
+test('the maps go from small to large, and then get harder', () => {
+  const order = runOrder(MAPS),
+    size = (id: string) => MAPS.find((m) => m.id === id)!.SPAWNS.count[1];
+  expect(order).toHaveLength(11);
+  expect(order.map(size)).toEqual(order.map(size).sort((a, b) => a - b));
+  for (let n = 0; n < order.length; n++) expect(runStep(MAPS, n)).toEqual({ map: order[n], hard: 0 });
+  expect(runStep(MAPS, 11)).toEqual({ map: order[0], hard: 1 });
+  expect(runStep(MAPS, 23)).toEqual({ map: order[1], hard: 13 });
+
+  const house = createRules(MAPS.find((m) => m.id === 'house')!),
+    usual = house.newMission(3),
+    harder = house.newMission(3, { hard: 4 }),
+    most = house.newMission(3, { hard: 99 });
+  expect(harder.suspects).toHaveLength(usual.suspects.length + 4);
+  expect(most.suspects.length).toBeGreaterThan(harder.suspects.length);
+  expect(most.suspects.length).toBeLessThan(40);
+});
+
+test('every map can be started and played with fewer than five', () => {
+  for (const [i, map] of MAPS.entries())
+    for (let size = 1; size <= 4; size++) {
+      const rules = createRules(map),
+        run = newRun(MAPS, 1, 1);
+      run.officers = run.officers.slice(0, size);
+      let S = rules.newMission(i * 10 + size, runSetup(run, MAPS));
+      expect(S.officers).toHaveLength(size);
+      const player = randomPlayer(i * 100 + size, rules);
+      for (let t = 0; t < 12 && !S.over; t++) S = rules.resolveTurn(S, player.orders(S)).state;
+    }
+});
+
+test('a mission under way survives closing the page', () => {
+  const first = table(),
+    { view } = (first.run({ type: 'run-new' }), first.ask('mission', { type: 'run-go', start: 1 }));
+  expect(view.setup.start).toBe(1);
+  first.ask('turn', { type: 'orders', turn: 1, orders: none, desk: null });
+  first.ask('saved', { type: 'save', slot: 'auto', desk: { turn: 2 } });
+  const later = table(first.saved);
+  expect(later.run()).toMatchObject({ turn: 2, map: 'house' });
+  const back = later.ask('mission', { type: 'run-load' });
+  expect(back.desk).toEqual({ turn: 2 });
+  expect(back.view.turn).toBe(2);
+  // There is no drawing it again, and no other save to go back to
+  expect(later.host.handle({ type: 'run-go', start: 0 }).type).toBe('error');
+  expect(later.host.handle({ type: 'again' }).type).toBe('error');
+  expect(later.ask('saved', { type: 'save', slot: 'slot', desk: null }).ok).toBe(false);
+});
+
+test('a run leaves the career as it was', () => {
+  const career = table();
+  career.ask('mission', { type: 'new', map: 'house', setup: { start: 0, gear: runGear([{}, {}, {}, {}, {}]) } });
+  career.ask('turn', { type: 'orders', turn: 1, orders: none, desk: null });
+  career.ask('saved', { type: 'save', slot: 'slot', desk: null });
+  const before = { ...career.saved };
+  career.run({ type: 'run-new' });
+  career.ask('mission', { type: 'run-go', start: 0 });
+  const player = randomPlayer(4);
+  for (let t = 0; t < 400 && career.run().turn !== null; t++) {
+    const S = career.truth();
+    if (S.clear) career.ask('finished', { type: 'finish', desk: null });
+    else career.ask('turn', { type: 'orders', turn: S.turn, orders: player.orders(S), desk: null });
+  }
+  for (const slot of ['auto', 'slot', 'progress', 'service']) expect(career.saved[slot], slot).toBe(before[slot]);
+});
+
+test('whoever goes down is out, and your place is taken', () => {
+  const t = table();
+  t.run({ type: 'run-new' });
+  t.ask('mission', { type: 'run-go', start: 0 });
+  end(t.saved, 'won', [0, 3]);
+  const r = t.run();
+  expect(r).toMatchObject({ cleared: 1, fallen: [0, 3], map: runStep(MAPS, 1).map, turn: null, over: null });
+  expect(r.officers.map((o) => o.n)).toEqual([1, 2, 4]);
+  expect(r.last).toMatchObject({ map: 'house', won: true, down: [0, 3] });
+  const { view } = t.ask('mission', { type: 'run-go', start: 0 });
+  expect(view.officers.map((o) => o.id)).toEqual(['o1', 'o2', 'o3']);
+  expect(view.setup.run!.who).toEqual([1, 2, 4]);
+});
+
+test('a failed mission ends the run, and so does leaving one', () => {
+  const t = table();
+  t.run({ type: 'run-new' });
+  t.ask('mission', { type: 'run-go', start: 0 });
+  end(t.saved, 'lost');
+  expect(t.run().over).toMatchObject({ map: 'house' });
+  expect(t.host.handle({ type: 'run-go', start: 0 }).type).toBe('error');
+
+  expect(t.run({ type: 'run-new' }).over).toBeNull();
+  t.ask('mission', { type: 'run-go', start: 0 });
+  expect(t.run({ type: 'run-quit' }).over!.why).toBe('You left the mission');
+  expect(t.host.handle({ type: 'run-load' }).type).toBe('error');
+});
+
+test('the record keeps the longest run, then the higher score, and travels in the progress file', () => {
+  const t = table();
+  t.run({ type: 'run-new' });
+  t.ask('mission', { type: 'run-go', start: 0 });
+  // Only optional objectives are left, so the player finishes
+  const run = JSON.parse(t.saved.run),
+    save = readSave(run.mission)!;
+  save.state.clear = 1;
+  t.saved.run = JSON.stringify({ ...run, mission: writeSave(save, null) });
+  t.ask('mission', { type: 'run-load' });
+  t.ask('finished', { type: 'finish', desk: null });
+  const best = t.ask('run', { type: 'run' }).record;
+  expect(best.missions).toBe(1);
+  t.run({ type: 'run-new' });
+  expect(t.ask('run', { type: 'run' }).record).toEqual(best);
+
+  const other = table();
+  other.ask('progress', { type: 'import', progress: { v: 1, done: {} }, record: best });
+  expect(other.ask('progress', { type: 'progress' }).record).toEqual(best);
+});

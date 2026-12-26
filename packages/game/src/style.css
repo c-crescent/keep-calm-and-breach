@@ -1901,6 +1901,74 @@ output {
   font-size: 18px;
   font-weight: 700;
 }
+/* The main menu, and the run of One Last Job */
+#home .in,
+#run .in {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  align-items: start;
+  padding-top: min(6vh, 60px);
+}
+#home .job.intro {
+  margin-top: 26px;
+}
+.modes {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.mode {
+  display: grid;
+  gap: 4px;
+  padding: 18px 22px;
+  text-align: start;
+  border-radius: 14px;
+  background: #15171be6;
+}
+.mode b {
+  font-size: 24px;
+  font-weight: 800;
+}
+.mode span {
+  color: var(--soft);
+}
+.mode small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.mode:hover {
+  background: #2c3037;
+}
+.mode.next {
+  background: var(--white);
+  color: #101215;
+}
+.mode.next span,
+.mode.next small {
+  color: #4b5057;
+}
+.mode.next:hover {
+  background: #fff;
+}
+#run .state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 26px;
+}
+#run .state .btns {
+  margin-top: 8px;
+}
+.terms {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 20px;
+}
+#run .faces {
+  flex-wrap: wrap;
+}
+#run .faces > * {
+  flex: 0 0 calc((100% - 16px) / 3);
+}
 /* The career in numbers */
 #career {
   background: linear-gradient(180deg, #0f1319, #090b0e);
@@ -2283,6 +2351,8 @@ output {
     min-height: 64px;
     order: -1;
   }
+  #home .in,
+  #run .in,
   #missions .in,
   #team .in,
   #brief .in {
