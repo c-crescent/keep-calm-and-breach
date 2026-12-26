@@ -1,27 +1,51 @@
 # Changelog
 
-## Next
+## 0.6 (26 December 2026)
 
-- **An introduction for new players.** A short exercise in the training house, open from the start, teaches five things one at a time: move, look under a door, line up, challenge and arrest. Each step waits until you have done it. A colleague plays the suspect, so nobody can be hurt. Skip it whenever you like, or play it again from the mission select. It unlocks nothing and leaves your saves and records alone.
+Your missions are now a career, with a roster of eight officers who keep their own equipment and service records. Two more missions make eleven, new players get an introduction, and the game explains itself as you play. Saves and progress from earlier versions still open.
+
+### Missions
+
 - **A new mission: the training house.** Armed men hold a police practice building, instructors and recruits included. Every room is a corner or two away from the next and no view indoors is long. There are three ways in. It opens after the courthouse and asks for a leader alive and a marked rota, both optional.
-- **The corner mirror,** unlocked by the training house. From beside a corner or an open doorway, an officer holds it out and sees what is round it without stepping out. It takes longer than a look, shows only what is near, and a suspect who sees it may notice. It fills one slot. Pick the spot you want to see and choose "Look here with the mirror".
-- **Career mode, with a roster of eight.** Your missions are now a career, and three more officers join your five. Before each mission, choose who goes and who takes which place, yours included: under Officer in the equipment, or in the roster. Everyone is fit for every mission.
 - **A roadside motel,** opened by completing the training house. Every room opens onto a walkway and most have a second way out, so suspects can slip from one to the next behind you. From upstairs they look down on the car park. Most of them wear body armour.
-- **Breaching shotgun.** Completing the motel gives it. It shoots the lock out of a door at once, and everyone hears it. A wedge or a steel door holds.
-- **Ammunition choice,** also from the motel, under Weapons and for each officer. Armour-piercing rounds ignore armour, but can hit whoever stands behind. Hollow-points hit harder where there is no armour, and armour stops half of them.
+
+### Career
+
+- **Career mode, with a roster of eight.** Your missions are now a career, and three more officers join your five. Before each mission, choose who goes and who takes which place, yours included: under Officer in the equipment, or in the roster. Everyone is fit for every mission.
 - **Equipment belongs to the officer.** It comes along when they change places, and waits for them while they are in reserve.
 - **Service records.** Each officer's missions, arrests and wounds are counted, in missions won and lost. They are only for show. The debrief says who made the arrests.
-- **Nothing is lost from 0.5.** Completed missions, scores, unlocks, names, looks and equipment carry over. The progress file now holds the whole career, and older files still load.
+
+### Learning the game
+
+- **An introduction for new players.** A short exercise in the training house, open from the start, teaches five things one at a time: move, look under a door, line up, challenge and arrest. Each step waits until you have done it. A colleague plays the suspect, so nobody can be hurt. Skip it whenever you like, or play it again from the mission select. It unlocks nothing and leaves your saves and records alone.
 - **Hints during play.** The first time something comes up, such as a trapped door, a fake surrender or a wounded hostage, a short card explains it. At most one shows each turn, and each shows once. The settings turn them off or repeat them.
 - **The rules, in the game.** When a shot is justified, how the score works, how far noise carries, how doors, suspects and hostages behave, and what each piece of equipment does. Press `I`, or open it from the settings or the mission select.
+
+### Equipment
+
+- **The corner mirror,** unlocked by the training house. From beside a corner or an open doorway, an officer holds it out and sees what is round it without stepping out. It takes longer than a look, shows only what is near, and a suspect who sees it may notice. It fills one slot. Pick the spot you want to see and choose "Look here with the mirror".
+- **Breaching shotgun.** Completing the motel gives it. It shoots the lock out of a door at once, and everyone hears it. A wedge or a steel door holds.
+- **Ammunition choice,** also from the motel, under Weapons and for each officer. Armour-piercing rounds ignore armour, but can hit whoever stands behind. Hollow-points hit harder where there is no armour, and armour stops half of them.
+
+### Orders
+
 - **Clear rooms yourself.** Your own officer can now be told to open, bang, kick, ram or blow a door and clear the room behind it, or to clear a room you pick, like Blue and Green. They go in, look everywhere, arrest whoever gives up, see to hostages, bag evidence and leave a light stick. These orders join your plan, so you can walk somewhere first and go on afterwards.
-- **A settings menu.** Leave, Save, the radio log and the keys now sit behind one Settings button, with the sound and motion settings. Esc opens it, and it is on the mission select too. All keys work as before.
-- **More map on a phone.** The map now fills the whole screen. The buttons are much smaller, say less and float over its edges, and every order along the bottom shows at once. What the selected group is doing stands beside the time.
-- **Separate volumes** for effects, background (weather and room) and music. Your old volume carries over.
-- **The debrief in tabs.** Score, Team and What happened take turns, so the end of a mission always fits the window. Only a long log scrolls, inside its own tab. Under Team, every officer has a tab with what they carried.
-- **Reduced motion** can be switched on in the game. It starts as your system has it.
 - **Light stick here.** Pick a spot and your officer walks there and drops one.
 - **Right-click the floor** on a computer for every order there. A click still walks.
+
+### Screen and sound
+
+- **A settings menu.** Leave, Save, the radio log and the keys now sit behind one Settings button, with the sound and motion settings. Esc opens it, and it is on the mission select too. All keys work as before.
+- **The debrief in tabs.** Score, Team and What happened take turns, so the end of a mission always fits the window. Only a long log scrolls, inside its own tab. Under Team, every officer has a tab with what they carried.
+- **More map on a phone.** The map now fills the whole screen. The buttons are much smaller, say less and float over its edges, and every order along the bottom shows at once. What the selected group is doing stands beside the time.
+- **Separate volumes** for effects, background (weather and room) and music. Your old volume carries over.
+- **Reduced motion** can be switched on in the game. It starts as your system has it.
+
+### Coming from an earlier version
+
+- **Nothing is lost from 0.5.** Completed missions, scores, unlocks, names, looks and equipment carry over. The progress file now holds the whole career, and older files still load.
+- If you have completed the courthouse, the training house is open.
+- A mission already under way can be played on, with your usual five officers.
 
 ## 0.5 (25 December 2026)
 

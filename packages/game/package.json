@@ -1,6 +1,6 @@
 {
   "name": "@kcb/game",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "The screen: map, menus, sound. Talks to the rules through a connection.",
   "type": "module",
@@ -12,6 +12,6 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
-    "@kcb/rules": "0.5.0"
+    "@kcb/rules": "0.6.0"
   }
 }
