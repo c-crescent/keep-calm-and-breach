@@ -61,6 +61,8 @@ export interface Story {
   /** Paved strips outside: x, y, width, height. */
   paths: [x: number, y: number, w: number, h: number][];
   light: Light;
+  /** Walls in a colour of their own, such as the sides of a steel container: floor, x, y, w, h, colour. */
+  painted?: [floor: number, x: number, y: number, w: number, h: number, colour: string][];
   /** Where the police cars throw their light: first red, then blue. In tiles. */
   beacons: [red: [x: number, y: number], blue: [x: number, y: number]];
   /** The scene behind the briefing and the debrief. lit: while it is still going on. */

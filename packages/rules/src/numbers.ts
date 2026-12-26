@@ -58,6 +58,8 @@ export interface Weapon {
   dmg: (distance: number) => number;
   /** Knocks people over and never wounds them. */
   soft?: boolean;
+  /** How far a shot is heard, in metres, when it is quieter than RULES.noise.shot. */
+  noise?: number;
 }
 export const WEAPON: Record<WeaponId, Weapon> = {
   pistol: { name: 'Pistol', acc: 84, fall: 5, rate: 7, dmg: () => 1 },
@@ -67,6 +69,7 @@ export const WEAPON: Record<WeaponId, Weapon> = {
   beanbag: { name: 'Beanbag shotgun', acc: 94, fall: 7, rate: 12, dmg: () => 1, soft: true },
   pepperball: { name: 'Pepper-ball gun', acc: 92, fall: 4, rate: 8, dmg: () => 1, soft: true },
   breachgun: { name: 'Breaching shotgun', acc: 90, fall: 10, rate: 11, dmg: (d) => (d <= 3 ? 2 : 1) },
+  quietsmg: { name: 'Suppressed submachine gun', acc: 92, fall: 7, rate: 4, dmg: () => 1, noise: 6 },
 };
 /** For the maps with music. Like WOUND, kept apart from RULES, which every save carries a copy of. */
 export const MUSIC = {
@@ -157,6 +160,9 @@ export const GEAR = {
   bombkit: { disarm: 10 },
   /** reach: how far it shows, in metres. notice: how often, out of 100, someone calm who could see it does, and from how near. */
   mirror: { time: 15, reach: 8, notice: 25, near: 5 },
+  /** A thrown camera. reach: how far it sees, in metres. notice: how often, out of 100, someone calm who sees it from
+      that near breaks it, when it lands and after each turn. land: how far off it is heard landing. */
+  throwcam: { reach: 8, notice: 20, near: 4, land: 3 },
   /** Extra time for each step. */
   shield: { slow: 1 },
   gas: {

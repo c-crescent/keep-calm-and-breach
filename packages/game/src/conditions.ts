@@ -234,7 +234,7 @@ export function conditions(M: GameMap, view?: TeamView): Item[] {
     list.push({
       id: 'footsteps',
       icon: ICON.footsteps,
-      label: 'Creaking floors',
+      label: M.id === 'yard' ? 'Dead of night' : 'Creaking floors',
       short: 'Footsteps carry further',
       text: 'It is so quiet that walking is heard from much further away, yours and theirs. Crouching stays silent.',
       state: 'on',
@@ -245,7 +245,9 @@ export function conditions(M: GameMap, view?: TeamView): Item[] {
       icon: ICON[w.kind],
       label: w.name,
       short: 'Reports who it sees',
-      text: 'Reports who it sees through the windows and open doors. It never shoots.',
+      text: w.area
+        ? 'Reports who it sees in the long lane it covers. It never shoots.'
+        : 'Reports who it sees through the windows and open doors. It never shoots.',
       state: 'on',
     });
   return list;

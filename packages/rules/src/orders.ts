@@ -76,7 +76,8 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
         return to && { k: 'face', to };
       }
       case 'flash':
-      case 'gas': {
+      case 'gas':
+      case 'throwcam': {
         const to = standable(s.to);
         return to && { k: s.k, to };
       }
@@ -179,7 +180,15 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
     }
     if (k === 'cut') return M.MUSIC ? base : null;
     if (k === 'release') return M.RELEASE ? base : null;
-    if (k === 'move' || k === 'flash' || k === 'gas' || k === 'look' || k === 'mic' || k === 'mirror') {
+    if (
+      k === 'move' ||
+      k === 'flash' ||
+      k === 'gas' ||
+      k === 'throwcam' ||
+      k === 'look' ||
+      k === 'mic' ||
+      k === 'mirror'
+    ) {
       const to = k === 'look' ? tile(c.to) : standable(c.to);
       return to && { ...base, to };
     }
