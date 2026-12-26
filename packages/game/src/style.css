@@ -1963,6 +1963,61 @@ output {
   gap: 6px;
   padding-inline-start: 20px;
 }
+#run .modes {
+  justify-self: stretch;
+}
+#run .mode {
+  align-content: start;
+}
+#run .mode b {
+  font-size: 19px;
+}
+.team li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.team .face {
+  flex: none;
+  width: 42px;
+}
+.team li > span:not(.do) {
+  flex: 1;
+  min-width: 0;
+}
+.team b,
+.team small {
+  display: block;
+}
+.team small {
+  color: var(--dim);
+  font-size: 13px;
+}
+.team i {
+  color: var(--sus);
+  font-style: normal;
+}
+.team .do {
+  display: grid;
+  gap: 4px;
+}
+.team .do button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.team [aria-disabled='true'] {
+  opacity: 0.4;
+}
+.found {
+  display: grid;
+  gap: 6px;
+}
+.found li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 #run .faces {
   flex-wrap: wrap;
 }

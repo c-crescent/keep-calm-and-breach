@@ -29,6 +29,7 @@ export function createMission(w: World) {
         ...(setup.crew ? { crew: setup.crew } : {}),
         ...(setup.run ? { run: setup.run } : {}),
         ...(setup.hard ? { hard: setup.hard } : {}),
+        ...(setup.ease ? { ease: setup.ease } : {}),
       },
       turn: 1,
       rules: { ...RULES, ...rules },
@@ -62,7 +63,10 @@ export function createMission(w: World) {
         weapon: k.weapon,
         ...(k.ammo ? { ammo: k.ammo } : {}),
         armour: k.armour,
-        hp: ARMOUR[k.armour].hits,
+        // A wound from an earlier mission of a run
+        ...(setup.run?.wounded?.includes(setup.run.who[i])
+          ? { hurt: 1 as const, hp: ARMOUR[k.armour].hits - 1 }
+          : { hp: ARMOUR[k.armour].hits }),
         max: ARMOUR[k.armour].hits,
         ...countItems(k.items.concat((M.LENDS || []).filter((id) => !k.items.includes(id)))),
         mode: 'justified',
@@ -99,7 +103,10 @@ export function createMission(w: World) {
       };
     const [least, most] = M.SPAWNS.count,
       hard = setup.hard || 0,
-      count = least + (((r('count') * (most - least + 1)) / 100) | 0) + hard,
+      eased = (what: string) => (setup.ease?.what === what ? (setup.ease.strong ? 2 : 1) : 0),
+      drawn = least + (((r('count') * (most - least + 1)) / 100) | 0) + hard,
+      // The leader and one more are always there, whom a map may ask the team to take alive
+      count = Math.max(2, drawn - 2 * eased('suspects')),
       wing: Tile[] = [];
     for (const gap of [3.5, 2, 1])
       if (wing.length < count - 1)
@@ -112,7 +119,8 @@ export function createMission(w: World) {
           [-1, 0],
           [0, -1],
         ][r('face' + i) % 4],
-        armoured = Math.min(80, (M.SPAWNS.armoured ?? 15) + 8 * hard),
+        worn = Math.min(80, (M.SPAWNS.armoured ?? 15) + 8 * hard),
+        armoured = [worn, worn >> 1, 0][eased('armour')],
         armour: ArmourId = i ? (r('arm' + i) < armoured ? 'light' : 'none') : 'light';
       return {
         id: 's' + (i + 1),
@@ -215,12 +223,18 @@ export function createMission(w: World) {
       locked:
         d.kind === 'steel' ||
         (!M.DRILL &&
+          eased('traps') < 2 &&
           (d.kind === 'outside'
             ? r('lock' + d.id) < 60
             : lead.includes(d.id)
               ? r('lock' + d.id) < 70
               : d.kind === 'door' && r('lock' + d.id) < 12)),
-      trapped: !M.DRILL && d.kind !== 'arch' && d.kind !== 'steel' && r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
+      trapped:
+        !M.DRILL &&
+        !eased('traps') &&
+        d.kind !== 'arch' &&
+        d.kind !== 'steel' &&
+        r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
       charge: false,
       wedged: false,
       knowLock: d.kind === 'steel',

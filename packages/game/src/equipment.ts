@@ -57,19 +57,22 @@ export interface Team {
   /** Everyone who could stand in a place: who they are, a line about them, and where they are now, -1 in reserve. */
   choices: () => { id: number; p: Profile; text: string; place: number }[];
   assign: (id: number, place: number) => void;
-  /** Whether a piece that missions unlock is still out of reach, and what to say of it. */
-  shut: (gear: NewGear) => boolean;
+  /** How many of a piece that missions unlock the officer in this place may carry, and what to say when it is none. */
+  spare: (gear: NewGear, place: number) => number;
   why: (gear: NewGear) => string;
+  /** Takes back whatever a change has given out more often than there is. first: whose choice counts first. */
+  settle?: (first: number) => void;
 }
 /** The team whose equipment is showing. */
 let team: Team;
 const needs = (id: string) =>
   id in AMMO ? ('ammo' as const) : (NEW_GEAR as string[]).includes(id) ? (id as NewGear) : null;
 /** Whether nobody can take this yet. */
-const shut = (id: string) => {
+const spare = (id: string) => {
   const gear = needs(id);
-  return !!gear && team.shut(gear);
+  return gear ? team.spare(gear, who) : Infinity;
 };
+const shut = (id: string) => !spare(id);
 const kitOf = (l: Loadout) =>
   (Object.keys(KITS) as KitId[]).find((k) => {
     const text = (q: Loadout) => [q.weapon, q.ammo, q.armour, ...q.items.slice().sort()].join();
@@ -150,7 +153,7 @@ const lists: Record<Tab, (now: Loadout) => string> = {
   item: (now) =>
     ITEM_IDS.map((id) => {
       const n = now.items.filter((q) => q === id).length,
-        off = !shut(id) && (now.items.length >= SLOTS || (!!ITEMS[id].single && n > 0));
+        off = !shut(id) && (now.items.length >= SLOTS || (!!ITEMS[id].single && n > 0) || n >= spare(id));
       return row({
         id: 'item:' + id,
         art: gearIcon(id, 42),
@@ -253,9 +256,15 @@ export function equipmentClick(d: DOMStringMap): boolean {
     change({});
     tab = 'item';
   }
-  if (kind === 'item' && items.length < SLOTS && !(ITEMS[id as ItemId].single && items.includes(id as ItemId))) {
+  if (
+    kind === 'item' &&
+    items.length < SLOTS &&
+    !(ITEMS[id as ItemId].single && items.includes(id as ItemId)) &&
+    items.filter((q) => q === id).length < spare(id)
+  ) {
     items.push(id as ItemId);
     change(id === 'shield' ? { weapon: 'pistol' } : {});
   }
+  team.settle?.(who);
   return true;
 }

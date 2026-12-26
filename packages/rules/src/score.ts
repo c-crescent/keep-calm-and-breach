@@ -16,7 +16,7 @@ export function score(S: State) {
   const st = S.stats,
     dead = S.civs.filter((c) => c.hp <= 0).length,
     down = S.officers.filter((o) => o.hp <= 0).length,
-    hurt = S.officers.filter((o) => o.hp > 0 && o.hp < o.max).length;
+    hurt = S.officers.filter((o) => o.hp > 0 && o.hp < o.max - (o.hurt || 0)).length;
   const rows: [string, number, number][] = [
     ...(S.goals || []).map((g): [string, number, number] => {
       const done = +(g.end === 'done');

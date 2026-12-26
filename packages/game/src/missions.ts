@@ -72,7 +72,11 @@ export async function start(message: Extract<ToHost, { type: 'new' | 'again' | '
         (M.DRILL
           ? ''
           : ' ' +
-            (r.view.setup.hard ? 'More armed than usual, ' : D.intel.suspects + ' armed, ') +
+            (r.view.setup.ease?.what === 'suspects'
+              ? 'Fewer armed than usual, '
+              : r.view.setup.hard
+                ? 'More armed than usual, '
+                : D.intel.suspects + ' armed, ') +
             D.intel.hostages +
             ' hostages. Go when ready.'),
       from: 'Control',

@@ -20,6 +20,10 @@ interface Answers {
   run: 'run';
   'run-new': 'run';
   'run-kit': 'run';
+  'run-squad': 'run';
+  'run-aid': 'run';
+  'run-reward': 'run';
+  'run-map': 'run';
   'run-go': 'mission';
   'run-load': 'mission';
   'run-quit': 'run';

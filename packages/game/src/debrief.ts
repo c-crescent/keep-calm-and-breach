@@ -16,6 +16,7 @@ import { ask } from './connection.ts';
 import { homeScreen } from './home.ts';
 import { jobScreen, newRun, recordLine, tally } from './job.ts';
 import { $, button, esc, store, tabKey } from './dom.ts';
+import { runProfile } from './faces.ts';
 import { gearIcon } from './gear-icons.ts';
 import { endLesson } from './lesson.ts';
 import { start } from './missions.ts';
@@ -106,7 +107,9 @@ export async function debrief() {
     opened = ui.won ? ui.won.after.open.filter((id) => !ui.won!.before.open.includes(id)) : [],
     next = job ? undefined : standing.open[standing.open.indexOf(ui.view.map) + 1],
     lost = ui.view.officers.filter((o) => o.hp <= 0).map((o) => profile(o.id).name),
+    hurt = run && !run.over ? run.officers.filter((o) => o.wounded).map((o) => runProfile(run.face, o.n).name) : [],
     news = [
+      ...(hurt.length ? [['Wounded', hurt.join(' and ')]] : []),
       ...(run && !run.over && lost.length ? [['Out of the run', lost.join(' and ')]] : []),
       ...(run ? [[run.over ? 'The run is over' : 'The run', tally(run)]] : []),
       ...(fresh.length ? [['Unlocked', gearNames(fresh)]] : []),
