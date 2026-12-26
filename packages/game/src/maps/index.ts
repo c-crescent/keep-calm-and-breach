@@ -14,6 +14,7 @@ import { motelStory } from './motel.ts';
 import { officeStory } from './office.ts';
 import { shopStory } from './shop.ts';
 import { trainingStory } from './training.ts';
+import { yardStory } from './yard.ts';
 
 /** One story for each map, by the map's id. */
 const STORIES: Record<string, Story> = {
@@ -28,6 +29,7 @@ const STORIES: Record<string, Story> = {
   court: courtStory,
   training: trainingStory,
   motel: motelStory,
+  yard: yardStory,
 };
 
 /** In the order in which they open. */

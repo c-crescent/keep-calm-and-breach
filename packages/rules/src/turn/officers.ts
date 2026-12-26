@@ -759,8 +759,8 @@ export function createOfficers(
         sweep(o, st, wants);
         return;
       }
-      if (st.k === 'flash' || st.k === 'gas') {
-        const what = st.k === 'gas' ? 'tear gas' : 'flashbang';
+      if (st.k === 'flash' || st.k === 'gas' || st.k === 'throwcam') {
+        const what = st.k === 'gas' ? 'tear gas' : st.k === 'throwcam' ? 'camera' : 'flashbang';
         if (!o[st.k]) {
           next();
           continue;
@@ -798,6 +798,7 @@ export function createOfficers(
             t: 0,
             g: st.g,
             ...(st.k === 'gas' ? { gas: 1 } : {}),
+            ...(st.k === 'throwcam' ? { cam: 1 } : {}),
           });
           next();
         }

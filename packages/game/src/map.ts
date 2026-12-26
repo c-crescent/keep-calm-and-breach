@@ -334,6 +334,13 @@ export function draw() {
         .join(''),
   );
   piece(
+    'cameras',
+    (F.cams || [])
+      .filter(here)
+      .map((q) => Art.camera(q))
+      .join(''),
+  );
+  piece(
     'mirrors',
     F.officers
       .filter((o) => o.peek && here(o.peek))
@@ -417,6 +424,10 @@ export function paths() {
         const [x, y] = mid(s.to);
         g += `<circle cx="${x}" cy="${y}" r="${GEAR.gas.radius * C}" fill="#dcd9b4" fill-opacity=".14" stroke="#dcd9b4" stroke-opacity=".6" stroke-width="2" stroke-dasharray="3 8"/><circle cx="${x}" cy="${y}" r="7" fill="#dcd9b4" stroke="#0c0d0f" stroke-width="2"/>`;
       }
+      if (s.k === 'throwcam' && s.to.f === ui.floor) {
+        const [x, y] = mid(s.to);
+        g += `<circle cx="${x}" cy="${y}" r="${GEAR.throwcam.reach * C}" fill="#8fd8ff" fill-opacity=".07" stroke="#8fd8ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="3 8"/><circle cx="${x}" cy="${y}" r="7" fill="#8fd8ff" stroke="#0c0d0f" stroke-width="2"/>`;
+      }
       if (s.k === 'flash' && s.to.f === ui.floor) {
         const [x, y] = mid(s.to);
         g += `<circle cx="${x}" cy="${y}" r="${3.6 * C}" fill="#fff" opacity=".1"/><circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0c0d0f" stroke-width="2"/>`;
@@ -454,6 +465,8 @@ export const CAP: Record<string, string> = {
   sensor: 'Door opened',
   gas: 'Tear gas',
   cough: 'Coughing',
+  camdown: 'Camera down',
+  cambroken: 'Camera lost',
   block: 'Shield holds',
   vest: 'Armour stops it',
   bean: 'Knocked over',
@@ -494,7 +507,7 @@ export function fx(F: Frame) {
   for (const f of F.fly)
     if (f.f === ui.floor || f.of === ui.floor) {
       const t = f.t / 10;
-      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="${f.gas ? '#dcd9b4' : '#d6d8dc'}" stroke="#0c0d0f" stroke-width="2"/>`;
+      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="${f.gas ? '#dcd9b4' : f.cam ? '#8fd8ff' : '#d6d8dc'}" stroke="#0c0d0f" stroke-width="2"/>`;
     }
   L.fx.innerHTML = g;
 }

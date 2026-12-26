@@ -73,7 +73,10 @@ export function createSight(w: Tables) {
       const set = q.tiles.get(I(p));
       return set !== undefined && SETS[set].every((d) => S.doors[d].open);
     });
-  const squadSees = (S: State, p: Tile) => S.officers.some((o) => eyesOn(S, o, p)) || !!watcherOf(S, p);
+  /** What a thrown camera shows: everything near it, all round. */
+  const camOn = (S: State, c: Tile, p: Tile) => c.f === p.f && dist(c, p) <= GEAR.throwcam.reach && clearLine(S, c, p);
+  const squadSees = (S: State, p: Tile) =>
+    S.officers.some((o) => eyesOn(S, o, p)) || !!watcherOf(S, p) || !!S.cams?.some((c) => camOn(S, c, p));
   function visible(S: State) {
     const out = new Uint8Array(N),
       clear = passable(S);
@@ -90,6 +93,7 @@ export function createSight(w: Tables) {
         else if (o.peek && peekSees(S, o, p)) out[i] = 1;
       }
     }
+    for (const c of S.cams || []) for (const p of SHOWN) if (camOn(S, c, p)) out[I(p)] = 1;
     for (const q of WATCH) for (const [i, set] of q.tiles) if (clear(set)) out[i] = 1;
     return out;
   }

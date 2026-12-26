@@ -177,7 +177,8 @@ export function takeReward(run: Run, pick: number): Run {
     // They arrive carrying it
     const { gear } = officer;
     if (piece === 'ammo') gear.ammo = 'pierce';
-    else if (piece === 'beanbag' || piece === 'pepperball' || piece === 'breachgun') gear.weapon = piece;
+    else if (piece === 'beanbag' || piece === 'pepperball' || piece === 'breachgun' || piece === 'quietsmg')
+      gear.weapon = piece;
     else gear.items = [piece, ...gear.items.slice(0, 2)];
   }
   return settle({

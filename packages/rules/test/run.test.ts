@@ -59,13 +59,13 @@ test('a run begins with five officers, basic equipment and the smallest map', ()
 test('the maps go from small to large, and then get harder', () => {
   const order = runOrder(MAPS),
     size = (id: string) => MAPS.find((m) => m.id === id)!.SPAWNS.count[1];
-  expect(order).toHaveLength(11);
+  expect(order).toHaveLength(12);
   expect(order.map(size)).toEqual(order.map(size).sort((a, b) => a - b));
-  expect([0, 10, 11, 23].map((n) => runHard(MAPS, n))).toEqual([0, 0, 1, 13]);
+  expect([0, 11, 12, 24].map((n) => runHard(MAPS, n))).toEqual([0, 0, 1, 13]);
   // Two maps to choose from: the smallest that have not had their turn
   expect(runOffer(MAPS, [])).toEqual(order.slice(0, 2));
   expect(runOffer(MAPS, [order[1]])).toEqual([order[0], order[2]]);
-  expect(runOffer(MAPS, order.slice(0, 10))).toEqual([order[10], order[0]]);
+  expect(runOffer(MAPS, order.slice(0, 11))).toEqual([order[11], order[0]]);
 
   const house = createRules(MAPS.find((m) => m.id === 'house')!),
     usual = house.newMission(3),

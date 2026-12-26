@@ -480,6 +480,92 @@ const FURN: Record<string, (o: Box) => string> = {
         path(`M${x + 6} ${y + 13}h27M${x + 6} ${y + 25}h27`, '#5b4733', 2)
       );
     }).join(''),
+  // Shipping containers stacked high, ribbed along their length
+  container: (o) => {
+    const [x, y, w, h] = box(o, 1),
+      along = w >= h,
+      colour = ['#8a3f34', '#2f5f7c', '#47684c', '#9a7430', '#5b4a72', '#56616c'][(o.x * 7 + o.y * 3) % 6];
+    return (
+      rect(x + 4, y + 8, w, h, '#00000052', 2) +
+      rect(x, y, w, h, colour, 2) +
+      path(
+        Array.from({ length: Math.floor((along ? w : h) / 13) }, (_, i) =>
+          along ? `M${x + 9 + i * 13} ${y + 4}v${h - 8}` : `M${x + 4} ${y + 9 + i * 13}h${w - 8}`,
+        ).join(''),
+        '#00000045',
+        4,
+      ) +
+      rect(x, y, w, h, 'none', 2, 'stroke="#14171b" stroke-width="2.5"')
+    );
+  },
+  // Chain link between posts: see through it, but not walk through
+  fence: (o) => {
+    const x = o.x * C,
+      y = o.y * C + 14,
+      w = o.w * C;
+    return (
+      path(
+        Array.from({ length: o.w * 4 }, (_, i) => `M${x + i * 10} ${y}l10 12M${x + i * 10 + 10} ${y}l-10 12`).join(''),
+        '#aab4bc',
+        1.2,
+      ) +
+      path(`M${x} ${y}h${w}M${x} ${y + 12}h${w}`, '#c3ccd3', 2) +
+      Array.from({ length: o.w + 1 }, (_, i) => rect(x + i * C - 2, y - 4, 4, 20, '#4b545c', 1)).join('')
+    );
+  },
+  // A lorry with its trailer, the cab at the bottom end
+  lorry: (o) => {
+    const [x, y, w, h] = box(o),
+      cab = C * 1.5;
+    return (
+      rect(x + 4, y + 7, w, h, '#0000004a', 6) +
+      rect(x, y, w, h - cab - 4, '#b9bec2', 3) +
+      path(
+        Array.from({ length: 6 }, (_, i) => `M${x + 4} ${y + 16 + i * ((h - cab - 24) / 6)}h${w - 8}`).join(''),
+        '#8b9298',
+        2,
+      ) +
+      rect(x + w / 2 - 6, y + h - cab - 5, 12, 9, '#23282d') +
+      rect(x + 3, y + h - cab + 3, w - 6, cab - 3, '#8a3f34', 9) +
+      rect(x + 9, y + h - 24, w - 18, 13, '#151b24', 4) +
+      circ(x + 13, y + h - 5, 4, '#e9dfb8') +
+      circ(x + w - 13, y + h - 5, 4, '#e9dfb8')
+    );
+  },
+  van: (o) => {
+    const [x, y, w, h] = box(o);
+    return (
+      slab(o, '#d3d6d8', 12) +
+      rect(x + w - 44, y + 6, 24, h - 12, '#151b24', 6) +
+      rect(x + 10, y + 8, w - 66, h - 16, '#bfc3c6', 3) +
+      circ(x + w - 6, y + 16, 4, '#e9dfb8') +
+      circ(x + w - 6, y + h - 16, 4, '#e9dfb8')
+    );
+  },
+  forklift: (o) => {
+    const [x, y, w, h] = box(o, 5);
+    return (
+      rect(x + 3, y + 5, w, h, '#0000003a', 6) +
+      rect(x, y, w * 0.68, h, '#d9a32b', 7) +
+      rect(x + w * 0.18, y + 5, w * 0.3, h - 10, '#23282d', 3) +
+      path(
+        w >= h
+          ? `M${x + w * 0.68} ${y + 6}h${w * 0.3}M${x + w * 0.68} ${y + h - 6}h${w * 0.3}`
+          : `M${x + 6} ${y + h * 0.68}v${h * 0.3}M${x + w - 6} ${y + h * 0.68}v${h * 0.3}`,
+        '#8b9298',
+        5,
+      )
+    );
+  },
+  // A leg of the crane, bolted to its wheels
+  craneleg: (o) => {
+    const [x, y, w, h] = box(o, 4);
+    return (
+      slab(o, '#8a4b32', 4, 4) +
+      rect(x + 8, y + 8, w - 16, h - 16, '#a85c3c', 3) +
+      path(`M${x + 8} ${y + 8}l${w - 16} ${h - 16}M${x + w - 8} ${y + 8}l${16 - w} ${h - 16}`, '#6d3a26', 4)
+    );
+  },
   car: (o) => {
     const [x, y, w, h] = box(o);
     // Parked nose up, usually in a row, so neighbours differ in colour
@@ -504,6 +590,25 @@ const FURN: Record<string, (o: Box) => string> = {
 const chair = (down = false) =>
   rect(-12, -11, 24, 22, down ? '#8a7150' : '#94795a', 4) + rect(-14, -12, 6, 24, '#6d583f', 3);
 const DECOR: Record<string, (w: number, h: number) => string> = {
+  water: (w, h) =>
+    rect(-w / 2, -h / 2, w, h, '#14283a') +
+    path(
+      Array.from(
+        { length: Math.floor(w / 46) },
+        (_, i) => `M${-w / 2 + i * 46 + 8} ${((i % 3) - 1) * 16}q9 -6 18 0t18 0`,
+      ).join(''),
+      '#4c7590',
+      2,
+    ) +
+    rect(-w / 2, h / 2 - 7, w, 7, '#8b9298'),
+  bollard: () => circ(2, 3, 10, '#00000040') + circ(0, 0, 10, '#23282d') + circ(0, 0, 5, '#d9a32b'),
+  // Painted along the middle of a lane
+  lanemark: (w) => path(`M${-w / 2} 0h${w}`, '#d9a32b', 3, 'stroke-dasharray="26 18" opacity=".65"'),
+  // The beams of the crane, high overhead: only their outline is drawn
+  gantry: (w, h) =>
+    rect(-w / 2 + 40, -h / 2 + 30, w - 80, 20, '#a85c3c', 3, 'opacity=".45"') +
+    rect(-w / 2 + 40, h / 2 - 50, w - 80, 20, '#a85c3c', 3, 'opacity=".45"') +
+    rect(-12, -h / 2 + 30, 24, h - 60, '#a85c3c', 3, 'opacity=".35"'),
   // Painted lines between parking bays that are 3 tiles wide, the first in the middle of the first tile
   bays: (w, h) =>
     path(
@@ -946,10 +1051,27 @@ export function floor(f: number) {
   g += `<path d="${shade}" fill="#00000030"/>`;
   for (const o of M.FURNITURE) if (o.f === f) g += FURN[o.kind](o);
   for (const [k, kind, x, y, w, h, a = 0] of D.decor) if (k === f && kind !== 'rug') g += decor(kind, x, y, w, h, a, f);
-  return { floor: g, wall: `<path d="${wall}" fill="${D.light.wall}"/>` + panes(f) };
+  let paint = '';
+  for (const [k, x, y, w, h, colour] of D.painted || [])
+    if (k === f)
+      for (let b = y; b < y + h; b++)
+        for (let a = x; a < x + w; a++)
+          if (M.cell(f, a, b) === '#') paint += rect(a * C, b * C, C + 0.5, C + 0.5, colour);
+  return { floor: g, wall: `<path d="${wall}" fill="${D.light.wall}"/>` + paint + panes(f) };
 }
 /** The mark of someone who looks in from outside: an eye and their name. x and y in tiles. */
-export const watcher = (w: { name: string }, x: number, y: number) =>
+export const watcher = (w: { name: string; area?: [number, number, number, number] }, x: number, y: number) =>
+  (w.area
+    ? rect(
+        w.area[0] * C + 2,
+        w.area[1] * C + 2,
+        w.area[2] * C - 4,
+        w.area[3] * C - 4,
+        'none',
+        6,
+        'stroke="#dfe5ea" stroke-width="2" stroke-dasharray="4 10" opacity=".45"',
+      )
+    : '') +
   `<g transform="translate(${x * C},${y * C})">${path('M-13 0q13 -14 26 0q-13 14 -26 0z', '#dfe5ea', 2.5)}${circ(0, 0, 4.5, '#dfe5ea')}<text x="20" y="5" font-size="15" font-weight="700" fill="#dfe5ea" stroke="#0c0d0f" stroke-width="5" paint-order="stroke">${w.name}</text></g>`;
 /** Glass in the outside walls, for the maps where someone looks in. */
 const panes = (f: number) =>
@@ -985,13 +1107,16 @@ const GUN: Record<WeaponId, [x: number, length: number, thickness: number]> = {
   beanbag: [6, 25, 7],
   pepperball: [6, 21, 6],
   breachgun: [6, 17, 8],
+  quietsmg: [6, 18, 6],
 };
 const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];
   // Guns that never wound are marked, so that nobody mistakes them: orange for beanbags, a red ball hopper for pepper
   return (
     rect(x, 7, l, t, '#08090a', 1) +
-    (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : w === 'pepperball' ? circ(x + 9, 10, 5, '#d9473a') : '')
+    (w === 'beanbag' ? rect(x + 11, 7, 8, t, '#f08c2e', 1) : w === 'pepperball' ? circ(x + 9, 10, 5, '#d9473a') : '') +
+    // The suppressor
+    (w === 'quietsmg' ? rect(x + l, 6, 11, 8, '#3a4048', 3) : '')
   );
 };
 /** A five-pointed star, r across: your own officer. */
@@ -1130,6 +1255,9 @@ export const note = (p: Tile, sign: 'music' | 'muted' | 'steel' | 'released') =>
 /** Something the team has found: a bomb, or evidence. */
 export const thing = (p: Tile, kind: 'bomb' | 'evidence', done: boolean) =>
   `<g transform="translate(${p.x * C + 20},${p.y * C + 20})" opacity="${done ? 0.6 : 1}"><circle r="15" fill="${kind === 'bomb' && !done ? '#ff5b45' : '#f3f3f0'}" stroke="#0c0d0f" stroke-width="2.5"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#0c0d0f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${done ? ICON.done : ICON[kind]}"/></g></g>`;
+/** A thrown camera where it came to rest, and how far it can see at most. */
+export const camera = (p: Tile) =>
+  `<g transform="translate(${p.x * C + 20},${p.y * C + 20})">${circ(0, 0, 10, '#1c2127', 'stroke="#8fd8ff" stroke-width="2.5"')}${circ(0, 0, 4, '#8fd8ff')}${circ(0, 0, 16, 'none', 'stroke="#8fd8ff" stroke-width="1.5" stroke-dasharray="3 5" opacity=".7"')}</g>`;
 /** A corner mirror held out from one tile over the next. */
 export const mirror = (from: { x: number; y: number }, eye: Pose) => {
   const x = eye.x * C + 20,

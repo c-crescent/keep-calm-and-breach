@@ -151,13 +151,16 @@ export function createMap(data: MapData) {
       );
     return null;
   }
-  /** What a watcher outside sees: through windows, and through doors when they are open. */
+  /** What a watcher outside sees: through windows, and through doors when they are open. One who covers a stretch out of
+      doors sees what lies in it, unless something tall is in the way. */
   const glass = (f: number, x: number, y: number) =>
-    !inside(f, x, y) || WINDOWS.some(([k, a, b]) => k === f && a === x && b === y);
+    (!inside(f, x, y) && cell(f, x, y) !== 'T') || WINDOWS.some(([k, a, b]) => k === f && a === x && b === y);
   function watched(w: Watcher, p: Tile, open: OpenTest) {
     const dx = p.x - w.x,
       dy = p.y - w.y;
-    if (!inside(p.f, p.x, p.y) || !w.floors.includes(p.f) || dx * dx + dy * dy > w.range * w.range) return null;
+    const [ax, ay, aw, ah] = w.area || [],
+      covered = w.area ? p.x >= ax! && p.x < ax! + aw! && p.y >= ay! && p.y < ay! + ah! : inside(p.f, p.x, p.y);
+    if (!covered || !w.floors.includes(p.f) || dx * dx + dy * dy > w.range * w.range) return null;
     return trace({ f: p.f, x: w.x, y: w.y }, p, () => p.f, null, open, glass);
   }
   // 120 degrees ahead, plus the tiles beside you. Looking along a flight works the same way, as the grids line up.

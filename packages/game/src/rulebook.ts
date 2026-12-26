@@ -40,6 +40,7 @@ const LOUD: [what: string, metres: number][] = [
   ['Trap, breaching charge', RULES.noise.blast],
   ['Breaching shotgun at a lock', GEAR.breachgun.noise],
   ['Gunshot', RULES.noise.shot],
+  ['Suppressed gunshot', WEAPON.quietsmg.noise!],
   ['Flashbang', RULES.noise.flash],
   ['Kick or ram at a door', RULES.noise.kick],
   ['Suspect forcing a wedged door', RULES.noise.force],
@@ -64,6 +65,7 @@ const ITEM_FACTS: Record<ItemId, string> = {
   bombkit: `A bomb takes ${seconds(TASK.defuse)}, a trapped door ${seconds(GEAR.bombkit.disarm)}.`,
   wallmic: `Takes ${seconds(GEAR.wallmic.time)} and hears ${metres(GEAR.wallmic.reach)} far.`,
   firstaid: `Takes ${seconds(GEAR.firstaid.time)} for an officer and ${seconds(GEAR.firstaid.treat)} for a bleeding hostage.`,
+  throwcam: `Thrown up to ${metres(RULES.throwMax)}, and shows ${metres(GEAR.throwcam.reach)} all round. A calm suspect within ${metres(GEAR.throwcam.near)} who sees it breaks it ${GEAR.throwcam.notice} times out of 100.`,
   mirror: `Takes ${seconds(GEAR.mirror.time)} and shows ${metres(GEAR.mirror.reach)}. A calm suspect within ${metres(GEAR.mirror.near)} who could see it notices ${GEAR.mirror.notice} times out of 100.`,
 };
 /** How often a gun hits at this distance, out of 100: standing still, and nothing in the way. */

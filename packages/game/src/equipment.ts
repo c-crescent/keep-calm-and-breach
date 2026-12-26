@@ -36,12 +36,11 @@ import { portrait } from './portrait.ts';
 import { BANDS, NO_BAND, PLACES, type Profile } from './squad.ts';
 import { plannedFor } from './unlocks.ts';
 
-const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'breachgun', 'beanbag', 'pepperball'];
+const WEAPONS: WeaponId[] = ['smg', 'quietsmg', 'rifle', 'shotgun', 'pistol', 'breachgun', 'beanbag', 'pepperball'];
 const TABS = { officer: 'Officer', weapon: 'Weapons', armour: 'Armour', item: 'Items', kit: 'Ready-made' };
 type Tab = keyof typeof TABS;
 /** Which list each piece of a later version waits in. Whatever is not named here is an item. */
 const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
-  quietsmg: 'weapon',
   launcher: 'weapon',
   mask: 'armour',
 };

@@ -104,6 +104,15 @@ function everything(): Item[] {
                 }),
               ]
             : []),
+          ...(has('throwcam')
+            ? [
+                can('throwcam', 'Throw a camera', () => {
+                  ui.menu = null;
+                  ui.tool = 'throwcam';
+                  refresh();
+                }),
+              ]
+            : []),
           ...medics,
           ...(room && room !== 'Outside' ? [own('sweep', { zone: room }, 'Clear ' + the(room))] : []),
         ]
@@ -177,6 +186,7 @@ function everything(): Item[] {
             ['Look at', () => add({ k: 'face', to })],
             can('flash', 'Flashbang here', () => add({ k: 'flash', to })),
             ...(has('gas') ? [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))] : []),
+            ...(has('throwcam') ? [can('throwcam', COMMANDS.throwcam, () => add({ k: 'throwcam', to }))] : []),
             ...(has('wallmic') && E.byWall(to)
               ? [
                   can('mic', COMMANDS.mic, () =>
@@ -226,6 +236,7 @@ function everything(): Item[] {
       ]);
     else {
       l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
+      if (has('throwcam')) l.push(c('throwcam', { to }));
       if (has('wallmic') && E.byWall(to)) l.push(c('mic', { to }));
       l.push(c('stick', { to }, 'Light stick here'));
     }

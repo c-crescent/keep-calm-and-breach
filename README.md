@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.6 ([what's in it](CHANGELOG.md)). Eleven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, a courthouse with a witness to bring out, a police training house that is nothing but corners, and a roadside motel where armoured robbers slip from room to room. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
+Version 0.6 ([what's in it](CHANGELOG.md)). Twelve missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, a courthouse with a witness to bring out, a police training house that is nothing but corners, a roadside motel where armoured robbers slip from room to room, and a shipping yard where stacked containers block every view. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
 
 ## Play
 
@@ -65,10 +65,13 @@ Each officer carries a weapon, light or heavy armour, and three item slots. Item
 | Wall microphone   | 1              | Hears exactly who is within eight metres behind any wall, steel doors or not  |
 | First aid kit     | 1              | Gets one wounded officer back to full strength, and treats hostages faster    |
 | Corner mirror     | 1              | Shows what is near round a corner or open doorway, without stepping out       |
+| Throwable camera  | 1              | Thrown into a spot, shows everything within eight metres. It can be broken    |
 
 The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it. The pepper-ball gun works the same way: it blinds people for a shorter time, armoured or not, and wears down their will to fight.
 
 The breaching shotgun shoots the lock out of a door at once, but everyone hears it, and a wedge or steel holds. Unlike the ram it takes no slot, but it is a poor gun beyond three metres.
+
+The suppressed submachine gun is heard about six metres away instead of 24, and is less accurate at a distance.
 
 Every gun that wounds can be loaded with other rounds, chosen for each officer. Armour-piercing rounds ignore armour, but can go through and hit whoever stands behind. Hollow-points do one hit more where there is no armour, so fewer suspects live to be arrested, and armour stops half of them. The numbers are `GEAR.pierce` and `GEAR.hollow`.
 

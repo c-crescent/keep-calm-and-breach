@@ -59,6 +59,8 @@ export const SOUNDS = {
   rifle: { files: ['rifle-1.mp3', 'rifle-2.mp3', 'rifle-3.mp3'], v: 1.3 },
   // Submachine gun
   smg: { files: ['smg-1.mp3', 'smg-2.mp3', 'smg-3.mp3'], v: 1.1 },
+  // Suppressed submachine gun: the same takes, far quieter
+  quietsmg: { files: ['smg-1.mp3', 'smg-2.mp3', 'smg-3.mp3'], v: 0.3 },
   // Pistol
   pistol: { files: ['pistol-1.mp3', 'pistol-2.mp3', 'pistol-3.mp3'], v: 1.1 },
   // Shotgun

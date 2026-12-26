@@ -7,7 +7,7 @@ import type { World } from '../world.ts';
 import type { Events, Turn } from './turn.ts';
 
 export function createEvents(w: World, ctx: Turn): Events {
-  const { CHOKE, DOORS, I, M, TILES, at, clearLine, dist, field, near, squadSees, tilesTo, zone } = w;
+  const { CHOKE, DOORS, I, M, TILES, at, clearLine, dist, field, near, sees, squadSees, tilesTo, zone } = w;
   const { R, S, civ, face, log, name, off, people, say, sus, preview } = ctx;
 
   // ---- Sound travels along the floor plan: round corners freely, through closed doors with a loss
@@ -205,6 +205,31 @@ export function createEvents(w: World, ctx: Turn): Events {
     s.goal = way;
     s.drawn = S.turn + 1;
     say('move', s, name(s) + ' is driven out by the gas', squadSees(S, s));
+  }
+  /** A thrown camera comes to rest. */
+  function camAt(p: Tile) {
+    (S.cams ||= []).push(at(p));
+    say('camdown', p, 'The camera is sending a picture');
+    // Whoever sees it come down may break it before the noise of it puts them on guard
+    spotCams([at(p)]);
+    noise(p, GEAR.throwcam.land, 'something land');
+  }
+  /** Someone calm who sees a thrown camera close by may break it. The team loses the picture. */
+  function spotCams(list = S.cams || []) {
+    if (preview) return;
+    const { near: close, notice } = GEAR.throwcam;
+    for (const c of list.slice())
+      for (const s of S.suspects) {
+        if (out(s) || s.stun || s.mode !== 'calm' || s.f !== c.f || dist(s, c) > close || !sees(S, s, c)) continue;
+        if (roll(S, s.id, 'throwcam') >= notice) continue;
+        S.cams = S.cams!.filter((q) => q.f !== c.f || q.x !== c.x || q.y !== c.y);
+        if (!S.cams.length) delete S.cams;
+        s.mode = 'wary';
+        s.from = at(c);
+        s.think = 6;
+        say('cambroken', c, 'A camera goes dark: somebody broke it');
+        break;
+      }
   }
   function flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string) {
     if (g) S.bangs[g] = 1;
@@ -429,7 +454,23 @@ export function createEvents(w: World, ctx: Turn): Events {
       }
     }
     if (!mine && off(b) && b.hp > 0 && !b.stun && !b.track) face(b, a);
-    noise(a, R.noise.shot, 'gunfire');
+    noise(a, WEAPON[a.weapon].noise ?? R.noise.shot, 'gunfire');
   }
-  return { noise, silence, release, bolt, draw, openDoor, flashAt, gasAt, fumes, daze, hurt, shaken, shoot };
+  return {
+    noise,
+    silence,
+    release,
+    bolt,
+    draw,
+    openDoor,
+    flashAt,
+    gasAt,
+    camAt,
+    spotCams,
+    fumes,
+    daze,
+    hurt,
+    shaken,
+    shoot,
+  };
 }

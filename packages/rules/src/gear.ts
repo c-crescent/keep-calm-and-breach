@@ -69,11 +69,17 @@ export const ITEMS: Record<ItemId, Item> = {
     single: true,
     text: 'Shows what is round a corner or through an open doorway, up to eight metres, without stepping out. Someone calm may notice it.',
   },
+  throwcam: {
+    name: 'Throwable camera',
+    each: 1,
+    text: 'Thrown like a flashbang, it shows everything within eight metres for the rest of the mission. Someone calm may spot it and break it.',
+  },
 };
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 export const WEAPON_TEXT: Record<WeaponId, string> = {
   rifle: 'Two hits in one, and accurate at any distance.',
   smg: 'Fires fastest. Best in small rooms.',
+  quietsmg: 'Shots barely carry past the next room. Less accurate than the submachine gun at a distance.',
   shotgun: 'Two hits in one, up to four metres.',
   pistol: 'The only gun that goes with the shield.',
   pepperball:
@@ -118,20 +124,20 @@ export const NEW_GEAR: NewGear[] = [
   'mirror',
   'breachgun',
   'ammo',
+  'quietsmg',
+  'throwcam',
 ];
 export const gearName = (id: NewGear) =>
   id === 'ammo'
     ? 'Ammunition choice'
-    : id === 'beanbag' || id === 'pepperball' || id === 'breachgun'
+    : id === 'beanbag' || id === 'pepperball' || id === 'breachgun' || id === 'quietsmg'
       ? WEAPON[id].name
       : ITEMS[id].name;
 
 /** Equipment of later versions, shown so that players know what is coming. It has no rules yet: to bring one in, move it
     to ITEMS or WEAPON, add it to NEW_GEAR and let a mission in CAMPAIGN give it. COMING says which one is planned to. */
 export const LATER: Record<LaterGear, { name: string; text: string }> = {
-  quietsmg: { name: 'Suppressed submachine gun', text: 'Shots that barely carry past the next room.' },
   launcher: { name: 'Grenade launcher', text: 'Sends rubber, gas and flash rounds further than anyone can throw.' },
-  throwcam: { name: 'Throwable camera', text: 'Toss it into a room and watch from outside.' },
   smoke: { name: 'Smoke grenade', text: 'Hides both sides from each other while you cross open ground.' },
   sting: { name: 'Sting grenade', text: 'Scatters rubber pellets that stagger everyone near it.' },
   decoy: { name: 'Noise decoy', text: 'Makes a noise where you throw it, to draw suspects there.' },

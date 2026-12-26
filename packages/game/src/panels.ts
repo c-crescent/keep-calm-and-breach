@@ -36,6 +36,7 @@ export const ACT: Record<string, string> = {
   sensor: 'Sensor',
   stick: 'Light stick',
   gas: 'Tear gas',
+  throwcam: 'Throwing',
   aid: 'First aid',
   mic: 'Listen',
   mirror: 'Mirror',
@@ -87,6 +88,7 @@ const LEFT: Record<ItemId, [one: string, more?: string]> = {
   wallmic: ['wall microphone'],
   bombkit: ['bomb kit'],
   mirror: ['corner mirror'],
+  throwcam: ['throwable camera', 's'],
 };
 /** What these officers carry between them at this moment. */
 export const kitText = (l: Officer[]) =>
@@ -131,6 +133,7 @@ const STEP: Partial<Record<Step['k'], string>> = {
   aid: 'First aid',
   mic: 'Wall microphone',
   mirror: 'Corner mirror',
+  throwcam: 'Throw camera',
   pepper: 'Pepper spray',
   taser: 'Taser',
   charge: 'Set charge',
@@ -165,6 +168,7 @@ export const k = (a: KeyName) => `<kbd>${label(KEYS[a])}</kbd>`;
 export function hint() {
   if (ui.tool === 'face') return 'Pick a spot to look at.';
   if (ui.tool === 'flash') return 'Pick where the flashbang lands. It needs a clear line.';
+  if (ui.tool === 'throwcam') return 'Pick where the camera lands. It needs a clear line.';
   if (ui.tool === 'gas') return 'Pick where the tear gas lands. It needs a clear line.';
   if (M.DRILL) return ''; // the lesson's own card says what to do
   if (ui.menu) return hand.touch ? 'Slide to an order and let go, or tap one.' : 'Pick an order, or press its number.';

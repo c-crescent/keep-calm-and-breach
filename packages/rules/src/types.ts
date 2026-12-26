@@ -58,6 +58,9 @@ export interface Watcher {
   /** The floors they can see into, and how far, in metres. */
   floors: number[];
   range: number;
+  /** A stretch out of doors that they cover, under the open sky: x, y, w, h. Without it they look into the building
+      through its windows and open doors. */
+  area?: [x: number, y: number, w: number, h: number];
 }
 /** Something a map asks for besides securing every suspect. Without optional, the mission can't be completed until it is
     done, and fails if it no longer can be. An optional one gives bonus points and costs nothing when missed.
@@ -115,7 +118,7 @@ export interface MapData {
 }
 
 // ---- Equipment
-export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag' | 'pepperball' | 'breachgun';
+export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag' | 'pepperball' | 'breachgun' | 'quietsmg';
 /** What a gun is loaded with, when it is not standard rounds. */
 export type AmmoId = 'pierce' | 'hollow';
 export type ArmourId = 'none' | 'light' | 'heavy';
@@ -134,7 +137,8 @@ export type ItemId =
   | 'bombkit'
   | 'wallmic'
   | 'firstaid'
-  | 'mirror';
+  | 'mirror'
+  | 'throwcam';
 /** What missions can unlock. */
 export type NewGear =
   | 'ram'
@@ -150,10 +154,11 @@ export type NewGear =
   | 'pepperball'
   | 'mirror'
   | 'breachgun'
-  | 'ammo';
+  | 'ammo'
+  | 'quietsmg'
+  | 'throwcam';
 /** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
-export type LaterGear =
-  'quietsmg' | 'launcher' | 'throwcam' | 'smoke' | 'sting' | 'decoy' | 'mask' | 'barricade' | 'pouch';
+export type LaterGear = 'launcher' | 'smoke' | 'sting' | 'decoy' | 'mask' | 'barricade' | 'pouch';
 /** What one officer takes along. */
 export interface Loadout {
   weapon: WeaponId;
@@ -370,6 +375,7 @@ export type StepOf =
   | { k: 'face'; to: Tile }
   | { k: 'flash'; to: Tile; g?: string }
   | { k: 'gas'; to: Tile; g?: string }
+  | { k: 'throwcam'; to: Tile; g?: string }
   | { k: 'wait'; n: number }
   | { k: 'mark' }
   /** Leaves a light stick where they stand. */
@@ -426,6 +432,7 @@ export type CommandKind =
   | 'look'
   | 'flash'
   | 'gas'
+  | 'throwcam'
   | 'cut'
   | 'release'
   | 'pepper'
@@ -544,6 +551,8 @@ export interface Flying extends Tile {
   g?: string;
   /** Tear gas, not a flashbang. */
   gas?: number;
+  /** A camera, not a flashbang. */
+  cam?: number;
 }
 /** Tear gas in the air, and for how many tenths of a second more. */
 export interface Cloud extends Tile {
@@ -608,6 +617,8 @@ export interface State {
   why?: string;
   flying: Flying[];
   gas?: Cloud[];
+  /** Cameras that were thrown and still send a picture. */
+  cams?: Tile[];
   /** Light sticks on the floor. They only mark a place, and suspects take no notice. */
   sticks?: Tile[];
   heard: Heard[];
@@ -695,6 +706,8 @@ export interface Frame {
   fly: Flying[];
   /** Missing when there is none. */
   gas?: Cloud[];
+  /** Thrown cameras. Missing when there is none. */
+  cams?: Tile[];
   heard: Heard[];
   officers: OfficerFrame[];
   suspects: PersonFrame[];

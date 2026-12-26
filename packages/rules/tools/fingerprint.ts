@@ -30,6 +30,7 @@ export function bare(S: State) {
     delete o.wrongly;
     // Nobody carries one in a recording
     delete (o as Partial<typeof o>).mirror;
+    delete (o as Partial<typeof o>).throwcam;
   }
   for (const c of rest.civs) delete c.by;
   return rest;

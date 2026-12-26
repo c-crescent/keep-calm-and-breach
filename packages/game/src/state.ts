@@ -57,7 +57,7 @@ export interface Playing {
   replay?: boolean;
 }
 export type Bubble = Omit<GameEvent, 'at'> & { at: number; cap?: string | null; lift: number };
-export type Aim = Extract<Step, { k: 'flash' } | { k: 'gas' }>;
+export type Aim = Extract<Step, { k: 'flash' } | { k: 'gas' } | { k: 'throwcam' }>;
 
 /** The pages of the settings menu. */
 export type Panel = 'settings' | 'keys' | 'rules';
@@ -80,7 +80,7 @@ interface Ui {
   scope: Scope;
   hist: string[];
   menu: Menu | null;
-  tool: 'face' | 'flash' | 'gas' | null;
+  tool: 'face' | 'flash' | 'gas' | 'throwcam' | null;
   scrub: number;
   playing: Playing | null;
   floor: number;

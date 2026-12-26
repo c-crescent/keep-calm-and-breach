@@ -60,6 +60,18 @@ export function routeOf(R: Rules, start?: number): Route {
       R.zone({ f: 1, x: s.x[0], y: s.high.at(-1)! + s.up }),
     ]),
   ];
+  // Out of doors one room runs into the next without a door. These are tried only when no door or stair leads further
+  const open = new Set<string>();
+  for (const p of R.TILES)
+    for (const [t] of R.M.steps(p)) {
+      const a = R.zone(p),
+        b = R.zone(t);
+      if (a === b || R.M.doorAt(p.f, p.x, p.y) || R.M.doorAt(t.f, t.x, t.y) || open.has(a + '|' + b)) continue;
+      open.add(a + '|' + b);
+      links.push([null, a, b]);
+    }
+  // A way in that was left alone may still be the only one into another building
+  for (const d of shut) links.push([d.name, R.zone(R.SIDES[d.id][0]), R.zone(R.SIDES[d.id][1])]);
   for (let more = true; more;) {
     more = false;
     for (const [door, a, b] of links)
