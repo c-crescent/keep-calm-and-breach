@@ -10,13 +10,15 @@ export interface Mission {
   log: GameEvent[];
   /** The last turn's starting point and orders, for replays. */
   last: { state: State; orders: Orders } | null;
+  /** Tells one attempt from another. Missing in saves from before 0.6. */
+  attempt?: number;
 }
 export interface Save extends Mission {
   v: 3;
   desk: Desk;
 }
 export const writeSave = (m: Mission, desk: Desk) =>
-  JSON.stringify({ v: 3, state: m.state, log: m.log, last: m.last, desk } satisfies Save);
+  JSON.stringify({ v: 3, state: m.state, log: m.log, last: m.last, attempt: m.attempt, desk } satisfies Save);
 
 /** Orders in version 0.1 kept each officer beside cmd and tog: { cmd, tog, o1, o2 ... } */
 type OldOrders = { cmd?: Orders['cmd']; tog?: unknown } & Record<string, unknown>;

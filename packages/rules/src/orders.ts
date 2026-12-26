@@ -3,6 +3,7 @@
 import { COMMANDS, ENTRY, OWN } from './commands.ts';
 import type { Rules } from './rules.ts';
 import { gearOf, NEW_GEAR } from './gear.ts';
+import { crewOf } from './roster.ts';
 import type {
   Command,
   CommandKind,
@@ -35,6 +36,7 @@ export function checkSetup(map: MapData, raw: unknown, allowed: readonly string[
   return {
     start: typeof start === 'number' && map.SPAWNS.squad[start] ? start : 0,
     gear: gearOf(raw, allowed),
+    crew: crewOf(loose(raw).crew),
   };
 }
 

@@ -4,16 +4,17 @@
 import { CAMPAIGN, inOrder, merge, noProgress, openMaps, readProgress, unlocked } from './campaign.ts';
 import { checkOrders, checkSetup } from './orders.ts';
 import type { Desk, SaveInfo, Slot, Standing, ToHost, ToPlayer } from './protocol.ts';
+import { mergeService, noService, readService, serve } from './roster.ts';
 import { createRules, type Rules } from './rules.ts';
 import { readSave, writeSave, type Mission } from './saves.ts';
 import { score } from './score.ts';
-import type { MapData, Completed, State, TurnResult } from './types.ts';
+import type { MapData, Completed, Service, State, TurnResult } from './types.ts';
 import { teamFrames, teamLog, teamView, type TurnReport } from './view.ts';
 
 export interface Storage {
-  read(slot: Slot | 'progress'): string | null;
+  read(slot: Slot | 'progress' | 'service'): string | null;
   /** Returns false when nothing could be written. */
-  write(slot: Slot | 'progress', text: string): boolean;
+  write(slot: Slot | 'progress' | 'service', text: string): boolean;
 }
 export interface HostOptions {
   maps: MapData[];
@@ -34,7 +35,8 @@ export function createHost({
   const built = new Map<string, Rules>();
   let mission: Mission | null = null;
   // Kept here too, for a browser that refuses to store anything
-  let remembered = noProgress();
+  let remembered = noProgress(),
+    served = noService();
 
   const wonIn = (S: State): Completed =>
     S.over === 'won' ? { v: 1, done: { [S.map]: { score: score(S).total, turns: S.turn - 1 } } } : noProgress();
@@ -57,12 +59,30 @@ export function createHost({
     storage.write('progress', JSON.stringify(remembered));
     return remembered;
   }
+  function service(): Service {
+    try {
+      return mergeService(readService(JSON.parse(storage.read('service') || 'null')), served);
+    } catch {
+      return served;
+    }
+  }
+  /** Writes a mission that has ended into the service records of those who went. */
+  function enlist(m: Mission) {
+    // A save from before 0.6 does not say which attempt it is, but its seed nearly does
+    keep(serve(service(), m.state, m.attempt ?? m.state.seed));
+  }
+  function keep(next: Service) {
+    if (everything) return;
+    served = next;
+    storage.write('service', JSON.stringify(next));
+  }
   function standing(p: Completed): Standing {
     const all = maps.map((m) => m.id);
     return {
       progress: p,
       open: everything ? inOrder(all) : openMaps(p, all),
       unlocked: everything ? CAMPAIGN.flatMap((c) => c.gives) : unlocked(p),
+      service: service(),
     };
   }
 
@@ -93,7 +113,7 @@ export function createHost({
     };
   }
   function begin(state: State): ToPlayer {
-    mission = { state, log: [], last: null };
+    mission = { state, log: [], last: null, attempt: Math.floor(Math.random() * 1e9) };
     return show();
   }
   function report(turn: number, r: TurnResult, log = open().log): TurnReport {
@@ -128,10 +148,11 @@ export function createHost({
           throw new Error('Those orders are for turn ' + msg.turn + ', but it is turn ' + state.turn);
         const orders = checkOrders(rules, state, msg.orders),
           r = rules.resolveTurn(state, orders);
-        mission = { state: r.state, log: m.log.concat(r.log), last: { state, orders } };
+        mission = { ...m, state: r.state, log: m.log.concat(r.log), last: { state, orders } };
         const before = standing(progress());
         // Saved at once, so closing the page cannot change the result
         storage.write('auto', writeSave(mission, msg.desk));
+        if (r.state.over) enlist(mission);
         if (r.state.over !== 'won') return { type: 'turn', report: report(state.turn, r) };
         return {
           type: 'turn',
@@ -145,6 +166,7 @@ export function createHost({
         const before = standing(progress());
         mission = { ...m, state: { ...m.state, over: 'won' } };
         storage.write('auto', writeSave(mission, msg.desk));
+        enlist(mission);
         return {
           type: 'finished',
           view: teamView(rulesFor(m.state.map), mission.state, m.log),
@@ -165,7 +187,7 @@ export function createHost({
         const save = readSave(storage.read(msg.slot));
         if (!save) throw new Error('That save cannot be read');
         rulesFor(save.state.map);
-        mission = { state: save.state, log: save.log, last: save.last };
+        mission = { state: save.state, log: save.log, last: save.last, attempt: save.attempt };
         return show(save.desk);
       }
       case 'progress':
@@ -173,6 +195,7 @@ export function createHost({
       case 'import': {
         const more = readProgress(msg.progress);
         if (!more) throw new Error('That file holds no progress');
+        if (msg.service) keep(mergeService(service(), readService(msg.service)));
         return { type: 'progress', ...standing(record(more)) };
       }
       case 'saves':

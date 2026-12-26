@@ -1,4 +1,4 @@
-/* The first screen: every mission in order, your team, and your progress. */
+/* The first screen: the missions of your career in order, your roster, and your progress. */
 import * as Sound from './sound.ts';
 import { gradeOf, type Slot } from '@kcb/rules';
 import { briefing } from './briefing.ts';
@@ -11,9 +11,10 @@ import { load } from './missions.ts';
 import { portrait } from './portrait.ts';
 import { exportFile, importFile } from './progress-file.ts';
 import { showScreen } from './screens.ts';
-import { squad } from './squad.ts';
+import { setup } from './roster.ts';
+import { BANDS, squad } from './squad.ts';
 import { D } from './story.ts';
-import { BANDS, teamScreen } from './team.ts';
+import { teamScreen } from './team.ts';
 import { gearNames, givenBy, nextUp, refreshStanding, standing, titleOf } from './unlocks.ts';
 
 const LOCK = 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3';
@@ -49,11 +50,11 @@ export async function missionSelect() {
       .map((q) => [q.slot, q.slot === 'auto' ? 'Continue' : 'Load save', titleOf(q.map) + ', turn ' + q.turn]);
   Sound.setMusic('theme');
   shown = '';
-  el.innerHTML = `<div class="in"><div><h1>${TITLE}</h1><p class="sub">${done ? `${done} of ${order.length} missions completed.` : 'Each mission you complete opens the next one.'}</p>
+  el.innerHTML = `<div class="in"><div><h1>${TITLE}</h1><p class="sub">${done ? `Your career: ${done} of ${order.length} missions completed.` : 'Each mission you complete opens the next one.'}</p>
     <ol class="jobs">${order.map((id, i) => row(id, i, next)).join('')}</ol></div>
     <div class="sheet">${more.length ? `<section><h2>Saved missions</h2><div class="saved">${more.map(([slot, t, where]) => `<button class="alt" data-load="${slot}">${t}<small>${esc(where)}</small></button>`).join('')}</div></section>` : ''}
-    <section><h2>Your team</h2><div class="faces">${squad.map((p, i) => `<span>${portrait(p, BANDS[i], 72)}<b>${esc(p.name)}</b></span>`).join('')}</div><button class="alt" data-team="1">Names and looks</button></section>
-    <section><h2>Progress</h2><p class="kitnote">Kept in this browser. Save it to a file to move it to another one.</p><div class="btns"><button class="alt" data-export="1">Save to a file</button><button class="alt" data-import="1">Load from a file</button></div><p class="kitnote" id="word" aria-live="polite">${esc(word)}</p></section>
+    <section><h2>Your team</h2><div class="faces">${setup.crew.map((n, i) => `<span>${portrait(squad[n], BANDS[i], 72)}<b>${esc(squad[n].name)}</b></span>`).join('')}</div><button class="alt" data-team="1">Roster</button></section>
+    <section><h2>Progress</h2><p class="kitnote">Your career is kept in this browser. Save it to a file to move it to another one.</p><div class="btns"><button class="alt" data-export="1">Save to a file</button><button class="alt" data-import="1">Load from a file</button></div><p class="kitnote" id="word" aria-live="polite">${esc(word)}</p></section>
     <div><button class="alt wide" data-panel="toggle">Settings</button><p class="credit">Some equipment icons by ${CREDIT.artists.slice(0, -1).join(', ')} and ${CREDIT.artists.at(-1)}, from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. All are recoloured, and ${CREDIT.changed} ${CREDIT.changed === 1 ? 'has' : 'have'} a changed shape.</p></div></div></div>`;
   word = '';
   scenery(next);

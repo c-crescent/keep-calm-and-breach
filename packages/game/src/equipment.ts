@@ -4,7 +4,6 @@ import {
   ARMOUR,
   ARMOUR_TEXT,
   callsign,
-  gearOf,
   ITEM_IDS,
   ITEMS,
   KITS,
@@ -30,11 +29,13 @@ import { M } from './rules.ts';
 import { ICON, icon } from './conditions.ts';
 import { $, esc } from './dom.ts';
 import { gearIcon } from './gear-icons.ts';
-import { squad } from './squad.ts';
+import { portrait } from './portrait.ts';
+import { assign, placeOf, recordOf } from './roster.ts';
+import { BANDS, NO_BAND, PLACES, squad } from './squad.ts';
 import { isUnlocked, plannedFor, unlockedBy } from './unlocks.ts';
 
 const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'beanbag', 'pepperball'];
-const TABS = { weapon: 'Weapons', armour: 'Armour', item: 'Items', kit: 'Ready-made' };
+const TABS = { officer: 'Officer', weapon: 'Weapons', armour: 'Armour', item: 'Items', kit: 'Ready-made' };
 type Tab = keyof typeof TABS;
 /** Which list each piece of a later version waits in. Whatever is not named here is an item. */
 const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
@@ -56,10 +57,6 @@ const kitOf = (l: Loadout) =>
     return text(KITS[k]) === text(l);
   });
 const many = (id: ItemId) => (ITEMS[id].each > 1 ? ` <em>×${ITEMS[id].each}</em>` : '');
-/** Takes away what is not unlocked, or does not exist any more. */
-export function fitSetup(setup: Setup) {
-  setup.gear = gearOf(setup, NEW_GEAR.filter(isUnlocked));
-}
 
 /** One line of a list. mark: what stands at its right end. */
 function row(q: { id: string; art: string; name: string; text: string; on: boolean; mark?: string; off?: boolean }) {
@@ -80,7 +77,21 @@ const lent = () =>
     (id) =>
       `<p class="kitnote">On loan for this mission: everyone has a ${ITEMS[id].name.toLowerCase()}. It takes no slot.</p>`,
   ).join('');
-const lists: Record<Tab, (now: Loadout) => string> = {
+const lists: Record<Tab, (now: Loadout, crew: number[]) => string> = {
+  officer: (_, crew) =>
+    `<p class="kitnote">Who goes as ${PLACES[who]}? Everyone brings their own equipment.</p>` +
+    squad
+      .map((p, n) =>
+        row({
+          id: 'officer:' + n,
+          art: portrait(p, BANDS[crew.indexOf(n)] || NO_BAND, 42),
+          name: esc(p.name),
+          text: recordOf(n),
+          on: crew[who] === n,
+          mark: crew[who] === n ? '' : `<i>${placeOf(n)}</i>`,
+        }),
+      )
+      .join(''),
   weapon: (now) =>
     WEAPONS.map((w) =>
       row({
@@ -134,8 +145,10 @@ const lists: Record<Tab, (now: Loadout) => string> = {
       .join(''),
 };
 
-export function equipment(setup: Setup): string {
-  const now = setup.gear[who],
+export function equipment(setup: Setup & { crew: number[] }): string {
+  const { crew } = setup,
+    whose = squad[crew[who]].name,
+    now = setup.gear[who],
     count = now.items.length,
     tile = (id: string, art: string, name: string, label: string, cls = '') =>
       `<button data-gear="${id}" class="${cls}" aria-label="${label}">${art}<span>${name}</span>${id.startsWith('drop') ? '<i aria-hidden="true">×</i>' : ''}</button>`;
@@ -143,10 +156,10 @@ export function equipment(setup: Setup): string {
     <div class="crewpick" role="tablist" aria-label="Officer">${setup.gear
       .map(
         (l, i) =>
-          `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(squad[i].name)}</b></span><span class="has">${gearIcon(l.weapon, 18)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? gearIcon(l.items[s], 17) : '<u></u>')).join('')}</span></button>`,
+          `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(squad[crew[i]].name)}</b></span><span class="has">${gearIcon(l.weapon, 18)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? gearIcon(l.items[s], 17) : '<u></u>')).join('')}</span></button>`,
       )
       .join('')}</div>
-    <div class="carried" role="group" aria-label="What ${esc(squad[who].name)} carries">${tile('go:weapon', gearIcon(now.weapon, 32), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}. Change it`)}${tile('go:armour', gearIcon(now.armour as 'light' | 'heavy', 32), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
+    <div class="carried" role="group" aria-label="What ${esc(whose)} carries">${tile('go:weapon', gearIcon(now.weapon, 32), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}. Change it`)}${tile('go:armour', gearIcon(now.armour as 'light' | 'heavy', 32), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
       { length: SLOTS },
       (_, s) => {
         const id = now.items[s];
@@ -156,10 +169,10 @@ export function equipment(setup: Setup): string {
       },
     ).join('')}</div>
     <div class="kinds" role="tablist" aria-label="Kind of equipment">${(Object.keys(TABS) as Tab[]).map((t) => `<button role="tab" id="kind-${t}" data-gear="tab:${t}" class="${t === tab ? 'on' : ''}" aria-selected="${t === tab}" aria-controls="choices" tabindex="${t === tab ? 0 : -1}">${TABS[t]}${t === 'item' ? ` <em>${count}/${SLOTS}</em>` : ''}</button>`).join('')}</div>
-    <div class="choices" id="choices" role="tabpanel" tabindex="0" aria-labelledby="kind-${tab}">${tab === 'item' && count >= SLOTS ? '<p class="full">All three slots are full. Take something out above to make room.</p>' : ''}${lists[tab](now)}${later()}</div></section>`;
+    <div class="choices" id="choices" role="tabpanel" tabindex="0" aria-labelledby="kind-${tab}">${tab === 'item' && count >= SLOTS ? '<p class="full">All three slots are full. Take something out above to make room.</p>' : ''}${lists[tab](now, crew)}${later()}</div></section>`;
 }
 /** Draws it again after a change. The list stays where it was scrolled to, unless it is another list. */
-export function equipmentAgain(d: DOMStringMap, setup: Setup) {
+export function equipmentAgain(d: DOMStringMap, setup: Setup & { crew: number[] }) {
   const list = $('choices'),
     at = list.getAttribute('aria-labelledby') === 'kind-' + tab ? list.scrollTop : 0;
   $('gear').outerHTML = equipment(setup);
@@ -178,6 +191,10 @@ export function equipmentClick(d: DOMStringMap, setup: Setup): boolean {
     now = setup.gear[who],
     items = now.items.slice();
   if (kind === 'who') who = +id;
+  if (kind === 'officer') {
+    assign(+id, who);
+    return true;
+  }
   if (kind === 'tab' || kind === 'go') tab = id as Tab;
   if (shut(id)) return true;
   const change = (part: Partial<Loadout>) => (setup.gear[who] = { ...now, items, ...part });

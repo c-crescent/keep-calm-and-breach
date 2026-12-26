@@ -1794,14 +1794,14 @@ output {
 }
 #team .who {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 #team .who button {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 30px;
+  grid-template-columns: 44px minmax(0, 1fr) 30px;
   gap: 12px;
   align-items: center;
-  padding: 8px 12px 8px 8px;
+  padding: 6px 12px 6px 6px;
   border-radius: 14px;
   background: var(--card);
   outline: 2px solid transparent;
@@ -1828,6 +1828,27 @@ output {
 }
 #team .num {
   font-style: normal;
+}
+/* The page stays put: only the officers or the choices scroll, when the window is too low for them */
+#team .in {
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+}
+#team .in > * {
+  max-height: 100%;
+  overflow-y: auto;
+}
+#team .served {
+  color: var(--soft);
+}
+#team .places {
+  margin-top: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#team .places button {
+  min-height: 38px;
+  padding: 6px 4px;
+  text-align: center;
 }
 .big-face svg {
   display: block;
@@ -2041,6 +2062,10 @@ output {
   #team .in,
   #brief .in {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #team .in {
+    height: auto;
+    grid-template-rows: none;
   }
   #end .btns > .alt {
     flex: 1;

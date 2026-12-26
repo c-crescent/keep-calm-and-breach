@@ -1,16 +1,16 @@
 /* What completed missions have opened, as the host reports it. Which mission gives what is set in the rules: campaign.ts. */
-import { CAMPAIGN, COMING, gearName, type LaterGear, type Standing, type Unlock } from '@kcb/rules';
+import { CAMPAIGN, COMING, gearName, noService, type LaterGear, type Standing, type Unlock } from '@kcb/rules';
 import { ask } from './connection.ts';
 import { maps } from './maps/index.ts';
 
 /** The latest word from the host. */
-export let standing: Standing = { progress: { v: 1, done: {} }, open: [], unlocked: [] };
+export let standing: Standing = { progress: { v: 1, done: {} }, open: [], unlocked: [], service: noService() };
 /** Asks the host again. Called whenever a screen opens that shows any of it. */
 export async function refreshStanding() {
   standing = await ask({ type: 'progress' });
 }
-export async function importProgress(progress: unknown) {
-  standing = await ask({ type: 'import', progress });
+export async function importProgress(progress: unknown, service?: unknown) {
+  standing = await ask({ type: 'import', progress, service });
 }
 
 export const isUnlocked = (id: Unlock) => standing.unlocked.includes(id);

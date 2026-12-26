@@ -8,9 +8,8 @@ import { M } from './rules.ts';
 import { portrait } from './portrait.ts';
 import { showScreen } from './screens.ts';
 import { missionSelect } from './select.ts';
-import { profile } from './squad.ts';
+import { BANDS, profile } from './squad.ts';
 import { D } from './story.ts';
-import { BANDS } from './team.ts';
 import { gearNames, refreshStanding, standing, titleOf } from './unlocks.ts';
 import { cap, secs } from './radio.ts';
 import { ui } from './state.ts';
@@ -39,7 +38,7 @@ function openTab(tab: HTMLElement) {
 }
 /** An officer's tab: who they are and how they came out. */
 const officer = (o: Officer, i: number) =>
-  `${portrait(profile(o.id), BANDS[i], 64)}<span class="${o.hp > 0 ? '' : 'out'}"><b>${esc(profile(o.id).name)}</b><small>${o.hp <= 0 ? 'Down' : o.hp < o.max ? 'Wounded' : 'Unhurt'}</small></span>`;
+  `${portrait(profile(o.id), BANDS[i], 64)}<span class="${o.hp > 0 ? '' : 'out'}"><b>${esc(profile(o.id).name)}</b><small>${o.hp <= 0 ? 'Down' : o.hp < o.max ? 'Wounded' : 'Unhurt'}${o.arrests ? `, ${o.arrests} arrest${o.arrests > 1 ? 's' : ''}` : ''}</small></span>`;
 /** What an officer took along. */
 function carried(l: Loadout) {
   const line = (id: Parameters<typeof gearIcon>[0], name: string, text: string) =>

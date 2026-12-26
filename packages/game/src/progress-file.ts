@@ -1,10 +1,16 @@
-/* Progress as a file: what has been completed, and the squad's names and looks. */
+/* A career as a file: what has been completed, and the roster with its names, looks, equipment and service records. */
+import { readRoster, writeRoster } from './roster.ts';
 import { readSquad, setSquad, squad } from './squad.ts';
 import { importProgress, standing } from './unlocks.ts';
 
 const GAME = 'keep-calm-and-breach';
-export const writeFile = () => JSON.stringify({ game: GAME, v: 1, progress: standing.progress, squad }, null, 2) + '\n';
-export function readFile(text: string): { progress: unknown; squad: unknown } {
+export const writeFile = () =>
+  JSON.stringify(
+    { game: GAME, v: 1, progress: standing.progress, squad, service: standing.service, roster: writeRoster() },
+    null,
+    2,
+  ) + '\n';
+export function readFile(text: string): { progress: unknown; squad: unknown; service?: unknown; roster?: unknown } {
   let file;
   try {
     file = JSON.parse(text);
@@ -33,7 +39,8 @@ export async function importFile(): Promise<boolean> {
   });
   if (!picked) return false;
   const file = readFile(await picked.text());
-  await importProgress(file.progress);
+  await importProgress(file.progress, file.service);
   setSquad(readSquad(file.squad, squad));
+  readRoster(file.roster);
   return true;
 }

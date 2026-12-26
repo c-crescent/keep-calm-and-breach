@@ -8,7 +8,7 @@ import type { World } from './world.ts';
 export function createMission(w: World) {
   const { DOORS, M, ZD, dist, same, zone } = w;
 
-  // ---- New mission. setup: { start: index into SPAWNS.squad, gear: five loadouts }
+  // ---- New mission. setup: { start: index into SPAWNS.squad, gear: five loadouts, crew: who stands in each place }
   function newMission(seed: number, setup: Partial<Setup> = {}, rules: Partial<State['rules']> = {}): State {
     const r = (...n: (string | number)[]) => hash(seed, 'setup', ...n) % 100,
       take = (list: Spot[], n: string) => list.splice(((r(n) * list.length) / 100) | 0, 1)[0],
@@ -23,7 +23,7 @@ export function createMission(w: World) {
       v: 2,
       map: M.id,
       seed,
-      setup: { start: setup.start || 0, gear },
+      setup: { start: setup.start || 0, gear, ...(setup.crew ? { crew: setup.crew } : {}) },
       turn: 1,
       rules: { ...RULES, ...rules },
       rolls: {},
