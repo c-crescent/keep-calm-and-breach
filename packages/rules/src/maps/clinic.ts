@@ -34,6 +34,13 @@ export const clinic: MapData = {
     { name: 'Main stairs', x: [21, 22], low: [12, 13], high: [14, 15], up: 1 },
     { name: 'Back stairs', x: [37], low: [13, 12], high: [11, 10], up: -1 },
   ],
+  CHANGES: {
+    walls: ['Courtyard to stair hall', 'Consulting rooms 1 and 2'],
+    doors: [
+      [0, 17, 16, 'Courtyard to records office'],
+      [0, 29, 10, 'Pharmacy to ambulance bay'],
+    ],
+  },
   HARD: ['counter', 'cabinet', 'scanner', 'boiler', 'planter', 'vent'],
   TALL: ['shelf', 'locker'],
   // prettier-ignore

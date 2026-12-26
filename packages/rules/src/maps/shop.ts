@@ -26,6 +26,9 @@ export const shop: MapData = {
     { name: 'Flat stairs', x: [22], low: [10, 11], high: [12, 13], up: 1 },
     { name: 'Iron stairs', x: [2], low: [9, 8], high: [7, 6], up: -1 },
   ],
+  CHANGES: {
+    walls: ['Passage to shop', 'Office to till', 'Bedroom to living room', 'Landing to living room'],
+  },
   HARD: ['counter', 'freezer', 'cabinet', 'crates', 'wardrobe', 'vent', 'planter'],
   TALL: ['shelf'],
   // prettier-ignore

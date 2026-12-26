@@ -35,3 +35,4 @@ export { believedState, openFrame, previewTurn } from './view.ts';
 export type { Known, Result, TeamFrame, TeamView, TurnReport } from './view.ts';
 export type * from './protocol.ts';
 export type * from './types.ts';
+export { changedMap, drawChanges, openWay } from './changes.ts';

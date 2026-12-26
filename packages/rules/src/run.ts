@@ -1,6 +1,7 @@
 /* One Last Job, the endless run: a chain of missions with one team, apart from the career. This file says how a run goes
    on from one mission to the next. The host keeps it and saves it. */
 import { inOrder } from './campaign.ts';
+import { drawChanges } from './changes.ts';
 import { DEFAULT_KITS, fitLoadout, loadoutOf, NEW_GEAR } from './gear.ts';
 import type { Ease, Reward, RunBest, RunInfo, RunOfficer, Stock } from './protocol.ts';
 import { hash } from './random.ts';
@@ -216,13 +217,18 @@ function drawRewards(run: Run, seed: number, good: boolean): Reward[] {
 export const runSetup = (run: Run, maps: MapData[]): Setup => {
   const hard = runHard(maps, run.cleared),
     going = run.crew.map((n) => run.officers.find((o) => o.n === n)!),
-    wounded = going.filter((o) => o.wounded).map((o) => o.n);
+    wounded = going.filter((o) => o.wounded).map((o) => o.n),
+    changed = drawChanges(
+      maps.find((m) => m.id === run.next.map)!,
+      run.next.seed,
+    );
   return {
     start: run.next.start,
     gear: going.map((o) => o.gear),
     run: { face: run.face, who: run.crew.slice(), ...(wounded.length ? { wounded } : {}) },
     ...(hard ? { hard } : {}),
     ...(run.ease ? { ease: run.ease } : {}),
+    ...(changed ? { changed } : {}),
   };
 };
 /** Takes the run on from a mission that has ended. Whoever went down is gone, with the equipment they carried. A wound

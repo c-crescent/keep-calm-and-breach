@@ -2,6 +2,7 @@
    Runs wherever the truth should live: in the page for one player, in the host's browser, or on a server.
    The screen must never import this file. Only the code that starts a host may. */
 import { CAMPAIGN, inOrder, merge, noProgress, openMaps, readProgress, unlocked } from './campaign.ts';
+import { changedMap, drawChanges, openWay } from './changes.ts';
 import { checkOrders, checkSetup } from './orders.ts';
 import type { Desk, RunBest, RunInfo, SaveInfo, Slot, Standing, ToHost, ToPlayer } from './protocol.ts';
 import {
@@ -26,7 +27,7 @@ import { mergeService, noService, readService, serve } from './roster.ts';
 import { createRules, type Rules } from './rules.ts';
 import { readSave, writeSave, type Mission } from './saves.ts';
 import { score } from './score.ts';
-import type { MapData, Completed, Service, State, TurnResult } from './types.ts';
+import type { Changes, MapData, Completed, Service, State, TurnResult } from './types.ts';
 import { teamFrames, teamLog, teamView, type TurnReport } from './view.ts';
 
 export interface Storage {
@@ -130,6 +131,8 @@ export function createHost({
       offer: runOffer(maps, run.played),
       fallen: run.fallen,
       map: run.next.map,
+      // A mission under way keeps what it was begun with
+      changed: save ? save.state.setup.changed : drawChanges(dataFor(run.next.map), run.next.seed),
       hard: save ? (save.state.setup.hard ?? 0) : runHard(maps, run.cleared),
       start: run.next.start,
       turn: save ? save.state.turn : null,
@@ -170,10 +173,12 @@ export function createHost({
     };
   }
 
-  function rulesFor(map: string): Rules {
-    let rules = built.get(map);
+  /** changed: what a run has altered about the map. */
+  function rulesFor(map: string, changed?: Changes): Rules {
+    const key = changed ? map + JSON.stringify(changed) : map;
+    let rules = built.get(key);
     if (!rules) {
-      built.set(map, (rules = createRules(dataFor(map))));
+      built.set(key, (rules = createRules(changedMap(dataFor(map), changed))));
     }
     return rules;
   }
@@ -182,6 +187,7 @@ export function createHost({
     if (!data) throw new Error('There is no map called ' + map);
     return data;
   };
+  const rulesOf = (S: State) => rulesFor(S.map, S.setup.changed);
   const open = (): Mission => {
     if (!mission) throw new Error('No mission is under way');
     return mission;
@@ -192,7 +198,7 @@ export function createHost({
     const m = open();
     return {
       type: 'mission',
-      view: teamView(rulesFor(m.state.map), m.state, m.log),
+      view: teamView(rulesOf(m.state), m.state, m.log),
       log: teamLog(m.state, m.log),
       canReplay: !!m.last,
       desk,
@@ -207,7 +213,7 @@ export function createHost({
       turn,
       frames: teamFrames(r.state, r.frames),
       log: teamLog(r.state, r.log),
-      view: teamView(rulesFor(r.state.map), r.state, log),
+      view: teamView(rulesOf(r.state), r.state, log),
     };
   }
 
@@ -225,12 +231,12 @@ export function createHost({
       case 'again': {
         const { state } = open();
         if (state.setup.run) throw new Error('A run does not play a mission twice');
-        return begin(rulesFor(state.map).newMission(state.seed, state.setup));
+        return begin(rulesOf(state).newMission(state.seed, state.setup));
       }
       case 'orders': {
         const m = open(),
           { state } = m,
-          rules = rulesFor(state.map);
+          rules = rulesOf(state);
         if (state.over) throw new Error('The mission is over');
         if (msg.turn !== state.turn)
           throw new Error('Those orders are for turn ' + msg.turn + ', but it is turn ' + state.turn);
@@ -262,7 +268,7 @@ export function createHost({
           keepRunMission(mission, msg.desk);
           return {
             type: 'finished',
-            view: teamView(rulesFor(m.state.map), mission.state, m.log),
+            view: teamView(rulesOf(m.state), mission.state, m.log),
             won: { before, after: before },
           };
         }
@@ -270,7 +276,7 @@ export function createHost({
         enlist(mission);
         return {
           type: 'finished',
-          view: teamView(rulesFor(m.state.map), mission.state, m.log),
+          view: teamView(rulesOf(m.state), mission.state, m.log),
           won: { before, after: standing(record(wonIn(mission.state))) },
         };
       }
@@ -279,7 +285,7 @@ export function createHost({
         if (!last) throw new Error('There is no turn to replay');
         return {
           type: 'turn',
-          report: report(last.state.turn, rulesFor(last.state.map).resolveTurn(last.state, last.orders)),
+          report: report(last.state.turn, rulesOf(last.state).resolveTurn(last.state, last.orders)),
         };
       }
       case 'save': {
@@ -292,7 +298,7 @@ export function createHost({
       case 'load': {
         const save = readSave(storage.read(msg.slot));
         if (!save) throw new Error('That save cannot be read');
-        rulesFor(save.state.map);
+        rulesOf(save.state);
         mission = { state: save.state, log: save.log, last: save.last, attempt: save.attempt };
         return show(save.desk);
       }
@@ -327,9 +333,9 @@ export function createHost({
         if (run.mission) throw new Error('A mission of the run is already under way');
         if (run.rewards) throw new Error('Choose your reward first');
         const { map, seed } = run.next,
-          start = dataFor(map).SPAWNS.squad[msg.start] ? msg.start : 0,
+          start = openWay(changedMap(dataFor(map), drawChanges(dataFor(map), seed)), msg.start),
           setup = runSetup({ ...run, next: { ...run.next, start } }, maps);
-        const view = begin(rulesFor(map).newMission(seed, setup));
+        const view = begin(rulesFor(map, setup.changed).newMission(seed, setup));
         // Kept before the first turn, so that closing the page cannot draw the mission again
         keepRun({ ...run, next: { ...run.next, start }, mission: writeSave(open(), null) });
         return view;
@@ -338,7 +344,7 @@ export function createHost({
         const run = theRun(),
           save = readSave(run?.mission ?? null);
         if (!save) throw new Error('No mission of the run is under way');
-        rulesFor(save.state.map);
+        rulesOf(save.state);
         mission = { state: save.state, log: save.log, last: save.last, attempt: save.attempt };
         return show(save.desk);
       }

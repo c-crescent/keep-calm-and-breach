@@ -4,6 +4,7 @@ import { D } from './story.ts';
 import {
   fitRunGear,
   gradeOf,
+  openWay,
   piecesOf,
   swapIn,
   type Loadout,
@@ -109,13 +110,13 @@ export async function briefing(run?: RunInfo) {
     const own = runTeam(run);
     team = own;
     job = { ...run, keep: own.keep };
-    openMap(run.map);
+    openMap(run.map, run.changed);
   } else {
     const chosen = store.get('map');
     openMap(standing.open.includes(chosen) ? chosen : nextUp());
     fitSetup();
   }
-  if (!M.SPAWNS.squad[team.setup.start]) team.setup.start = 0;
+  team.setup.start = openWay(M, team.setup.start);
   ui.menu = ui.playing = null;
   ui.panel = null;
   gearing = false;
@@ -141,7 +142,7 @@ export async function briefing(run?: RunInfo) {
     D.picture(true) +
     `<div class="in">${steps()}<div class="job-sheet"><div><button class="back" data-back="1">${job ? 'One Last Job' : 'All missions'}</button><h1>${esc(D.title)}</h1><p class="sub">${job ? `Mission ${job.cleared + 1} of the run. ` : ''}${esc(D.place)}, ${D.clock.map((n) => String(n).padStart(2, '0')).join(':')}, heavy ${D.weather || 'rain'}.</p></div>
     <div class="read" tabindex="0" role="region" aria-label="Briefing"><div class="story">${D.brief.map((b) => `<p>${esc(b)}</p>`).join('')}</div>${here()}<p class="record">${note}</p></div>
-    <section class="ways"><h2>Way in</h2><div class="pick">${M.SPAWNS.squad.map((s, i) => `<button data-start="${i}" class="${start === i ? 'on' : ''}" aria-pressed="${start === i}">${s.name}<small>${D.ways[i]}</small></button>`).join('')}</div></section></div>
+    <section class="ways"><h2>Way in</h2><div class="pick">${M.SPAWNS.squad.map((s, i) => `<button data-start="${i}" class="${start === i ? 'on' : ''}" aria-pressed="${start === i}" ${s.closed ? 'disabled' : ''}>${s.name}<small>${s.closed ? `Closed: ${D.shut?.[i] || 'no way through tonight'}` : D.ways[i]}</small></button>`).join('')}</div></section></div>
     <div class="sheet">${equipment(team)}
     <div class="btns">${effectsSwitch()}<button class="big" data-begin="1">Start the mission</button></div></div></div>`;
 }

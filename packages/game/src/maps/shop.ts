@@ -23,6 +23,7 @@ export const shopStory: Story = {
   intel: { suspects: '4 to 6', hostages: '3 to 5' },
   goals: ['The owner kept a second ledger, with names in it. The robbers are still here because they have not found it. Find it first, and bag it.'],
   ways: ['Shop door, facing the aisles', 'Stock room, or up to the terrace', 'Narrow stairs to the flat'],
+  shut: ['a crowd has gathered on the corner', 'the yard gate has been chained', 'a lorry is blocking the street'],
   ending: { won: 'Shop secured', lost: 'The shop is lost.', quiet: 'The street is quiet.', people: 'the family', verb: 'is' },
   surfaces: { 'Shop floor': 't', 'Stock room': 'g', 'Cold room': 'g', 'Delivery passage': 'g', 'Back office': 'c', 'Roof terrace': 'r', Kitchen: 't', Bathroom: 't', "Children's room": 'c', 'Front bedroom': 'c' },
   labels: { 'Shop floor': [14.4, 19.7], 'Stock room': [6, 8.7], 'Cold room': [12.3, 5.4], 'Delivery passage': [12, 9.2], 'Back office': [16.4, 10.8], 'Side entry': [21.3, 9.6], 'Roof terrace': [9.6, 7.4], "Children's room": [11.6, 12.7], Bathroom: [15, 12.4], Kitchen: [18.8, 12.4], Landing: [21.5, 15.7], 'Front bedroom': [12, 15.4], 'Living room': [18.4, 19.7] },

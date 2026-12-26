@@ -39,6 +39,8 @@ export const ICON = {
     'M7 4c2 0 3 2 3 4s-1 4-2.5 4S5 10 5 8s.5-4 2-4M5.5 15h4M16 9c2 0 3 2 3 4s-1 4-2.5 4S14 15 14 13s.5-4 2-4M14.5 20h4',
   camera: 'M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
   gas: 'M5 4h14v8q0 6-7 9q-7-3-7-9zM8 9h2M14 9h2M10 15h4v3h-4z',
+  plans: 'M9 4L3 6.5v14l6-2.5 6 2.5 6-2.5v-14L15 6.5 9 4zM9 4v14M15 6.5v14',
+  power: 'M13 3L5 13.5h6L10 21l9-11.5h-6zM4 4l16 16',
   sniper: 'M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM12 2v5M12 17v5M2 12h5M17 12h5',
 };
 export const icon = (paths: string, size = 20) =>
@@ -229,6 +231,24 @@ export function conditions(M: GameMap, view?: TeamView): Item[] {
       label: 'Body armour',
       short: 'Most of them wear it',
       text: 'Most suspects wear body armour. They take one hit more, and a taser does nothing to them.',
+      state: 'on',
+    });
+  if (M.CHANGED)
+    list.push({
+      id: 'changed',
+      icon: ICON.plans,
+      label: 'Plans out of date',
+      short: 'Doors have moved',
+      text: 'Someone has changed the doors since the plans were drawn. Check each room for yourself.',
+      state: 'on',
+    });
+  if (M.CHANGED?.dark)
+    list.push({
+      id: 'power',
+      icon: ICON.power,
+      label: 'Power cut',
+      short: 'The lamps are out',
+      text: 'The room lamps are off. It is darker to look at, but your officers and the suspects see as well as ever.',
       state: 'on',
     });
   if (M.THIN)
