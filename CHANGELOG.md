@@ -2,6 +2,10 @@
 
 ## Next
 
+### Career
+
+- **Career stats.** Your saved career now counts suspects downed, how many of those were unjustified, and hostages rescued, besides arrests and wounds, for the team and for each officer. The team also has its missions won and hostages lost. Open Career stats from the mission select. The debrief says who did what. Careers from 0.5 and 0.6 go on, and the page says how many of their missions ended before this was counted.
+
 ### Screen and sound
 
 - **The radio log stays open while you play.** The Radio log button at the top right, or `L`, shows the whole log on the right of the map until you put it away, and the game remembers your choice. On a phone the button says Log and stands under Menu. The log is no longer a page of the settings menu. While it is hidden, the last few lines show on the left as before.

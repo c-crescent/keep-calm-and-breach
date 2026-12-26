@@ -27,7 +27,7 @@ The rules and the screen are two packages, and only messages pass between them.
 - `src/maps/`: each map is plain data, meant to be edited by hand. `src/map.ts` works out the rest.
 - `src/host.ts`: holds a mission. It takes orders in, checks them, plays the turn and answers only with what the team can see. It also records completed missions and service records, and refuses ones that are not open yet.
 - `src/campaign.ts`: the order of the missions and the equipment each one gives. `CAMPAIGN` is the only place to change either.
-- `src/roster.ts`: the officers of a career, who goes on a mission, and their service records. The rules know officers only by their place in the roster.
+- `src/roster.ts`: the officers of a career, who goes on a mission, and their service records with the team's totals. The rules know officers only by their place in the roster.
 - `src/gear.ts`: weapons, armour, items, how many slots an officer has and the ready-made kits. What an item does in numbers is `GEAR` in `src/numbers.ts`.
 - `src/view.ts`: the line that hidden facts must not cross. Anything new in the state stays hidden until it is added here.
 - `src/protocol.ts`: the messages. They are plain JSON.
@@ -41,7 +41,7 @@ The rules and the screen are two packages, and only messages pass between them.
 - `src/maps/`: each map's briefing, wording, furniture details, light, room notes, machines that can be heard and holes broken through walls. `src/story.ts` says what a story holds.
 - `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
 - `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
-- `src/select.ts` and `src/team.ts`: the mission select, and the roster with the officers' names and looks (the choices are in `src/squad.ts`). `src/roster.ts` keeps who goes next, and every officer's equipment. Looks are only for show, so the rules never hear of them.
+- `src/select.ts`, `src/team.ts` and `src/career.ts`: the mission select, the roster, and the career in numbers. The roster has the officers' names and looks (the choices are in `src/squad.ts`). `src/roster.ts` keeps who goes next, and every officer's equipment. Looks are only for show, so the rules never hear of them.
 - `src/lesson.ts`: the introduction. Each part says what to pick, which orders it allows and when it is done, all read from how things stand. The exercise is a map of its own, `maps/lesson.ts` in both packages. `DRILL` there keeps everyone unharmed and the host from saving any of it, and it is left out of `MAPS`.
 - `maps/index.html`: a page that shows any map's layout and what can be seen from where
 

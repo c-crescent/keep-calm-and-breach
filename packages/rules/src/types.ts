@@ -221,6 +221,10 @@ export interface Officer extends Body, Carried {
   pathTo?: number;
   /** How many people they have arrested on this mission. */
   arrests?: number;
+  /** How many suspects they have shot down on this mission, and how many of those were no threat. Host only: they may not know
+      yet. Missing in a mission that began before this was counted. */
+  downed?: number;
+  wrongly?: number;
   /** ms1, ms2 ...: whether this officer sees that suspect at the moment. Host only. */
   [seen: `ms${string}`]: number;
 }
@@ -267,6 +271,8 @@ export interface Suspect extends Body {
 export interface Civilian extends Body {
   /** leaving: the witness, on their own way out of the building. */
   mode: 'scared' | 'secured' | 'leaving';
+  /** The officer who secured them. Host only. */
+  by?: string;
   /** The witness, and what they are called. */
   name?: string;
   nerve: number;
@@ -473,17 +479,37 @@ export interface Completed {
   done: Record<string, Best>;
 }
 
-/** What one officer of the roster has done. */
-export interface ServiceRecord {
-  missions: number;
+/** What an officer did on one mission. */
+export interface Deeds {
   arrests: number;
+  /** Suspects they shot down, and how many of those were no threat. */
+  downed: number;
+  wrongly: number;
+  /** Hostages they secured who are still alive. */
+  rescued: number;
+}
+/** What one officer of the roster has done. */
+export interface ServiceRecord extends Deeds {
+  missions: number;
+  /** For how many of the missions downed, wrongly and rescued were counted. Version 0.6 did not count them. */
+  tracked: number;
   /** Missions they ended wounded or down. */
   wounded: number;
+}
+/** What the team has done together. It can be more than its officers did: a trap belongs to nobody. */
+export interface TeamRecord extends Deeds {
+  missions: number;
+  /** For how many of the missions everything but the arrests was counted. */
+  tracked: number;
+  won: number;
+  /** Hostages who died. */
+  lost: number;
 }
 /** The service records of the whole roster, by an officer's place in it. */
 export interface Service {
   v: 1;
   officers: ServiceRecord[];
+  team: TeamRecord;
   /** The attempts that are already in it. */
   counted: number[];
 }

@@ -51,12 +51,12 @@ export function assign(officer: number, place: number) {
 /** Where an officer stands: You, Blue One ... or in reserve. */
 export const placeOf = (n: number) => PLACES[setup.crew.indexOf(n)] || 'In reserve';
 
-const times = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+export const times = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** An officer's service record in a line. */
 export function recordOf(n: number): string {
-  const { missions, arrests, wounded } = standing.service.officers[n];
+  const { missions, arrests, downed, rescued, wounded } = standing.service.officers[n];
   return missions
-    ? `${times(missions, 'mission')}, ${times(arrests, 'arrest')}${wounded ? `, wounded ${wounded === 1 ? 'once' : wounded === 2 ? 'twice' : wounded + ' times'}` : ''}`
+    ? `${times(missions, 'mission')}, ${times(arrests, 'arrest')}${downed ? `, ${times(downed, 'suspect')} downed` : ''}${rescued ? `, ${times(rescued, 'hostage')} rescued` : ''}${wounded ? `, wounded ${wounded === 1 ? 'once' : wounded === 2 ? 'twice' : wounded + ' times'}` : ''}`
     : 'No missions yet';
 }
 

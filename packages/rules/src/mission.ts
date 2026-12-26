@@ -69,6 +69,8 @@ export function createMission(w: World) {
         cd: 0,
         shout: 0,
         wait: 0,
+        downed: 0,
+        wrongly: 0,
       };
     });
     // The leader waits with one hostage. The rest are spread over both floors.

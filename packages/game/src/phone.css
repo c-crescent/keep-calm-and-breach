@@ -876,6 +876,34 @@
     line-height: 16px;
   }
 
+  #career h1 {
+    font-size: 22px;
+  }
+  #career .in {
+    gap: 10px;
+  }
+  #career .big {
+    min-height: 44px;
+    font-size: 17px;
+  }
+  .totals {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .totals > div {
+    padding: 6px 2px;
+    border-radius: 10px;
+  }
+  .totals dt {
+    font-size: 12px;
+  }
+  .totals dd {
+    font-size: 22px;
+  }
+  #career td {
+    font-size: 15px;
+  }
+
   #team .in {
     grid-template-columns: 176px 120px minmax(0, 1fr);
     gap: 12px;
