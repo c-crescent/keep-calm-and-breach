@@ -6,7 +6,7 @@ import { $, effects, esc, hand, motion, phone } from './dom.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
-import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, the, undoable } from './orders.ts';
+import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, the, undoable, who4 } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
 import { profile } from './squad.ts';
@@ -169,8 +169,8 @@ export function hint() {
   if (threat()) return 'A hostage is at gunpoint.';
   if (hand.touch && ui.view.turn === 1 && !plan().length && !Object.keys(ui.orders.cmd).length)
     return ui.scope === 'you'
-      ? 'Tap a spot to walk there. Hold a finger on anything for every order.'
-      : 'Hold a finger on a door, a spot or a person to give an order.';
+      ? 'Tap a spot to walk. Hold a finger on anything for its orders.'
+      : 'Hold a finger on a door, spot or person for orders.';
   if (ui.scope !== 'you')
     return (
       'Pick a door, a spot or a person to give ' + (ui.scope === 'team' ? 'the team' : cap(ui.scope)) + ' an order.'
@@ -193,9 +193,8 @@ export function panels() {
     g = $('game');
   g.classList.toggle('live', !!ui.playing && !ui.playing.hush);
   g.classList.toggle('hush', !!ui.playing && ui.playing.hush);
-  $('status').textContent =
-    secs({ turn: ui.playing ? ui.playing.turn : ui.view.turn, t: ui.playing ? ui.playing.i : 0 }) +
-    (ui.playing ? '' : '. Time is stopped');
+  const small = phone.matches,
+    now = secs({ turn: ui.playing ? ui.playing.turn : ui.view.turn, t: ui.playing ? ui.playing.i : 0 });
   const mode = (l: Officer[], w: Group) => {
       const agg = l.length && l.every((o) => ui.orders.officers[o.id].mode === 'aggressive');
       return `<button class="roe ${agg ? 'agg' : ''}" data-mode="${w}" ${busy || !l.length ? 'disabled' : ''}>${agg ? 'Aggressive' : 'Justified'}${k('mode').replace('<kbd', w === ui.scope || (ui.scope === 'team' && w === 'blue') ? '<kbd' : '<kbd class="rest"')}</button>`;
@@ -244,10 +243,20 @@ export function panels() {
           ? 'Ready, waiting for your mark'
           : (men(el).some((o) => o.halt) ? 'Stopped. Next: ' : '') + ui.view.task[el];
     },
+    mine = planText(plan()) || 'No orders yet',
     count = (f: number) => F.officers.filter((o) => o.f === f && o.hp > 0).length;
+  // The cards of a phone only have room for who it is, so what the selected group does stands beside the time
+  $('status').textContent = ui.playing
+    ? now
+    : small
+      ? `${now}  ${(ui.scope === 'you' ? (['you'] as const) : who4())
+          .filter((q) => q === 'you' || men(q).length)
+          .map((q) => `${cap(q)}: ${q === 'you' ? mine : task(q)}`)
+          .join('. ')}`
+      : now + '. Time is stopped';
   $('crew').innerHTML =
-    card('you', 'You', [me()], planText(plan()) || 'No orders yet') +
-    (phone.matches
+    card('you', 'You', [me()], mine) +
+    (small
       ? `<div class="crew both ${ui.scope === 'team' ? 'on' : ''}"><div class="row"><button class="name" data-scope="team" ${busy || !scopesUp().includes('team') ? 'disabled' : ''}>Team</button></div></div>`
       : '') +
     (['blue', 'green'] as const)
@@ -272,10 +281,12 @@ export function panels() {
     ([q, t], i) =>
       `<button data-scope="${q}" class="${ui.scope === q ? 'on' : ''}" ${busy || !scopesUp().includes(q) ? 'disabled' : ''}>${t}<kbd>${i + 1}</kbd></button>`,
   ).join('');
-  const Tg = (a: KeyName, t: string, on: string) =>
-    `<button class="act tog ${on}" data-do="${a}" aria-pressed="${on === 'half' ? 'mixed' : !!on}" ${busy ? 'disabled' : ''}>${t}${k(a)}</button>`; // stays on until pressed again: a small switch shows which
-  const B = (a: KeyName, t: string, x = false, on = false) =>
-      `<button class="act ${ui.tool === a || on ? 'on' : ''}" data-do="${a}" ${busy || x ? 'disabled' : ''}>${t}${k(a)}</button>`,
+  // short: what stands on the button of a phone
+  const words = (t: string, short?: string) => (small && short ? `<span aria-label="${t}">${short}</span>` : t);
+  const Tg = (a: KeyName, t: string, on: string, short?: string) =>
+    `<button class="act tog ${on}" data-do="${a}" aria-pressed="${on === 'half' ? 'mixed' : !!on}" ${busy ? 'disabled' : ''}>${words(t, short)}${k(a)}</button>`; // stays on until pressed again: a small switch shows which
+  const B = (a: KeyName, t: string, x = false, on = false, short?: string) =>
+      `<button class="act ${ui.tool === a || on ? 'on' : ''}" data-do="${a}" ${busy || x ? 'disabled' : ''}>${words(t, short)}${k(a)}</button>`,
     noMark = !markWaiting() || plan().some((s) => s.k === 'mark');
   // Every action has its own slot, as wide as the widest thing that can stand in it, so nothing moves when you switch between you and the team
   const slot = (mine: string, theirs: string) => {
@@ -286,7 +297,6 @@ export function panels() {
     },
     same = (b: string) => slot(b, b);
   const find = same(B('door', 'Door', false, ui.menu?.kind === 'door')) + same(B('suspect', 'Person', !target())),
-    small = phone.matches,
     agg = (ui.scope === 'you' ? [me()] : ui.scope === 'team' ? men('blue').concat(men('green')) : men(ui.scope)).every(
       (o) => ui.orders.officers[o.id].mode === 'aggressive',
     );
@@ -296,19 +306,19 @@ export function panels() {
       ? `<button class="act mode ${agg ? 'agg' : ''}" data-do="mode" ${busy ? 'disabled' : ''}>${agg ? 'Aggressive' : 'Justified'}</button>`
       : find) +
     slot(B('follow', 'Fall in', !men('blue').concat(men('green')).length), B('follow', 'Follow')) +
-    slot(B('face', 'Look at'), B('hold', 'Hold')) +
+    slot(B('face', 'Look at', false, false, 'Look'), B('hold', 'Hold')) +
     slot(
-      B('flash', 'Flashbang (' + flashesLeft() + ')', flashesLeft() < 1),
-      Tg('onmark', 'On my mark', ui.scope === 'you' ? '' : isOn('mark')),
+      B('flash', 'Flashbang (' + flashesLeft() + ')', flashesLeft() < 1, false, 'Flash (' + flashesLeft() + ')'),
+      Tg('onmark', 'On my mark', ui.scope === 'you' ? '' : isOn('mark'), 'On mark'),
     ) +
     same(B('mark', 'Give mark', noMark)) +
     same(Tg('quiet', 'Crouch', isOn('quiet'))) +
     (small ? '' : same(B('undo', 'Undo', !undoable()))) +
-    same(B('stick', 'Light stick')) +
-    same(Tg('stop', 'Stop on contact', isOn('stop'))) +
+    same(B('stick', 'Light stick', false, false, 'Stick')) +
+    same(Tg('stop', 'Stop on contact', isOn('stop'), 'Auto-stop')) +
     (small ? find : '');
   $('side').innerHTML = small
-    ? `<button data-panel="toggle">${ui.panel ? 'Close' : 'Settings'}</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
+    ? `<button data-panel="toggle">${ui.panel ? 'Close' : 'Menu'}</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
     : '';
   const i = ui.view.officers.findIndex((o) => o.id === ui.view.player),
     segs: { a: string; s: number; e: number }[] = [];

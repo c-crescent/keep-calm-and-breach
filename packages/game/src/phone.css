@@ -110,7 +110,8 @@
   :root {
     --l: max(6px, env(safe-area-inset-left));
     --r: max(6px, env(safe-area-inset-right));
-    --rail: 124px;
+    --rail: 62px;
+    --thumb: 58px;
   }
   body {
     font-size: 14px;
@@ -120,15 +121,18 @@
     display: none;
   }
 
-  /* The mission: who you order on the left, the map, and Go under the right thumb */
+  /* The mission. The map fills the screen and the controls float over its edges, no bigger than they must be: who you
+     order at the top left, orders along the bottom, and Go under the right thumb */
   .ui {
+    --glass: #17191de0;
+    --foot: max(5px, env(safe-area-inset-bottom));
     position: fixed;
     inset: 0;
     height: auto;
     min-height: 0;
-    grid-template: 'c s g' minmax(0, 1fr) 'c t o' 26px 'c a o' 44px / var(--rail) minmax(0, 1fr) 84px;
+    grid-template: 'c s g' minmax(0, 1fr) 'c t o' 16px 'a a o' 30px / var(--rail) minmax(0, 1fr) var(--thumb);
     gap: 5px 6px;
-    padding: 6px var(--r) max(6px, env(safe-area-inset-bottom)) var(--l);
+    padding: 5px var(--r) var(--foot) var(--l);
     overflow: hidden;
     -webkit-user-select: none;
     user-select: none;
@@ -145,23 +149,42 @@
   #replay {
     display: none;
   }
+  .ui > :not(#stage),
+  .mine,
+  #clock,
+  .acts,
+  #go {
+    z-index: 1;
+  }
   .ui header {
     grid-area: s;
     place-self: start;
-    z-index: 1;
-    padding: 6px 10px;
+    max-width: calc(100% - 150px);
+    padding: 5px 4px;
     pointer-events: none;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 16px;
     text-shadow:
       0 0 4px #000,
       0 0 4px #000;
   }
+  #status {
+    display: block;
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+  }
+  /* The padding is what the controls cover. map.ts keeps whatever matters inside it */
   #stage {
+    grid-area: auto;
+    position: absolute;
+    inset: 0;
     aspect-ratio: auto;
-    border-radius: 10px;
+    border-radius: 0;
+    padding: 38px calc(var(--r) + var(--thumb) + 6px) calc(var(--foot) + 80px) calc(var(--l) + var(--rail) + 6px);
   }
   #place {
-    padding-bottom: 34px;
+    padding-bottom: calc(var(--foot) + 84px);
   }
   #place b {
     font-size: 20px;
@@ -172,14 +195,13 @@
   #msg {
     grid-area: s;
     place-self: end start;
-    z-index: 1;
     width: auto;
     max-width: 100%;
     max-height: none;
-    padding: 4px 10px;
-    font-size: 13px;
-    line-height: 17px;
-    border-radius: 0 8px 0 10px;
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 16px;
+    border-radius: 7px;
     background: #0f1012b3;
     pointer-events: none;
   }
@@ -189,14 +211,13 @@
   /* What was said last, over the top left of the map */
   #feed {
     position: absolute;
-    top: 32px;
+    top: 30px;
     left: calc(var(--l) + var(--rail) + 6px);
-    z-index: 1;
-    width: 210px;
-    padding: 0 10px;
-    gap: 4px;
-    font-size: 12.5px;
-    line-height: 16px;
+    width: 220px;
+    padding: 0 4px;
+    gap: 3px;
+    font-size: 12px;
+    line-height: 15px;
     pointer-events: none;
     text-shadow:
       0 0 4px #000,
@@ -208,20 +229,26 @@
     display: none;
   }
   #goals {
-    top: 6px;
-    right: 6px;
-    width: 250px;
-    max-height: calc(100% - 12px);
+    top: 5px;
+    right: calc(var(--r) + var(--thumb) + 6px);
+    width: 240px;
+    max-height: calc(100% - var(--foot) - 64px);
     overflow: auto;
     scrollbar-width: none;
-    font-size: 13px;
+    font-size: 12.5px;
   }
   #goals .line {
-    height: 36px;
-    padding: 0 10px;
+    height: 30px;
+    padding: 0 8px;
+    gap: 3px;
   }
   #goals .head {
-    min-height: 32px;
+    min-height: 30px;
+  }
+  #goals .finish {
+    min-height: 34px;
+    margin-top: 4px;
+    padding: 0 10px;
   }
   #goals .tip {
     position: static;
@@ -242,71 +269,84 @@
   }
 
   #crew {
-    gap: 5px;
+    gap: 4px;
     overflow: hidden;
+    pointer-events: none;
+  }
+  #crew > :not(#feed) {
+    pointer-events: auto;
   }
   #crew .crew {
     position: relative;
-    flex: 1 1 0;
-    max-height: 64px;
-    padding: 3px 8px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    flex: 0 1 34px;
+    min-height: 26px;
+    padding: 0 4px;
+    border-radius: 9px;
+    border-color: transparent;
+    background: var(--glass);
+    background-clip: padding-box;
+    display: grid;
+    align-items: center;
+  }
+  #crew .crew.on {
+    border-color: var(--sel);
   }
   #crew .crew .row {
     margin: 0;
-    gap: 3px;
-  }
-  #crew .both {
-    flex-grow: 0.7;
+    gap: 4px;
+    justify-content: center;
   }
   .crew .num {
-    width: 23px;
-    height: 23px;
-    font-size: 11.5px;
-    order: 1;
+    width: 21px;
+    height: 21px;
+    font-size: 11px;
+  }
+  .crew .num svg {
+    width: 15px;
+    height: 15px;
   }
   .crew .num.hit {
     box-shadow: 0 0 0 2.5px var(--sus);
   }
   #crew .name {
+    flex: none;
     padding: 0;
-    font-size: 15px;
-    line-height: 23px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  /* The badges already say which pair it is */
+  #crew :is(.blue, .green) .name {
+    position: absolute;
+    inset: 0;
+    font-size: 0;
   }
   /* The whole card can be tapped */
   .crew .name::after {
     content: '';
     position: absolute;
-    inset: 0;
+    inset: -4px;
   }
-  .crew .task {
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--soft);
-  }
-  .crew :is(.roe, .togs, small) {
+  .crew :is(.roe, .togs, small, .task) {
     display: none !important;
   }
   /* Aggressive shows on the card all the same */
-  .crew:has(.roe.agg) {
-    background: linear-gradient(90deg, var(--sus) 5px, var(--card) 5px);
-    padding-left: 12px !important;
+  #crew .crew:has(.roe.agg) {
+    background: linear-gradient(90deg, var(--sus) 4px, var(--glass) 4px) padding-box;
   }
   .floors {
     flex: none;
-    padding: 3px;
-    gap: 2px;
-    border-radius: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2px;
+    gap: 0;
+    border-radius: 9px;
+    background: var(--glass);
   }
   .floors button {
-    height: 36px;
+    height: 27px;
     padding: 0;
     text-align: center;
-    font-size: 12.5px;
-    border-radius: 8px;
+    font-size: 12px;
+    border-radius: 7px;
   }
   .floors b {
     display: block;
@@ -321,15 +361,20 @@
 
   .mine {
     grid-area: t;
-    margin-inline-end: 44px;
+    margin-inline-end: 38px;
     align-items: center;
   }
   .mine > * {
     grid-area: 1/1;
   }
   .track {
-    height: 24px;
-    background: var(--card);
+    height: 16px;
+    border-radius: 5px;
+    background: var(--glass);
+    font-size: 11px;
+  }
+  .seg {
+    padding: 0 5px;
   }
   .track i {
     display: none;
@@ -337,7 +382,7 @@
   /* The handle slides over the track itself, with a target taller than it looks */
   #scrub {
     position: relative;
-    height: 40px;
+    height: 32px;
     margin-block: -8px;
     background: none;
     -webkit-appearance: none;
@@ -345,14 +390,14 @@
     touch-action: none;
   }
   #scrub::-webkit-slider-runnable-track {
-    height: 40px;
+    height: 32px;
     background: none;
   }
   #scrub::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 14px;
-    height: 28px;
-    margin-top: 6px;
+    width: 12px;
+    height: 22px;
+    margin-top: 5px;
     border-radius: 5px;
     border: 2px solid var(--page);
     background: var(--sus);
@@ -361,8 +406,8 @@
     background: none;
   }
   #scrub::-moz-range-thumb {
-    width: 10px;
-    height: 24px;
+    width: 8px;
+    height: 18px;
     border-radius: 5px;
     border: 2px solid var(--page);
     background: var(--sus);
@@ -370,37 +415,51 @@
   #clock {
     grid-area: t;
     place-self: center end;
-    font-size: 13px;
+    font-size: 12px;
     text-align: end;
+    text-shadow: 0 0 4px #000;
   }
   .acts {
     grid-area: a;
-    gap: 6px;
+    gap: 4px;
     touch-action: pan-x;
     overscroll-behavior: contain;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), #0000);
-    padding-right: 20px;
   }
   .acts .act {
-    height: 44px;
-    padding: 0 12px;
-    font-size: 13.5px;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 12.5px;
     font-weight: 600;
-    background: var(--card);
+    border-radius: 8px;
+    background: var(--glass);
   }
-  .acts .act.on {
-    background: #ffffff33;
+  @media (max-width: 700px) {
+    .acts {
+      gap: 3px;
+    }
+    .acts .act {
+      padding: 0 6px;
+      font-size: 12px;
+    }
   }
-  .acts .act:hover:not(:disabled, .on, .agg) {
-    background: var(--card);
+  .acts .act:hover:not(:disabled, .on, .yes, .half, .agg) {
+    background: var(--glass);
+  }
+  /* What is on is lit, which takes less room than a switch under the word */
+  .acts .tog::before,
+  .acts .tog::after {
+    display: none;
+  }
+  .acts .act:is(.on, .yes, .yes:hover) {
+    background: var(--white);
+    color: #101215;
+  }
+  .acts .act:is(.half, .half:hover) {
+    background: linear-gradient(90deg, #8b9098 50%, #4a4e55 50%);
   }
   .acts .act.agg {
     background: var(--sus);
     color: #1b0703;
-  }
-  .acts .tog {
-    --at: 12px;
-    padding-bottom: 8px;
   }
   .rest {
     display: none;
@@ -408,23 +467,53 @@
 
   #side {
     grid-area: g;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 5px;
-    grid-auto-rows: minmax(0, 1fr);
+    pointer-events: none;
   }
   #side button {
-    border-radius: 10px;
-    background: var(--card);
+    pointer-events: auto;
+    position: relative;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--glass);
     text-align: center;
-    font-size: 14px;
+    font-size: 12.5px;
     font-weight: 700;
+  }
+  #side button:first-child {
+    margin-bottom: auto;
+  }
+  /* Easier to hit than it looks */
+  #side button::after {
+    content: '';
+    position: absolute;
+    inset: -2px -6px -2px -8px;
   }
   #side button:disabled {
     color: #7d828a;
   }
   #go {
     grid-area: o;
-    font-size: 26px;
+    min-height: 0;
+    height: 100%;
+    border-radius: 10px;
+    font-size: 21px;
+  }
+  #idle {
+    top: 3px;
+    right: 4px;
+    gap: 3px;
+  }
+  #idle i {
+    width: 11px;
+    height: 11px;
+    font-size: 8px;
+    line-height: 11px;
+  }
+  #go.open > span:first-child {
+    padding-top: 8px;
   }
   .live .crew,
   .hush .crew {
@@ -434,7 +523,7 @@
   .panel {
     position: fixed;
     top: 6px;
-    right: calc(var(--r) + 90px);
+    right: calc(var(--r) + var(--thumb) + 6px);
     bottom: 6px;
     width: min(400px, 60vw);
     max-height: none;
