@@ -1463,7 +1463,7 @@ output {
 }
 #end .grade {
   margin-top: 0.06em;
-  font-size: min(24vw, 34vh, 280px);
+  font-size: min(24vw, 30vh, 280px);
   line-height: 0.82;
   font-weight: 800;
   letter-spacing: -0.05em;
@@ -1500,12 +1500,88 @@ output {
   max-width: 40ch;
   margin-top: 18px;
 }
-#end .faces > * {
-  max-width: none;
-}
 #end .news {
-  padding: 0;
+  margin-top: 18px;
+  padding: 12px 16px;
   border: 0;
+  border-radius: 12px;
+  background: var(--pill);
+}
+@media (max-width: 600px) {
+  #view-score {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The officers are tabs of their own, each over what they carried */
+.officers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.officers button {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--pill);
+}
+.officers button:hover {
+  background: #363a41;
+}
+.officers button.on {
+  background: var(--white);
+  color: #101215;
+}
+.officers button:focus-visible {
+  outline-offset: -2px;
+}
+.officers .face {
+  width: 100%;
+  height: auto;
+}
+.officers :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.officers b {
+  font-weight: 700;
+}
+.officers small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.officers .on small {
+  color: #4b5057;
+}
+.officers .out small {
+  color: var(--sus);
+}
+.officers .on .out small {
+  color: #b3200c;
+}
+.took {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+  padding: 18px 6px 6px;
+}
+.took li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.took small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.took em {
+  font-style: normal;
+  opacity: 0.7;
 }
 .truth {
   display: grid;
@@ -1987,12 +2063,8 @@ output {
   }
   #missions .in,
   #team .in,
-  #brief .in,
-  #view-score {
+  #brief .in {
     grid-template-columns: minmax(0, 1fr);
-  }
-  #end .grade {
-    font-size: min(24vw, 18vh);
   }
   #end .btns > .alt {
     flex: 1;

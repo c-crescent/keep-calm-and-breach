@@ -1,7 +1,10 @@
 import * as Sound from './sound.ts';
+import { ARMOUR, ARMOUR_TEXT, gearOf, ITEMS, WEAPON, WEAPON_TEXT, type Loadout, type Officer } from '@kcb/rules';
 import { briefing } from './briefing.ts';
 import { $, button, esc, store, tabKey } from './dom.ts';
+import { gearIcon } from './gear-icons.ts';
 import { start } from './missions.ts';
+import { M } from './rules.ts';
 import { portrait } from './portrait.ts';
 import { showScreen } from './screens.ts';
 import { missionSelect } from './select.ts';
@@ -13,25 +16,42 @@ import { cap, secs } from './radio.ts';
 import { ui } from './state.ts';
 
 // ---- Debrief, after it
-/** One view of the debrief, with a tab of its own. */
+/** One tab and what it shows. */
 interface View {
-  id: 'score' | 'team' | 'news' | 'truth';
+  id: string;
   name: string;
   html: string;
 }
 /** The views take turns, so that the screen always fits the window. Only an open view that is too long scrolls. */
-const tabs = (views: View[]) =>
-  `<div class="kinds" role="tablist" aria-label="Debrief">${views.map((v, i) => `<button role="tab" id="tab-${v.id}" data-view="${v.id}" class="${i ? '' : 'on'}" aria-selected="${!i}" aria-controls="view-${v.id}" tabindex="${i ? -1 : 0}">${v.name}</button>`).join('')}</div>
-  ${views.map((v, i) => `<div class="view" role="tabpanel" id="view-${v.id}" tabindex="0" aria-labelledby="tab-${v.id}" ${i ? 'hidden' : ''}>${v.html}</div>`).join('')}`;
-function openView(id: string) {
-  for (const b of $('end').querySelectorAll<HTMLElement>('[role=tab]')) {
-    const on = b.dataset.view === id;
+const tabs = (label: string, views: View[], row = 'kinds', view = 'view') =>
+  `<div class="${row}" role="tablist" aria-label="${label}">${views.map((v, i) => `<button role="tab" id="tab-${v.id}" class="${i ? '' : 'on'}" aria-selected="${!i}" aria-controls="view-${v.id}" tabindex="${i ? -1 : 0}">${v.name}</button>`).join('')}</div>
+  ${views.map((v, i) => `<div class="${view}" role="tabpanel" id="view-${v.id}" tabindex="0" aria-labelledby="tab-${v.id}" ${i ? 'hidden' : ''}>${v.html}</div>`).join('')}`;
+/** Opens a tab and closes the others of its row. */
+function openTab(tab: HTMLElement) {
+  for (const b of tab.parentElement!.querySelectorAll<HTMLElement>('[role=tab]')) {
+    const on = b === tab;
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', String(on));
     b.tabIndex = on ? 0 : -1;
-    $('view-' + b.dataset.view).hidden = !on;
-    if (on) b.focus({ preventScroll: true });
+    $(b.getAttribute('aria-controls')!).hidden = !on;
   }
+  tab.focus({ preventScroll: true });
+}
+/** An officer's tab: who they are and how they came out. */
+const officer = (o: Officer, i: number) =>
+  `${portrait(profile(o.id), BANDS[i], 64)}<span class="${o.hp > 0 ? '' : 'out'}"><b>${esc(profile(o.id).name)}</b><small>${o.hp <= 0 ? 'Down' : o.hp < o.max ? 'Wounded' : 'Unhurt'}</small></span>`;
+/** What an officer took along. */
+function carried(l: Loadout) {
+  const line = (id: Parameters<typeof gearIcon>[0], name: string, text: string) =>
+    `<li>${gearIcon(id, 36)}<span><b>${name}</b><small>${text}</small></span></li>`;
+  return `<ul class="took">${line(l.weapon, WEAPON[l.weapon].name, WEAPON_TEXT[l.weapon])}${l.armour === 'none' ? '' : line(l.armour, ARMOUR[l.armour].name, ARMOUR_TEXT[l.armour])}${[
+    ...new Set(l.items),
+  ]
+    .map((id) => {
+      const n = l.items.filter((q) => q === id).length * ITEMS[id].each;
+      return line(id, ITEMS[id].name + (n > 1 ? ` <em>×${n}</em>` : ''), ITEMS[id].text);
+    })
+    .join('')}${M.LENDS.map((id) => line(id, ITEMS[id].name, 'On loan for this mission.')).join('')}</ul>`;
 }
 export async function debrief() {
   await refreshStanding();
@@ -67,29 +87,26 @@ export async function debrief() {
       ? ''
       : r.total > best.score
         ? `New best score, up from ${best.score}.`
-        : `Your best score: ${best.score}.`;
+        : `Your best score: ${best.score}.`,
+    gear = gearOf(ui.view.setup);
   const views: View[] = [
     {
       id: 'score',
       name: 'Score',
-      html: `<div><div class="grade ${won ? '' : 'lost'}" role="img" aria-label="Grade ${r.grade}">${r.grade}</div><p class="say">${line}</p></div>
+      html: `<div><div class="grade ${won ? '' : 'lost'}" role="img" aria-label="Grade ${r.grade}">${r.grade}</div><p class="say">${line}</p>${news.length ? `<ul class="news">${news.map(([what, which]) => `<li><small>${what}</small><b>${esc(which)}</b></li>`).join('')}</ul>` : ''}</div>
       <div><dl>${r.rows.map(([t, n, points]) => `<dt>${t}</dt><dd>${n}</dd><dd class="pts">${points > 0 ? '+' + points : points || ''}</dd>`).join('')}<dt class="sum">Score</dt><dd class="sum">${r.total}</dd><dd class="sum"></dd></dl>
       <p class="kitnote"><span>${secs({ turn: ui.view.turn, t: 0 })}, after ${ui.view.turn - 1} turns.</span>${record && `<b>${record}</b>`}</p></div>`,
     },
     {
       id: 'team',
       name: 'Team',
-      html: `<ul class="faces">${ui.view.officers.map((o, i) => `<li class="${o.hp > 0 ? '' : 'out'}">${portrait(profile(o.id), BANDS[i], 64)}<b>${esc(profile(o.id).name)}</b><small>${o.hp <= 0 ? 'Down' : o.hp < o.max ? 'Wounded' : 'Unhurt'}</small></li>`).join('')}</ul>`,
+      html: tabs(
+        'Officer',
+        ui.view.officers.map((o, i) => ({ id: o.id, name: officer(o, i), html: carried(gear[i]) })),
+        'officers',
+        'kit',
+      ),
     },
-    ...(news.length
-      ? [
-          {
-            id: 'news' as const,
-            name: 'Unlocked',
-            html: `<ul class="news">${news.map(([what, which]) => `<li><small>${what}</small><b>${esc(which)}</b></li>`).join('')}</ul>`,
-          },
-        ]
-      : []),
     {
       id: 'truth',
       name: 'What happened',
@@ -104,13 +121,14 @@ export async function debrief() {
   ];
   el.innerHTML =
     D.picture(false) +
-    `<div class="in"><h1>${won ? D.ending.won : 'Mission failed'}</h1><div class="sheet">${tabs(views)}</div>
-    <div class="btns">${won && next ? `<button class="big" data-e="next">Next: ${esc(titleOf(next)!)}</button><button class="alt" data-e="new">New attempt</button>` : `<button class="big" data-e="new">New attempt</button>`}<button class="alt" data-e="same">Same positions</button><button class="alt" data-e="brief">Briefing</button><button class="alt" data-e="all">All missions</button></div></div>`;
+    `<div class="in"><h1>${won ? D.ending.won : 'Mission failed'}</h1><div class="sheet">${tabs('Debrief', views)}</div>
+    <div class="btns"><button class="alt" data-e="all">All missions</button><button class="alt" data-e="brief">Briefing</button><button class="alt" data-e="same">Same positions</button>${won && next ? `<button class="alt" data-e="new">New attempt</button><button class="big" data-e="next">Next: ${esc(titleOf(next)!)}</button>` : `<button class="big" data-e="new">New attempt</button>`}</div></div>`;
 }
 $('end').addEventListener('keydown', tabKey);
 $('end').addEventListener('click', (ev) => {
-  const { e, view } = button(ev)?.dataset || {};
-  if (view) openView(view);
+  const b = button(ev),
+    e = b?.dataset.e;
+  if (b?.role === 'tab') openTab(b);
   if (!e) return;
   if (e === 'new') start({ type: 'new', map: ui.view.map, setup: ui.view.setup });
   if (e === 'same') start({ type: 'again' });

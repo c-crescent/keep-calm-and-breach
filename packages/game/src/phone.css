@@ -775,6 +775,51 @@
     margin-top: 6px;
     font-size: 13px;
   }
+  #end .news {
+    margin-top: 6px;
+    padding: 4px 10px;
+    gap: 2px;
+  }
+  #end .news li {
+    display: block;
+  }
+  #end .news small {
+    display: block;
+    font-size: 12px;
+  }
+  #end .news b {
+    font-size: 14px;
+  }
+  .officers {
+    gap: 5px;
+  }
+  .officers button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 2px;
+    padding: 4px;
+    text-align: center;
+  }
+  .officers .face {
+    width: 40px;
+  }
+  .officers span {
+    max-width: 100%;
+  }
+  .officers :is(b, small) {
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .took {
+    gap: 8px 14px;
+    padding: 10px 2px 4px;
+  }
+  .took li {
+    gap: 10px;
+  }
+  .took small {
+    display: none;
+  }
   .truth li {
     grid-template-columns: 130px minmax(0, 1fr);
   }
