@@ -4,7 +4,7 @@
 
 ### One Last Job
 
-- **A new way to play: an endless run.** One team of five takes one mission after another, from the smallest map to the largest, until a mission fails. Whoever goes down is out for the rest of the run, and your own place passes to the next officer. Once every map has been played, each mission adds a suspect and more armour. The officers have random names and looks, and basic equipment. The run saves itself, keeps a record of your best, and changes nothing in your career. Leaving a mission ends the run.
+- **A new way to play: an endless run.** One team of five takes one mission after another, from the smallest map to the largest, until a mission fails. Whoever goes down is out for the rest of the run, and your own place passes to the next officer. Once every map has been played, each mission adds a suspect and more armour. The officers have random names and looks, and basic equipment. The run saves itself, keeps a record of your best, and changes nothing in your career. Leaving a mission pauses the run, so you go on from the same turn, and you can abandon it from the run’s screen.
 
 ### Menu
 

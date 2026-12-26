@@ -15,7 +15,7 @@ import { D } from './story.ts';
 import { titleOf } from './unlocks.ts';
 import type { RunBest, RunInfo } from '@kcb/rules';
 
-/** Whether the player has pressed End this run once. */
+/** Whether the player has pressed Abandon this run once. */
 let ending = false;
 let run: RunInfo | null = null,
   record: RunBest = { missions: 0, score: 0 };
@@ -36,7 +36,7 @@ const team = (r: RunInfo) =>
 /** What there is to say and do, for how the run stands. */
 function state(): string {
   if (!run)
-    return `<ul class="terms"><li>You start with five officers and basic equipment.</li><li>Whoever goes down is out for the rest of the run.</li><li>A failed mission ends the run, and so does leaving one.</li><li>The run saves itself. Nothing in it touches your career.</li></ul>
+    return `<ul class="terms"><li>You start with five officers and basic equipment.</li><li>Whoever goes down is out for the rest of the run.</li><li>A failed mission ends the run.</li><li>Leaving a mission pauses the run. It saves itself, so you go on from the same turn. Nothing in a run touches your career.</li></ul>
       <div class="btns"><button class="big" data-j="new">Start a run</button></div>`;
   if (run.over)
     return `<h2>The run is over</h2><p class="say">${esc(run.over.why)}, at ${esc(titleOf(run.over.map) || 'the last mission')}.</p><p>${tally(run)}.</p>
@@ -45,7 +45,7 @@ function state(): string {
     { story } = maps.find((m) => m.data.id === map)!;
   return `<h2>Mission ${cleared + 1}: ${esc(story.title)}</h2><p>${esc(story.place)}.${hard ? ' More armed than usual, and more of them in armour.' : ''}</p>
     <p class="record">${cleared ? `${tally(run)}.` : 'Nothing completed yet.'}${last?.down.length ? ` ${esc(last.down.map((n) => runProfile(run!.face, n).name).join(' and '))} did not come back from the last one.` : ''}</p>
-    <div class="btns"><button class="big" data-j="go">${turn === null ? 'To the briefing' : `Continue the mission, turn ${turn}`}</button><button class="alt" data-j="end">${ending ? 'Press again to end the run' : 'End this run'}</button></div>`;
+    <div class="btns"><button class="big" data-j="go">${turn === null ? 'To the briefing' : `Continue the mission, turn ${turn}`}</button><button class="alt" data-j="end">${ending ? 'Press again to abandon the run' : 'Abandon this run'}</button></div>`;
 }
 function paint() {
   $('run').querySelector('.state')!.innerHTML = state();
