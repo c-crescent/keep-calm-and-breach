@@ -26,9 +26,12 @@ export function bare(S: State) {
   for (const d of rest.doors) delete d.thought;
   for (const o of rest.officers) {
     delete o.arrests;
+    delete o.downed;
+    delete o.wrongly;
     // Nobody carries one in a recording
     delete (o as Partial<typeof o>).mirror;
   }
+  for (const c of rest.civs) delete c.by;
   return rest;
 }
 export const fingerprint = (r: TurnResult) => hash([hash(bare(r.state)), hash(r.frames), hash(r.log)]);

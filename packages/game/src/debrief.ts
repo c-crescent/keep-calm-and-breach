@@ -1,5 +1,16 @@
 import * as Sound from './sound.ts';
-import { AMMO, ARMOUR, ARMOUR_TEXT, gearOf, ITEMS, WEAPON, WEAPON_TEXT, type Loadout, type Officer } from '@kcb/rules';
+import {
+  AMMO,
+  ARMOUR,
+  ARMOUR_TEXT,
+  gearOf,
+  ITEMS,
+  WEAPON,
+  WEAPON_TEXT,
+  type Deeds,
+  type Loadout,
+  type Officer,
+} from '@kcb/rules';
 import { briefing } from './briefing.ts';
 import { $, button, esc, store, tabKey } from './dom.ts';
 import { gearIcon } from './gear-icons.ts';
@@ -7,6 +18,7 @@ import { endLesson } from './lesson.ts';
 import { start } from './missions.ts';
 import { M } from './rules.ts';
 import { portrait } from './portrait.ts';
+import { times } from './roster.ts';
 import { showScreen } from './screens.ts';
 import { missionSelect } from './select.ts';
 import { BANDS, profile } from './squad.ts';
@@ -37,9 +49,16 @@ function openTab(tab: HTMLElement) {
   }
   tab.focus({ preventScroll: true });
 }
+/** What an officer did, as the end of a sentence. */
+const did = ({ arrests, downed, rescued }: Deeds) =>
+  [arrests && times(arrests, 'arrest'), downed && `${downed} downed`, rescued && `${rescued} rescued`]
+    .filter(Boolean)
+    // Each number stays on one line with what it counts
+    .map((t) => ', ' + String(t).replace(' ', '\u00a0'))
+    .join('');
 /** An officer's tab: who they are and how they came out. */
-const officer = (o: Officer, i: number) =>
-  `${portrait(profile(o.id), BANDS[i], 64)}<span class="${o.hp > 0 ? '' : 'out'}"><b>${esc(profile(o.id).name)}</b><small>${o.hp <= 0 ? 'Down' : o.hp < o.max ? 'Wounded' : 'Unhurt'}${o.arrests ? `, ${o.arrests} arrest${o.arrests > 1 ? 's' : ''}` : ''}</small></span>`;
+const officer = (o: Officer, i: number, d: Deeds) =>
+  `${portrait(profile(o.id), BANDS[i], 64)}<span class="${o.hp > 0 ? '' : 'out'}"><b>${esc(profile(o.id).name)}</b><small>${o.hp <= 0 ? 'Down' : o.hp < o.max ? 'Wounded' : 'Unhurt'}${did(d)}</small></span>`;
 /** What an officer took along. */
 function carried(l: Loadout) {
   const line = (id: Parameters<typeof gearIcon>[0], name: string, text: string) =>
@@ -103,7 +122,7 @@ export async function debrief() {
       name: 'Team',
       html: tabs(
         'Officer',
-        ui.view.officers.map((o, i) => ({ id: o.id, name: officer(o, i), html: carried(gear[i]) })),
+        ui.view.officers.map((o, i) => ({ id: o.id, name: officer(o, i, r.deeds[i]), html: carried(gear[i]) })),
         'officers',
         'kit',
       ),

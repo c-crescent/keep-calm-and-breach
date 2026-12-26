@@ -2,6 +2,7 @@
 import * as Sound from './sound.ts';
 import { gradeOf, type Slot } from '@kcb/rules';
 import { briefing } from './briefing.ts';
+import { careerScreen } from './career.ts';
 import { icon } from './conditions.ts';
 import { ask } from './connection.ts';
 import { $, TITLE, button, esc, store } from './dom.ts';
@@ -57,7 +58,7 @@ export async function missionSelect() {
     ${lessonRow(fresh)}
     <ol class="jobs">${order.map((id, i) => row(id, i, fresh ? '' : next)).join('')}</ol></div>
     <div class="sheet">${more.length ? `<section><h2>Saved missions</h2><div class="saved">${more.map(([slot, t, where]) => `<button class="alt" data-load="${slot}">${t}<small>${esc(where)}</small></button>`).join('')}</div></section>` : ''}
-    <section><h2>Your team</h2><div class="faces">${setup.crew.map((n, i) => `<span>${portrait(squad[n], BANDS[i], 72)}<b>${esc(squad[n].name)}</b></span>`).join('')}</div><button class="alt" data-team="1">Roster</button></section>
+    <section><h2>Your team</h2><div class="faces">${setup.crew.map((n, i) => `<span>${portrait(squad[n], BANDS[i], 72)}<b>${esc(squad[n].name)}</b></span>`).join('')}</div><div class="btns"><button class="alt" data-team="1">Roster</button><button class="alt" data-career="1">Career stats</button></div></section>
     <section><h2>Progress</h2><p class="kitnote">Your career is kept in this browser. Save it to a file to move it to another one.</p><div class="btns"><button class="alt" data-export="1">Save to a file</button><button class="alt" data-import="1">Load from a file</button></div><p class="kitnote" id="word" aria-live="polite">${esc(word)}</p></section>
     <div><div class="btns"><button class="alt" data-panel="toggle">Settings</button><button class="alt" data-panel="rules">Rules</button></div><p class="credit">Some equipment icons by ${CREDIT.artists.slice(0, -1).join(', ')} and ${CREDIT.artists.at(-1)}, from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. All are recoloured, and ${CREDIT.changed} ${CREDIT.changed === 1 ? 'has' : 'have'} a changed shape.</p></div></div></div>`;
   word = '';
@@ -85,6 +86,7 @@ $('missions').addEventListener('click', async (ev) => {
   if (d.lesson) return startLesson();
   if (d.load) return load(d.load as Slot);
   if (d.team) return teamScreen();
+  if (d.career) return careerScreen();
   if (d.export) {
     exportFile();
     return tell('Saved. Missions under way are not in the file.');

@@ -2,7 +2,7 @@
 import { $ } from './dom.ts';
 import { ui } from './state.ts';
 
-const SCREENS = ['missions', 'team', 'brief', 'game', 'end'] as const;
+const SCREENS = ['missions', 'team', 'career', 'brief', 'game', 'end'] as const;
 export function showScreen(name: (typeof SCREENS)[number]) {
   for (const id of SCREENS) $(id).hidden = id !== name;
   ui.panel = null;

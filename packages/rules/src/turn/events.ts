@@ -273,6 +273,10 @@ export function createEvents(w: World, ctx: Turn): Events {
       say('hit', e, name(e) + (down ? ' is down' : ' is hit'), squadSees(S, e));
       if (down) {
         S.stats[e.lastBad ? 'killsBad' : 'killsOk']++;
+        if (by && off(by) && by.downed !== undefined) {
+          by.downed++;
+          if (e.lastBad) by.wrongly = (by.wrongly || 0) + 1;
+        }
         shaken(e);
       } else {
         e.morale -= 20;

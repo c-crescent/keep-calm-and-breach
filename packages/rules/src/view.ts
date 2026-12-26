@@ -3,12 +3,14 @@
    When you add something to State, it stays hidden until you add it here. */
 import { believed, isSuspect, nameOf } from './people.ts';
 import { RULES } from './numbers.ts';
+import { deedsOf } from './roster.ts';
 import type { Rules } from './rules.ts';
 import { score, type Score } from './score.ts';
 import type {
   Clock,
   Cloud,
   Civilian,
+  Deeds,
   DoorState,
   Flying,
   Frame,
@@ -42,6 +44,8 @@ export interface Result extends Score {
   down: number;
   killsOk: number;
   killsBad: number;
+  /** What each officer did, by their place in the team. */
+  deeds: Deeds[];
   /** The whole story, including what nobody saw. */
   truth: GameEvent[];
 }
@@ -112,6 +116,8 @@ function teamOfficer(o: Officer): Officer {
   const copy: Officer = { ...o };
   delete copy.tgt;
   delete copy.met;
+  delete copy.downed;
+  delete copy.wrongly;
   for (const k in copy) if (/^ms\d+$/.test(k)) delete copy[k as `ms${string}`];
   return copy;
 }
@@ -194,6 +200,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
           down: S.officers.filter((o) => o.hp <= 0).length,
           killsOk: S.stats.killsOk,
           killsBad: S.stats.killsBad,
+          deeds: S.officers.map((o) => deedsOf(S, o)),
           truth: log.filter((e) => e.text),
         }
       : null,

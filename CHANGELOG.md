@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- **Career stats.** Your saved career now counts suspects downed and hostages rescued, besides arrests and wounds, for the team and for each officer. The team also has its missions won and hostages lost. Open Career stats from the mission select. The debrief says who did what. Careers from 0.5 and 0.6 go on, and the page says how many of their missions ended before this was counted.
+
 ## 0.6 (26 December 2026)
 
 Your missions are now a career, with a roster of eight officers who keep their own equipment and service records. Two more missions make eleven, new players get an introduction, and the game explains itself as you play. Saves and progress from earlier versions still open.

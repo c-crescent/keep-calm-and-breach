@@ -1023,6 +1023,7 @@ export function createOfficers(
             s.stun = 0;
             s.goal = null;
             if (!preview) {
+              s.by = o.id;
               say(
                 'safe',
                 s,
