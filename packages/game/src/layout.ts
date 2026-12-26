@@ -107,9 +107,17 @@ const ART: Record<string, (o: Box) => string> = {
         inset({ x: o.x + i, y: o.y, w: 1, h: 1 }, '#7b6a4c', 1) +
         line(`M${(o.x + i + 0.5) * C} ${o.y * C + 3}v${C - 6}`, '#c9b58b', 3),
     ).join(''),
-  car: (o) =>
-    inset(o, '#3f5a86', 12) +
-    `<rect x="${(o.x + 0.95) * C}" y="${o.y * C + 6}" width="${C * 1.9}" height="${o.h * C - 12}" rx="6" fill="#1b2b40"/><rect x="${(o.x + 1.35) * C}" y="${o.y * C + 8}" width="${C * 1.1}" height="${o.h * C - 16}" rx="3" fill="#5878a8"/>`,
+  car: (o) => {
+    const up = o.h > o.w,
+      x = o.x * C,
+      y = o.y * C;
+    // Along the car: how far from the nose, and how long. Across it: how far in from each side
+    const part = (from: number, long: number, side: number, r: number, c: string) =>
+      up
+        ? `<rect x="${x + side}" y="${y + from * C}" width="${o.w * C - side * 2}" height="${long * C}" rx="${r}" fill="${c}"/>`
+        : `<rect x="${x + from * C}" y="${y + side}" width="${long * C}" height="${o.h * C - side * 2}" rx="${r}" fill="${c}"/>`;
+    return inset(o, '#3f5a86', 12) + part(0.95, 1.9, 6, 6, '#1b2b40') + part(1.35, 1.1, 8, 3, '#5878a8');
+  },
 };
 /** Furniture without a drawing of its own: the darker, the better the cover. */
 const plain = (o: Furniture) => (o.tall ? ART.shelf : o.hard ? ART.cabinet : ART.table);
@@ -122,7 +130,7 @@ const FLOORC: Record<Surface | 's', [string, string]> = {
   d: ['#4b4560', '#453f59'],
   p: ['#8d6a7d', '#876477'],
   n: ['#c9d8de', '#c1d1d8'],
-  x: ['#2f5a45', '#2c5541'],
+  x: ['#4e565c', '#4a5258'],
   s: ['#cdb48a', '#cdb48a'],
 };
 const surface = (p: Tile) => {
