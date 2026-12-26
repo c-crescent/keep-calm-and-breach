@@ -130,6 +130,7 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   gas: () => 'hiss',
   camdown: () => 'crack',
   cambroken: () => 'crash',
+  smoke: () => 'hiss',
   cough: () => 'cough',
   pepper: () => 'spray',
   taser: () => 'taser',

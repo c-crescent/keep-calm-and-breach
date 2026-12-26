@@ -14,10 +14,13 @@ export interface Events {
   release(by: Person): void;
   openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'breach' | 'charge' | 'force'): void;
   flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string): void;
-  gasAt(p: Tile): void;
+  gasAt(p: Tile, theirs?: 1): void;
   camAt(p: Tile): void;
   /** Lets suspects find the thrown cameras. */
   spotCams(list?: Tile[]): void;
+  smokeAt(p: Tile): void;
+  /** Smoke thins with time. */
+  clears(): void;
   /** What tear gas does in a tenth of a second to everyone who breathes it. */
   fumes(): void;
   /** Leaves a suspect unable to do anything for this long. */

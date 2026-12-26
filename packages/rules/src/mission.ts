@@ -145,6 +145,7 @@ export function createMission(w: World) {
         unseen: 0,
         home: zone(p)!,
         from: null,
+        ...(M.GAS !== undefined && (!i || r('gas' + i) < M.GAS) ? { gas: 1, mask: 1 as const } : {}),
       };
     });
     const mate = M.SPAWNS.civilians.map(T).filter((p) => zone(p) === zone(L) && !same(p, L))[0];

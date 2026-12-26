@@ -40,6 +40,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   flash: 'Flashbang here',
   gas: 'Tear gas here',
   throwcam: 'Throw a camera here',
+  smoke: 'Smoke here',
   cut: 'Cut the music',
   release: 'Release the steel doors',
   pepper: 'Pepper spray and arrest',
@@ -102,6 +103,7 @@ export function createCommands(w: World) {
         flash: 'Throwing a flashbang',
         gas: 'Throwing tear gas',
         throwcam: 'Throwing a camera',
+        smoke: 'Throwing smoke',
         pepper: 'Closing in with pepper spray',
         taser: 'Closing in with the taser',
         aid: 'Giving first aid',
@@ -131,6 +133,7 @@ export function createCommands(w: World) {
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
     if ((k === 'gas' || k === 'gasin') && !men.some((o) => o.gas)) return 'No tear gas left';
     if (k === 'throwcam' && !men.some((o) => o.throwcam)) return 'No camera left to throw';
+    if (k === 'smoke' && !men.some((o) => o.smoke)) return 'No smoke grenade left';
     if (k === 'ram' && !men.some((o) => o.ram)) return 'No ram';
     if (k === 'breach' && !men.some((o) => o.weapon === 'breachgun')) return 'No breaching shotgun';
     if (k === 'breach' && D && !D.open && believed(D).wedged) return 'The wedge would hold it';
@@ -313,7 +316,7 @@ export function createCommands(w: World) {
       by(to).forEach((o) => set(o, [{ k: 'move', to: take(spots) || to, quiet: q }, { k: 'guard' }]));
       return;
     }
-    if (c.k === 'flash' || c.k === 'gas' || c.k === 'throwcam') {
+    if (c.k === 'flash' || c.k === 'gas' || c.k === 'smoke' || c.k === 'throwcam') {
       const k = c.k,
         o = by(to).find((o) => o[k])!;
       set(o, [{ k, to: to, g }, ...o.plan.filter((s) => s.k !== k)]);

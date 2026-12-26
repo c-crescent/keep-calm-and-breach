@@ -77,6 +77,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       }
       case 'flash':
       case 'gas':
+      case 'smoke':
       case 'throwcam': {
         const to = standable(s.to);
         return to && { k: s.k, to };
@@ -184,6 +185,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       k === 'move' ||
       k === 'flash' ||
       k === 'gas' ||
+      k === 'smoke' ||
       k === 'throwcam' ||
       k === 'look' ||
       k === 'mic' ||

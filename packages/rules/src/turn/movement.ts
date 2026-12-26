@@ -149,6 +149,7 @@ export function createMovement(w: World, ctx: Turn): Movement {
       fly: S.flying.map((f) => ({ ...f })),
       ...(S.gas?.length ? { gas: S.gas.map((g) => ({ ...g })) } : {}),
       ...(S.cams?.length ? { cams: S.cams.map((c) => ({ ...c })) } : {}),
+      ...(S.smoke?.length ? { smoke: S.smoke.map((c) => ({ ...c })) } : {}),
       heard: S.heard.slice(),
       officers: S.officers.map((o) => ({
         id: o.id,

@@ -190,7 +190,7 @@ export function impact(e: GameEvent): number {
       if (here) jolt(8, 380);
       stop = 90;
     }
-  } else if (e.type === 'gas') {
+  } else if (e.type === 'gas' || e.type === 'smoke') {
     dust(f, x, y, 0, TAU, 10, 2);
   } else if (e.type === 'taser' && by) {
     // One steady crooked line, not a flicker

@@ -38,6 +38,7 @@ export const ICON = {
   footsteps:
     'M7 4c2 0 3 2 3 4s-1 4-2.5 4S5 10 5 8s.5-4 2-4M5.5 15h4M16 9c2 0 3 2 3 4s-1 4-2.5 4S14 15 14 13s.5-4 2-4M14.5 20h4',
   camera: 'M2 12q10-12 20 0q-10 12-20 0M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+  gas: 'M5 4h14v8q0 6-7 9q-7-3-7-9zM8 9h2M14 9h2M10 15h4v3h-4z',
   sniper: 'M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM12 2v5M12 17v5M2 12h5M17 12h5',
 };
 export const icon = (paths: string, size = 20) =>
@@ -210,6 +211,15 @@ export function conditions(M: GameMap, view?: TeamView): Item[] {
       label: 'Glass walls',
       short: 'See and shoot through them',
       text: 'Many inside walls are glass. You see and shoot through them, and so do they. Nobody can walk through.',
+      state: 'on',
+    });
+  if (M.GAS !== undefined)
+    list.push({
+      id: 'gas',
+      icon: ICON.gas,
+      label: 'Tear gas',
+      short: 'Some throw it, masked',
+      text: 'Some suspects carry tear gas and wear masks. Anyone of yours without a mask chokes in their cloud.',
       state: 'on',
     });
   if ((M.SPAWNS.armoured || 0) >= 50)

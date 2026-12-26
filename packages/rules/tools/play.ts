@@ -47,7 +47,7 @@ export function routeOf(R: Rules, start?: number): Route {
     ways = R.DOORS.filter((d) => d.kind === 'outside').sort((a, b) => R.dist(a, { f, x, y }) - R.dist(b, { f, x, y })),
     shut = start === undefined ? [] : ways.slice(1);
   const route: Route = [],
-    seen = new Set<string | null>(['Outside']);
+    seen = new Set<string | null>();
   const links: [string | null, string | null, string | null][] = [
     ...R.DOORS.filter((d) => !shut.includes(d)).map((d): (typeof links)[number] => [
       d.name,
@@ -70,6 +70,8 @@ export function routeOf(R: Rules, start?: number): Route {
       open.add(a + '|' + b);
       links.push([null, a, b]);
     }
+  // A way in such as a tunnel starts in a room of its own, which neither a door to the street nor open ground leads to
+  seen.add(links.some(([, a, b]) => a === 'Outside' || b === 'Outside') ? 'Outside' : R.zone({ f, x, y }));
   // A way in that was left alone may still be the only one into another building
   for (const d of shut) links.push([d.name, R.zone(R.SIDES[d.id][0]), R.zone(R.SIDES[d.id][1])]);
   for (let more = true; more;) {

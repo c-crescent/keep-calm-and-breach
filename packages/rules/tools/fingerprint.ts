@@ -31,6 +31,8 @@ export function bare(S: State) {
     // Nobody carries one in a recording
     delete (o as Partial<typeof o>).mirror;
     delete (o as Partial<typeof o>).throwcam;
+    delete (o as Partial<typeof o>).smoke;
+    delete (o as Partial<typeof o>).mask;
   }
   for (const c of rest.civs) delete c.by;
   return rest;
