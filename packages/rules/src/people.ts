@@ -23,6 +23,7 @@ const HANDS = [
     'sensor',
   ],
   ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse', 'aid', 'mic'],
+  'mirror',
 ];
 /** Whether an officer holds up a shield at this moment. */
 export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>

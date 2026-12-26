@@ -123,6 +123,8 @@ export const GEAR = {
   firstaid: { time: 40, treat: 15 },
   /** Time to disarm a door with the right tools. */
   bombkit: { disarm: 10 },
+  /** reach: how far it shows, in metres. notice: how often, out of 100, someone calm who could see it does, and from how near. */
+  mirror: { time: 15, reach: 8, notice: 25, near: 5 },
   /** Extra time for each step. */
   shield: { slow: 1 },
   gas: {

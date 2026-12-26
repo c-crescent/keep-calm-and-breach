@@ -1,5 +1,15 @@
 /* Everything drawn on the map, as SVG text. No state and no rules: each function takes plain values. */
-import type { DoorInfo, DoorLook, Furniture, Look, OfficerFrame, Tile, WeaponId, Element as Unit } from '@kcb/rules';
+import type {
+  DoorInfo,
+  DoorLook,
+  Furniture,
+  Look,
+  OfficerFrame,
+  Pose,
+  Tile,
+  WeaponId,
+  Element as Unit,
+} from '@kcb/rules';
 import { ICON } from './conditions.ts';
 import { E, M } from './rules.ts';
 import { D, type Surface } from './story.ts';
@@ -353,6 +363,28 @@ const FURN: Record<string, (o: Box) => string> = {
       ).join('')
     );
   },
+  // A partition of plywood on a frame, moved around between exercises
+  panel: (o) => {
+    const [x, y, w, h] = box(o, 1);
+    return (
+      rect(x + 3, y + 6, w, h, '#00000048', 1) +
+      rect(x, y, w, h, '#6f5638', 1) +
+      rect(x + 4, y + 4, w - 8, h - 8, '#c49a62', 1) +
+      path(`M${x + 6} ${y + 6}L${x + w - 6} ${y + h - 6}M${x + w - 6} ${y + 6}L${x + 6} ${y + h - 6}`, '#8f6d43', 3)
+    );
+  },
+  // Stacks of old tyres that stop a bullet
+  tyres: (o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => {
+      const x = (o.x + (i % o.w)) * C + 20,
+        y = (o.y + ((i / o.w) | 0)) * C + 20;
+      return (
+        circ(x + 1, y + 4, 18, '#00000040') +
+        circ(x, y, 18, '#17191c') +
+        circ(x, y, 13, 'none', 'stroke="#33373c" stroke-width="2.5"') +
+        circ(x, y, 7, '#08090a')
+      );
+    }).join(''),
   // Desks back to back, with a low screen between them
   cubicle: (o) => {
     const [x, y, w, h] = box(o),
@@ -573,6 +605,14 @@ const DECOR: Record<string, (w: number, h: number) => string> = {
   laptop: () => rect(-12, -2, 24, 13, '#2b2f35', 2) + rect(-12, -14, 24, 11, '#a8d0ff', 1),
   tools: () => path('M-26 -4h16M-4 6h20', '#d7dade', 4) + rect(-12, -7, 7, 7, '#b0483c'),
   oil: () => `<ellipse rx="13" ry="8" fill="#2b2d31" opacity=".5"/>`,
+  // A cardboard figure from an exercise, flat on the floor so that nobody takes it for a person
+  dummy: () =>
+    rect(-9, -5, 18, 21, '#c9a878', 3) +
+    circ(0, -11, 6, '#c9a878') +
+    circ(0, 4, 5, 'none', 'stroke="#7a5a38" stroke-width="1.5"') +
+    circ(0, 4, 1.8, '#b0483c'),
+  // Tape on the floor where a wall is meant to be
+  tape: (w) => path(`M${-w / 2 + 4} 0h${w - 8}`, '#e4b343', 4, 'stroke-dasharray="11 6" opacity=".8"'),
   bush: () =>
     [
       [-8, -5, 10],
@@ -1090,6 +1130,13 @@ export const note = (p: Tile, sign: 'music' | 'muted' | 'steel' | 'released') =>
 /** Something the team has found: a bomb, or evidence. */
 export const thing = (p: Tile, kind: 'bomb' | 'evidence', done: boolean) =>
   `<g transform="translate(${p.x * C + 20},${p.y * C + 20})" opacity="${done ? 0.6 : 1}"><circle r="15" fill="${kind === 'bomb' && !done ? '#ff5b45' : '#f3f3f0'}" stroke="#0c0d0f" stroke-width="2.5"/><g transform="translate(-10,-10) scale(.83)" fill="none" stroke="#0c0d0f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${done ? ICON.done : ICON[kind]}"/></g></g>`;
+/** A corner mirror held out from one tile over the next. */
+export const mirror = (from: { x: number; y: number }, eye: Pose) => {
+  const x = eye.x * C + 20,
+    y = eye.y * C + 20,
+    pole = `M${from.x * C + 20} ${from.y * C + 20}L${x} ${y}`;
+  return `<g stroke-linecap="round"><path d="${pole}" stroke="#0c0d0f" stroke-width="7"/><path d="${pole}" stroke="#aab2ba" stroke-width="3"/><g transform="translate(${x},${y}) rotate(${(Math.atan2(eye.fy, eye.fx) * 180) / Math.PI})">${rect(-4, -12, 9, 24, '#0c0d0f', 4)}${rect(-1, -9, 4, 18, '#cfeaf5', 2)}</g></g>`;
+};
 /** The colour of light sticks: none of the teams', and not a warning either. */
 export const STICK = '#c6ff3d';
 /** A light stick on the floor. planned: not dropped yet. */

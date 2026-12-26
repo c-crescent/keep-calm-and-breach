@@ -10,5 +10,6 @@ import { lodge } from './lodge.ts';
 import { motel } from './motel.ts';
 import { office } from './office.ts';
 import { shop } from './shop.ts';
+import { training } from './training.ts';
 
-export const MAPS: MapData[] = [house, clinic, shop, club, lodge, flats, bank, office, court, motel];
+export const MAPS: MapData[] = [house, clinic, shop, club, lodge, flats, bank, office, court, training, motel];

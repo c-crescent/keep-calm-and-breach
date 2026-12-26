@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.5 ([what's in it](CHANGELOG.md)). Ten missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, a courthouse with a witness to bring out, and a roadside motel where armoured robbers slip from room to room. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
+Version 0.5 ([what's in it](CHANGELOG.md)). Eleven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, a courthouse with a witness to bring out, a police training house that is nothing but corners, and a roadside motel where armoured robbers slip from room to room. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
 
 ## Play
 
@@ -59,6 +59,7 @@ Each officer carries a weapon, light or heavy armour, and three item slots. Item
 | Bomb disposal kit | 1              | Makes a bomb safe, and disarms a trapped door in a third of the time          |
 | Wall microphone   | 1              | Hears exactly who is within eight metres behind any wall, steel doors or not  |
 | First aid kit     | 1              | Gets one wounded officer back to full strength, and treats hostages faster    |
+| Corner mirror     | 1              | Shows what is near round a corner or open doorway, without stepping out       |
 
 The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it. The pepper-ball gun works the same way: it blinds people for a shorter time, armoured or not, and wears down their will to fight.
 

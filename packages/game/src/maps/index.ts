@@ -12,6 +12,7 @@ import { lodgeStory } from './lodge.ts';
 import { motelStory } from './motel.ts';
 import { officeStory } from './office.ts';
 import { shopStory } from './shop.ts';
+import { trainingStory } from './training.ts';
 
 /** One story for each map, by the map's id. */
 const STORIES: Record<string, Story> = {
@@ -24,6 +25,7 @@ const STORIES: Record<string, Story> = {
   bank: bankStory,
   office: officeStory,
   court: courtStory,
+  training: trainingStory,
   motel: motelStory,
 };
 

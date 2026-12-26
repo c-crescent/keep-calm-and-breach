@@ -63,6 +63,12 @@ export const ITEMS: Record<ItemId, Item> = {
     each: 1,
     text: 'Gets one wounded officer back to full strength. With it, a bleeding hostage is treated in a third of the time.',
   },
+  mirror: {
+    name: 'Corner mirror',
+    each: 1,
+    single: true,
+    text: 'Shows what is round a corner or through an open doorway, up to eight metres, without stepping out. Someone calm may notice it.',
+  },
 };
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 export const WEAPON_TEXT: Record<WeaponId, string> = {
@@ -109,6 +115,7 @@ export const NEW_GEAR: NewGear[] = [
   'wallmic',
   'firstaid',
   'pepperball',
+  'mirror',
   'breachgun',
   'ammo',
 ];
@@ -124,7 +131,6 @@ export const gearName = (id: NewGear) =>
 export const LATER: Record<LaterGear, { name: string; text: string }> = {
   quietsmg: { name: 'Suppressed submachine gun', text: 'Shots that barely carry past the next room.' },
   launcher: { name: 'Grenade launcher', text: 'Sends rubber, gas and flash rounds further than anyone can throw.' },
-  mirror: { name: 'Corner mirror', text: 'Looks around a corner without stepping out.' },
   throwcam: { name: 'Throwable camera', text: 'Toss it into a room and watch from outside.' },
   smoke: { name: 'Smoke grenade', text: 'Hides both sides from each other while you cross open ground.' },
   sting: { name: 'Sting grenade', text: 'Scatters rubber pellets that stagger everyone near it.' },

@@ -330,6 +330,13 @@ export function draw() {
         .map((q) => Art.stick(q, true))
         .join(''),
   );
+  piece(
+    'mirrors',
+    F.officers
+      .filter((o) => o.peek && here(o.peek))
+      .map((o) => Art.mirror(o, o.peek!))
+      .join(''),
+  );
   layLights(down);
   // Light sticks mark where the team has been, so they glow through the dark too
   const glow = afterglow(ui.floor);
@@ -411,7 +418,7 @@ export function paths() {
         const [x, y] = mid(s.to);
         g += `<circle cx="${x}" cy="${y}" r="${3.6 * C}" fill="#fff" opacity=".1"/><circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0c0d0f" stroke-width="2"/>`;
       }
-      if (mine && s.k === 'face' && s.to.f === ui.floor) {
+      if (mine && (s.k === 'face' || s.k === 'mirror') && s.to.f === ui.floor) {
         const [x, y] = mid(s.to);
         g += `<path d="M${x - 11} ${y}q11 -12 22 0q-11 12 -22 0z" fill="#fff" stroke="#0c0d0f" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="#0c0d0f"/>`;
       }
