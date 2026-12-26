@@ -128,6 +128,7 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   sensor: () => 'beep',
   stick: () => 'crack',
   gas: () => 'hiss',
+  smoke: () => 'hiss',
   cough: () => 'cough',
   pepper: () => 'spray',
   taser: () => 'taser',

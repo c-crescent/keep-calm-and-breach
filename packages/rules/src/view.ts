@@ -63,6 +63,7 @@ export interface TeamView {
   heard: { f: number; x: number; y: number; told: boolean }[];
   flying: Flying[];
   gas: Cloud[];
+  smoke: Cloud[];
   sticks: Tile[];
   marks: number;
   bangs: Record<string, number>;
@@ -181,6 +182,7 @@ export function teamView(rules: Rules, S: State, log: GameEvent[] = []): TeamVie
     heard: S.heard.map((h) => ({ ...tile(h), told: !!h.told })),
     flying: S.flying,
     gas: S.gas || [],
+    smoke: S.smoke || [],
     sticks: S.sticks || [],
     marks: S.marks,
     bangs: S.bangs,
@@ -228,6 +230,7 @@ export function teamFrames(S: State, frames: Frame[]): TeamFrame[] {
     doors: f.doors,
     fly: f.fly,
     ...(f.gas ? { gas: f.gas } : {}),
+    ...(f.smoke ? { smoke: f.smoke } : {}),
     heard: f.heard.map((h) => ({ ...tile(h), ...(h.told ? { told: 1 } : {}) })),
     officers: f.officers,
     suspects: people(f.suspects),
@@ -269,6 +272,7 @@ export function believedState(view: TeamView): State {
     over: v.over,
     flying: v.flying,
     gas: v.gas,
+    smoke: v.smoke,
     sticks: v.sticks,
     heard: [],
     known,

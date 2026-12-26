@@ -8,6 +8,15 @@
 - **Choices between missions.** Pick one of two places for the next mission, and after each one a reward: a new officer, up to ten on the team; new equipment from the whole pool, one officer to a piece; or an easier next mission, with fewer armed, less armour or no traps. A grade A or B makes all three better.
 - **Wounds last.** An officer who was hit and got back takes one hit less until they sit out a mission or get a first aid kit. You choose who goes, up to five, and may go in with fewer. Whoever goes down takes their equipment with them.
 
+### Missions
+
+- **A new mission: the metro station.** Armed robbers have stopped the last train and taken its passengers. A street level and a platform level, with three ways in: the main stairs, the staff door and the tunnel. Some suspects carry tear gas and wear masks. The team is lent a smoke grenade each. It opens after the motel, and completing it gives the smoke grenade and the gas mask.
+
+### Equipment
+
+- **Smoke grenade.** The cloud spreads like tear gas, and nobody sees or aims through it, cameras and snipers included.
+- **Gas mask.** Takes one slot. Tear gas neither chokes its wearer nor spoils their aim.
+
 ### Menu
 
 - **A main menu.** The game now opens on a menu with the introduction, Career and One Last Job. Settings, rules and the progress file are there too, and the progress file now holds your best run.

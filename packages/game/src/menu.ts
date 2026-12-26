@@ -42,7 +42,7 @@ function everything(): Item[] {
     you = ui.scope === 'you',
     T = you ? [me()] : team(),
     // New items only take up a line for those who brought them, also once they are used up
-    has = (id: ItemId) => T.some((o) => ui.view.setup.gear[o.n - 1]?.items.includes(id)),
+    has = (id: ItemId) => T.some((o) => M.LENDS.includes(id) || ui.view.setup.gear[o.n - 1]?.items.includes(id)),
     can = (k: CommandKind | DoorWork, label: string, f: () => void, dd?: number): Item => [
       label,
       f,
@@ -104,6 +104,15 @@ function everything(): Item[] {
                 }),
               ]
             : []),
+          ...(has('smoke')
+            ? [
+                can('smoke', 'Throw smoke', () => {
+                  ui.menu = null;
+                  ui.tool = 'smoke';
+                  refresh();
+                }),
+              ]
+            : []),
           ...medics,
           ...(room && room !== 'Outside' ? [own('sweep', { zone: room }, 'Clear ' + the(room))] : []),
         ]
@@ -125,6 +134,7 @@ function everything(): Item[] {
             can(q, COMMANDS[q], () => change(() => plan().push({ k: q, id, quiet: low() }, { k: 'arrest', id }))),
           ),
           ...(body || !has('gas') ? [] : [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))]),
+          ...(body || !has('smoke') ? [] : [can('smoke', COMMANDS.smoke, () => add({ k: 'smoke', to }))]),
         ]
       : [
           c(k, { id }, w),
@@ -132,6 +142,7 @@ function everything(): Item[] {
           ...(body ? [] : [c('flash', { to })]),
           ...soft.map((q) => c(q, { id })),
           ...(body || !has('gas') ? [] : [c('gas', { to })]),
+          ...(body || !has('smoke') ? [] : [c('smoke', { to })]),
         ];
   }
   if (kind === 'hostage') {
@@ -177,6 +188,7 @@ function everything(): Item[] {
             ['Look at', () => add({ k: 'face', to })],
             can('flash', 'Flashbang here', () => add({ k: 'flash', to })),
             ...(has('gas') ? [can('gas', COMMANDS.gas, () => add({ k: 'gas', to }))] : []),
+            ...(has('smoke') ? [can('smoke', COMMANDS.smoke, () => add({ k: 'smoke', to }))] : []),
             ...(has('wallmic') && E.byWall(to)
               ? [
                   can('mic', COMMANDS.mic, () =>
@@ -225,7 +237,12 @@ function everything(): Item[] {
           }),
       ]);
     else {
-      l.push(c('look', { to }), c('flash', { to }), ...(has('gas') ? [c('gas', { to })] : []));
+      l.push(
+        c('look', { to }),
+        c('flash', { to }),
+        ...(has('gas') ? [c('gas', { to })] : []),
+        ...(has('smoke') ? [c('smoke', { to })] : []),
+      );
       if (has('wallmic') && E.byWall(to)) l.push(c('mic', { to }));
       l.push(c('stick', { to }, 'Light stick here'));
     }

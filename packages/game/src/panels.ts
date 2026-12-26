@@ -36,6 +36,7 @@ export const ACT: Record<string, string> = {
   sensor: 'Sensor',
   stick: 'Light stick',
   gas: 'Tear gas',
+  smoke: 'Smoke',
   aid: 'First aid',
   mic: 'Listen',
   mirror: 'Mirror',
@@ -80,6 +81,8 @@ const LEFT: Record<ItemId, [one: string, more?: string]> = {
   ram: ['ram'],
   shield: ['shield'],
   gas: ['tear gas', ''],
+  smoke: ['smoke grenade', 's'],
+  mask: ['gas mask'],
   pepper: ['pepper spray', ''],
   taser: ['taser shot', 's'],
   sensor: ['sensor', 's'],
@@ -128,6 +131,7 @@ const STEP: Partial<Record<Step['k'], string>> = {
   breach: 'Shoot the lock',
   sensor: 'Set sensor',
   gas: 'Tear gas',
+  smoke: 'Smoke',
   aid: 'First aid',
   mic: 'Wall microphone',
   mirror: 'Corner mirror',
@@ -166,6 +170,7 @@ export function hint() {
   if (ui.tool === 'face') return 'Pick a spot to look at.';
   if (ui.tool === 'flash') return 'Pick where the flashbang lands. It needs a clear line.';
   if (ui.tool === 'gas') return 'Pick where the tear gas lands. It needs a clear line.';
+  if (ui.tool === 'smoke') return 'Pick where the smoke grenade lands. It can’t go through walls.';
   if (M.DRILL) return ''; // the lesson's own card says what to do
   if (ui.menu) return hand.touch ? 'Slide to an order and let go, or tap one.' : 'Pick an order, or press its number.';
   const act = ui.pv.frames.at(-1)!.officers.find((o) => o.id === ui.view.player)!.act;

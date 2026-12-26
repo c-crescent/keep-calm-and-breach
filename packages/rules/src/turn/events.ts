@@ -2,13 +2,14 @@ import { hyp } from '../tables.ts';
 import { believed, civOut, danger, handsUp, out, shielding } from '../people.ts';
 import { pick, roll } from '../random.ts';
 import { ARMOUR, GEAR, HEARING, HIT, WEAPON } from '../numbers.ts';
-import type { Civilian, DoorState, GameEvent, Hit, Officer, Person, Suspect, Tile } from '../types.ts';
+import type { Civilian, Cloud, DoorState, GameEvent, Hit, Officer, Person, Suspect, Tile } from '../types.ts';
 import type { World } from '../world.ts';
 import type { Events, Turn } from './turn.ts';
 
 export function createEvents(w: World, ctx: Turn): Events {
-  const { CHOKE, DOORS, I, M, TILES, at, clearLine, dist, field, near, squadSees, tilesTo, zone } = w;
+  const { CHOKE, DOORS, I, M, TILES, at, clearLine, dist, field, near, reaches, squadSees, tilesTo, zone } = w;
   const { R, S, civ, face, log, name, off, people, say, sus, preview } = ctx;
+  const masked = (e: Person) => !!(e as { mask?: number }).mask;
 
   // ---- Sound travels along the floor plan: round corners freely, through closed doors with a loss
   function noise(p: Tile, radius: number, why: string) {
@@ -161,19 +162,42 @@ export function createEvents(w: World, ctx: Turn): Events {
     s.timer = 0;
     s.goal = null;
   }
-  const inGas = (p: Tile) => !!S.gas?.some((g) => g.f === p.f && dist(g, p) <= GEAR.gas.radius && clearLine(S, g, p));
-  function gasAt(p: Tile) {
-    (S.gas ||= []).push({ ...at(p), left: GEAR.gas.lasts });
+  const inCloud = (g: Cloud, p: Tile) => g.f === p.f && dist(g, p) <= GEAR.gas.radius && reaches(S, g, p);
+  const inGas = (p: Tile) => !!S.gas?.some((g) => inCloud(g, p));
+  function gasAt(p: Tile, theirs?: 1) {
+    (S.gas ||= []).push({ ...at(p), left: GEAR.gas.lasts, ...(theirs ? { theirs } : {}) });
     say('gas', p, 'Tear gas');
     noise(p, GEAR.gas.noise, 'something hissing');
+  }
+  function smokeAt(p: Tile) {
+    (S.smoke ||= []).push({ ...at(p), left: GEAR.smoke.lasts });
+    say('smoke', p, 'Smoke');
+    noise(p, GEAR.smoke.noise, 'something hissing');
+  }
+  function clears() {
+    for (const c of S.smoke!) c.left--;
+    S.smoke = S.smoke!.filter((c) => c.left > 0);
+    if (!S.smoke.length) delete S.smoke;
+  }
+  /** An officer without a mask coughs and stands still for a moment, every few seconds. */
+  function choke(o: Officer) {
+    if (o.hp <= 0 || masked(o) || !S.gas?.some((g) => g.theirs && inCloud(g, o))) {
+      delete o.fumes;
+      return;
+    }
+    o.fumes = (o.fumes || 0) + 1;
+    if (o.fumes % 30 !== GEAR.gas.bite) return;
+    o.stun = Math.max(o.stun, GEAR.gas.choke);
+    say('cough', o, name(o) + ' is choking on the gas');
   }
   function fumes() {
     for (const g of S.gas!) g.left--;
     S.gas = S.gas!.filter((g) => g.left > 0);
     if (!S.gas.length) delete S.gas;
     if (preview) return;
+    S.officers.forEach(choke);
     for (const e of [...S.suspects, ...S.civs]) {
-      if (out(e) || !inGas(e)) {
+      if (out(e) || masked(e) || !inGas(e)) {
         delete e.fumes;
         continue;
       }
@@ -212,7 +236,7 @@ export function createEvents(w: World, ctx: Turn): Events {
     noise(p, R.noise.flash, 'a flashbang');
     if (preview) return;
     for (const e of people()) {
-      if (e.hp <= 0 || e.f !== p.f || dist(e, p) > radius || !clearLine(S, p, e)) continue;
+      if (e.hp <= 0 || e.f !== p.f || dist(e, p) > radius || !reaches(S, p, e)) continue;
       const n = off(e) ? offLen : len;
       if (!n) continue;
       e.stun = Math.max(e.stun, n);
@@ -333,7 +357,7 @@ export function createEvents(w: World, ctx: Turn): Events {
             along(e) > 0 &&
             along(e) <= GEAR.pierce.deep &&
             Math.abs((e.x - a.x) * dy - (e.y - a.y) * dx) / len < GEAR.pierce.wide &&
-            clearLine(S, a, e),
+            reaches(S, a, e),
         )
         .sort((e, q) => along(e) - along(q))[0];
     if (!next || roll(S, a.id, 'through') >= GEAR.pierce.chance) return;
@@ -346,7 +370,7 @@ export function createEvents(w: World, ctx: Turn): Events {
     const w = WEAPON[a.weapon],
       d = dist(a, b);
     let p = w.acc - w.fall * d - (off(a) ? 0 : 6);
-    if (inGas(a)) p -= GEAR.gas.aim;
+    if (inGas(a) && !masked(a)) p -= GEAR.gas.aim;
     if (a.mv) p -= 18;
     if (b.mv) p -= 10;
     let cover = 0;
@@ -415,7 +439,7 @@ export function createEvents(w: World, ctx: Turn): Events {
             (e.x - a.x) * dx + (e.y - a.y) * dy > len * 1.5 &&
             wideOf(e) < (loose(e) ? R.stray.wideHostage : R.stray.wide) &&
             dist(a, e) < d + 6 &&
-            clearLine(S, a, e),
+            reaches(S, a, e),
         )
         .sort((e, q) => wideOf(e) - wideOf(q))[0];
       if (
@@ -431,5 +455,21 @@ export function createEvents(w: World, ctx: Turn): Events {
     if (!mine && off(b) && b.hp > 0 && !b.stun && !b.track) face(b, a);
     noise(a, R.noise.shot, 'gunfire');
   }
-  return { noise, silence, release, bolt, draw, openDoor, flashAt, gasAt, fumes, daze, hurt, shaken, shoot };
+  return {
+    noise,
+    silence,
+    release,
+    bolt,
+    draw,
+    openDoor,
+    flashAt,
+    gasAt,
+    smokeAt,
+    clears,
+    fumes,
+    daze,
+    hurt,
+    shaken,
+    shoot,
+  };
 }

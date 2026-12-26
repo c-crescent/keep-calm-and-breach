@@ -22,7 +22,22 @@ const HANDS = [
     'wedge',
     'sensor',
   ],
-  ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse', 'aid', 'mic'],
+  ...[
+    'flash',
+    'gas',
+    'smoke',
+    'pepper',
+    'taser',
+    'arrest',
+    'check',
+    'secure',
+    'treat',
+    'cut',
+    'bag',
+    'defuse',
+    'aid',
+    'mic',
+  ],
   'mirror',
 ];
 /** Whether an officer holds up a shield at this moment. */

@@ -17,12 +17,12 @@ export const CAMPAIGN: { map: string; gives: Unlock[] }[] = [
   { map: 'court', gives: ['firstaid', 'pepperball'] },
   { map: 'training', gives: ['mirror'] },
   { map: 'motel', gives: ['breachgun', 'ammo'] },
+  { map: 'metro', gives: ['smoke', 'mask'] },
 ];
 
 /** The missions planned for later versions, and the equipment each is meant to give. Only a plan, to tell players what is
     coming: it opens and unlocks nothing. When a mission is built, its line moves to CAMPAIGN. */
 export const COMING: { version: string; mission: string; gives: LaterGear[] }[] = [
-  { version: '0.7', mission: 'Metro station', gives: ['smoke', 'mask'] },
   { version: '0.7', mission: 'Shipping yard', gives: ['quietsmg', 'throwcam'] },
   { version: '0.8', mission: 'Farmhouse', gives: ['barricade', 'decoy'] },
   { version: '0.8', mission: 'Embassy', gives: ['sting'] },

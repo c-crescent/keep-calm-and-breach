@@ -43,7 +43,6 @@ type Tab = keyof typeof TABS;
 const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
   quietsmg: 'weapon',
   launcher: 'weapon',
-  mask: 'armour',
 };
 /** Whose gear is showing, and which list. */
 let who = 0,

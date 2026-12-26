@@ -97,6 +97,7 @@ const ART: Record<string, (o: Box) => string> = {
     ),
   wardrobe: (o) => ART.cabinet(o),
   shelf: (o) => inset(o, '#1d3238', 1) + ART.cabinet({ x: o.x + 0.12, y: o.y + 0.12, w: o.w - 0.24, h: o.h - 0.24 }),
+  turnstile: (o) => inset(o, '#7d8a93', 6) + line(`M${o.x * C + 4} ${o.y * C + 12}h${o.w * C - 8}`, '#d3dbe0', 4),
   counter: (o) =>
     inset(o, '#6d8087', 2) +
     `<rect x="${o.x * C + 6}" y="${o.y * C + 6}" width="${o.w * C - 12}" height="${o.h * C - 12}" fill="#8fa3a9"/>`,

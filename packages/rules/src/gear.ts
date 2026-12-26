@@ -69,6 +69,17 @@ export const ITEMS: Record<ItemId, Item> = {
     single: true,
     text: 'Shows what is round a corner or through an open doorway, up to eight metres, without stepping out. Someone calm may notice it.',
   },
+  smoke: {
+    name: 'Smoke grenade',
+    each: 1,
+    text: 'Fills a room with smoke for fifteen seconds. Nobody sees or aims through it, on either side.',
+  },
+  mask: {
+    name: 'Gas mask',
+    each: 1,
+    single: true,
+    text: 'Tear gas does nothing to its wearer: no coughing, and no worse aim.',
+  },
 };
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 export const WEAPON_TEXT: Record<WeaponId, string> = {
@@ -118,6 +129,8 @@ export const NEW_GEAR: NewGear[] = [
   'mirror',
   'breachgun',
   'ammo',
+  'smoke',
+  'mask',
 ];
 export const gearName = (id: NewGear) =>
   id === 'ammo'
@@ -132,10 +145,8 @@ export const LATER: Record<LaterGear, { name: string; text: string }> = {
   quietsmg: { name: 'Suppressed submachine gun', text: 'Shots that barely carry past the next room.' },
   launcher: { name: 'Grenade launcher', text: 'Sends rubber, gas and flash rounds further than anyone can throw.' },
   throwcam: { name: 'Throwable camera', text: 'Toss it into a room and watch from outside.' },
-  smoke: { name: 'Smoke grenade', text: 'Hides both sides from each other while you cross open ground.' },
   sting: { name: 'Sting grenade', text: 'Scatters rubber pellets that stagger everyone near it.' },
   decoy: { name: 'Noise decoy', text: 'Makes a noise where you throw it, to draw suspects there.' },
-  mask: { name: 'Gas mask', text: 'Its wearer walks through tear gas untouched.' },
   barricade: { name: 'Folding barricade', text: 'Cover you carry in and set up where you need it.' },
   pouch: { name: 'Ammo pouch', text: 'Extra ammunition for a long mission.' },
 };

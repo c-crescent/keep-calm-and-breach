@@ -561,6 +561,15 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       }
       s.lost = 0;
       face(s, seen[0]);
+      // Their own tear gas, at whoever stands far enough off not to be in it with them
+      const far = dist(s, seen[0]);
+      if (s.gas && !s.cd && far >= GEAR.gas.least && far <= R.throwMax && roll(S, s.id, 'lob') < GEAR.gas.thrown) {
+        s.gas--;
+        s.cd = R.throwT + R.fuse;
+        S.flying.push({ ...at(seen[0]), of: s.f, ox: s.x, oy: s.y, t: 0, gas: 1, theirs: 1 });
+        say('alert', s, name(s) + ' throws tear gas', squadSees(S, s));
+        return;
+      }
       s.aim++;
       if (s.aim >= R.suspectAim && !s.cd) {
         s.cd = WEAPON[s.weapon].rate;

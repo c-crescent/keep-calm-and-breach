@@ -4,7 +4,7 @@ import { able } from './people.ts';
 import type { Tables } from './world.ts';
 
 export function createSight(w: Tables) {
-  const { DOORS, I, M, N, SHOWN, SIDES, dist, zone } = w;
+  const { DOORS, I, M, N, P, SHOWN, SIDES, dist, zone } = w;
 
   // ---- Sight. LOS holds, for two tiles, which doors must be open (as an index into SETS), or -1 when a wall is in the way.
   // Few lines cross the same doors, so there are far fewer sets than lines, and a map can have any number of doors.
@@ -34,10 +34,30 @@ export function createSight(w: Tables) {
     const known: boolean[] = [true];
     return (set: number) => set >= 0 && (known[set] ??= SETS[set].every((d) => S.doors[d].open));
   };
-  const clearLine = (S: State, a: Tile, b: Tile) => {
+  /** Whether nothing solid lies between: walls and shut doors. For what spreads, flies or goes off, smoke or not. */
+  const reaches = (S: State, a: Tile, b: Tile) => {
     const m = los(a, b);
     return m >= 0 && SETS[m].every((d) => S.doors[d].open);
   };
+  const { radius } = GEAR.smoke;
+  const inSmoke = (S: State, p: Tile) =>
+    !!S.smoke?.some((c) => c.f === p.f && dist(c, p) <= radius && reaches(S, c, p));
+  /** Whether smoke hides two tiles from each other. Those right beside each other still see one another. */
+  function veiled(S: State, a: Tile, b: Tile) {
+    if (!S.smoke?.length || (a.f === b.f && dist(a, b) < 1.5)) return false;
+    // Most lines pass nowhere near a cloud
+    const near = S.smoke.some(
+      (c) =>
+        (a.f !== b.f || c.f === a.f) &&
+        c.x >= Math.min(a.x, b.x) - radius &&
+        c.x <= Math.max(a.x, b.x) + radius &&
+        c.y >= Math.min(a.y, b.y) - radius &&
+        c.y <= Math.max(a.y, b.y) + radius,
+    );
+    return near && [a, ...tilesTo(a, b)].some((p) => inSmoke(S, p));
+  }
+  /** Whether one of these can see or aim at the other, as far as walls, doors and smoke go. */
+  const clearLine = (S: State, a: Tile, b: Tile) => reaches(S, a, b) && !veiled(S, a, b);
   /** Whether the line is clear once the doors in ids are open. */
   const lineIf = (a: Tile, b: Tile, ids: number[]) => {
     const m = los(a, b);
@@ -58,6 +78,9 @@ export function createSight(w: Tables) {
   const peekSees = (S: State, o: Officer, p: Tile) => dist(o.peek!, p) <= GEAR.mirror.reach && sees(S, o.peek!, p);
   const eyesOn = (S: State, o: Officer, p: Tile) =>
     able(o) && (sees(S, o, p) || (o.cam && camSees(S, o, p)) || (o.peek && peekSees(S, o, p)));
+  /** Whether smoke lies on a watcher's line to this tile. */
+  const smoked = (S: State, q: { x: number; y: number }, p: Tile) =>
+    !!S.smoke?.length && tilesTo({ f: p.f, x: q.x, y: q.y }, p).some((t) => inSmoke(S, t));
   // What each watcher outside could see, by the number of the tile, and the doors that must be open for it
   const WATCH = M.WATCHERS.map((q) => {
     const tiles = new Map<number, number>();
@@ -71,7 +94,7 @@ export function createSight(w: Tables) {
   const watcherOf = (S: State, p: Tile) =>
     WATCH.find((q) => {
       const set = q.tiles.get(I(p));
-      return set !== undefined && SETS[set].every((d) => S.doors[d].open);
+      return set !== undefined && SETS[set].every((d) => S.doors[d].open) && !smoked(S, q, p);
     });
   const squadSees = (S: State, p: Tile) => S.officers.some((o) => eyesOn(S, o, p)) || !!watcherOf(S, p);
   function visible(S: State) {
@@ -85,18 +108,20 @@ export function createSight(w: Tables) {
         if (out[i]) continue;
         let l = LOS[k + i];
         if (l === -2) l = los(o, p);
-        if (clear(l) && M.inCone(o, p)) out[i] = 1;
+        if (clear(l) && M.inCone(o, p) && !veiled(S, o, p)) out[i] = 1;
         else if (o.cam && camSees(S, o, p)) out[i] = 1;
         else if (o.peek && peekSees(S, o, p)) out[i] = 1;
       }
     }
-    for (const q of WATCH) for (const [i, set] of q.tiles) if (clear(set)) out[i] = 1;
+    for (const q of WATCH) for (const [i, set] of q.tiles) if (clear(set) && !smoked(S, q, P(i))) out[i] = 1;
     return out;
   }
   return {
     los,
     WATCH,
     watcherOf,
+    reaches,
+    inSmoke,
     clearLine,
     lineIf,
     tilesTo,

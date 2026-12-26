@@ -46,8 +46,12 @@ export function routeOf(R: Rules, start?: number): Route {
   const [f, x, y] = R.M.SPAWNS.squad[start || 0].at[0],
     ways = R.DOORS.filter((d) => d.kind === 'outside').sort((a, b) => R.dist(a, { f, x, y }) - R.dist(b, { f, x, y })),
     shut = start === undefined ? [] : ways.slice(1);
+  // A way in such as a tunnel starts in a room of its own, which no door to the street leads to
+  const from = R.DOORS.some((d) => !shut.includes(d) && R.SIDES[d.id].some((p) => R.zone(p) === 'Outside'))
+    ? 'Outside'
+    : R.zone({ f, x, y });
   const route: Route = [],
-    seen = new Set<string | null>(['Outside']);
+    seen = new Set<string | null>([from]);
   const links: [string | null, string | null, string | null][] = [
     ...R.DOORS.filter((d) => !shut.includes(d)).map((d): (typeof links)[number] => [
       d.name,

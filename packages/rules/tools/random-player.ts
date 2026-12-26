@@ -22,7 +22,7 @@ import { E as HOUSE } from './play.ts';
 /** The guns there were when the recording was made. A new one would change every choice after it. */
 const GUNS: WeaponId[] = ['pistol', 'smg', 'rifle', 'shotgun', 'beanbag', 'pepperball'];
 /** What there was to carry when the missions were recorded. Anything newer would change every choice that follows. */
-const RECORDED = ITEM_IDS.filter((id) => id !== 'mirror');
+const RECORDED = ITEM_IDS.filter((id) => !['mirror', 'smoke', 'mask'].includes(id));
 
 type Who = 'you' | Pair;
 type Switches = Record<Who, { quiet: boolean; mark: boolean }>;

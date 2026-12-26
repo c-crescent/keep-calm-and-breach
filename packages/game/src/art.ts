@@ -88,6 +88,17 @@ const FURN: Record<string, (o: Box) => string> = {
         rect(x + 8, y + 8, 24, 24, '#5a8a99', 4)
       );
     }).join(''),
+  turnstile: (o) =>
+    Array.from({ length: o.w * o.h }, (_, i) => {
+      const x = (o.x + (i % o.w)) * C,
+        y = (o.y + ((i / o.w) | 0)) * C;
+      return (
+        rect(x + 7, y + 4, 26, 32, '#0000002e', 6) +
+        rect(x + 6, y + 2, 26, 32, '#7d8a93', 6) +
+        rect(x + 10, y + 6, 18, 7, '#48e08a', 2) +
+        path(`M${x + 8} ${y + 24}h22`, '#d3dbe0', 5)
+      );
+    }).join(''),
   planter: (o) => slab(o, '#6b5a48', 4) + rect(...box(o, 7), '#3c2f25', 3),
   vent: (o) => {
     const [x, y, w, h] = box(o);
@@ -1172,6 +1183,20 @@ export function cloud(g: Tile & { left: number }, points: [number, number][], id
   const edge = `M${points.map(([a, b]) => `${(a * C).toFixed(1)} ${(b * C).toFixed(1)}`).join('L')}z`;
   return `<clipPath id="gas${id}"><path d="${edge}"/></clipPath><g opacity="${thick.toFixed(2)}"><g clip-path="url(#gas${id})">${puffs}</g><path d="${edge}" fill="none" stroke="#d8e08a" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity=".8"/></g>`;
 }
+/** Smoke: thick and pale, since nobody sees through it. Drawn as tear gas is, inside what walls leave open. */
+export function smoke(g: Tile & { left: number }, points: [number, number][], id: number, lasts: number) {
+  const x = g.x * C + 20,
+    y = g.y * C + 20,
+    age = lasts - g.left,
+    thick = Math.min(1, 0.4 + age / 10, g.left / 18);
+  const puffs = Array.from({ length: 14 }, (_, i) => {
+    const a = i * 2.4 + age * 0.008 * (i % 2 ? 1 : -1),
+      far = (i ? 0.6 + (i % 5) * 0.6 : 0) * C * Math.min(1, 0.4 + age / 10);
+    return `<circle cx="${(x + Math.cos(a) * far).toFixed(1)}" cy="${(y + Math.sin(a) * far).toFixed(1)}" r="${(1.6 + (i % 3) * 0.3) * C}" fill="url(#smoke)"/>`;
+  }).join('');
+  const edge = `M${points.map(([a, b]) => `${(a * C).toFixed(1)} ${(b * C).toFixed(1)}`).join('L')}z`;
+  return `<clipPath id="smoke${id}"><path d="${edge}"/></clipPath><g opacity="${thick.toFixed(2)}"><g clip-path="url(#smoke${id})"><path d="${edge}" fill="#aab4bd" opacity=".45"/>${puffs}</g><path d="${edge}" fill="none" stroke="#e3e9ee" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity=".8"/></g>`;
+}
 export const ring = (h: Tile, o = 1) =>
   `<g transform="translate(${h.x * C + 20},${h.y * C + 20})" fill="none" stroke="#fff" stroke-width="3" opacity="${o}"><circle r="6"/><circle r="15" opacity=".7"/><circle r="24" opacity=".4"/></g>`;
-export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="fume"><stop offset="0" stop-color="#b9c46a" stop-opacity=".5"/><stop offset="1" stop-color="#b9c46a" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient></defs>`;
+export const DEFS = `<defs><pattern id="roof" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 19.5h40M20 0v20" stroke="#15191d" stroke-width="1.5"/></pattern><radialGradient id="lampg"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="fume"><stop offset="0" stop-color="#b9c46a" stop-opacity=".5"/><stop offset="1" stop-color="#b9c46a" stop-opacity="0"/></radialGradient><radialGradient id="smoke"><stop offset="0" stop-color="#dfe5ea" stop-opacity=".75"/><stop offset="1" stop-color="#b8c2ca" stop-opacity="0"/></radialGradient><linearGradient id="tvg"><stop offset="0" stop-color="#8fc4ff" stop-opacity=".6"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></linearGradient></defs>`;

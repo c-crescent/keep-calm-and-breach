@@ -417,6 +417,10 @@ export function paths() {
         const [x, y] = mid(s.to);
         g += `<circle cx="${x}" cy="${y}" r="${GEAR.gas.radius * C}" fill="#dcd9b4" fill-opacity=".14" stroke="#dcd9b4" stroke-opacity=".6" stroke-width="2" stroke-dasharray="3 8"/><circle cx="${x}" cy="${y}" r="7" fill="#dcd9b4" stroke="#0c0d0f" stroke-width="2"/>`;
       }
+      if (s.k === 'smoke' && s.to.f === ui.floor) {
+        const [x, y] = mid(s.to);
+        g += `<circle cx="${x}" cy="${y}" r="${GEAR.smoke.radius * C}" fill="#c3ccd4" fill-opacity=".14" stroke="#c3ccd4" stroke-opacity=".7" stroke-width="2" stroke-dasharray="3 8"/><circle cx="${x}" cy="${y}" r="7" fill="#c3ccd4" stroke="#0c0d0f" stroke-width="2"/>`;
+      }
       if (s.k === 'flash' && s.to.f === ui.floor) {
         const [x, y] = mid(s.to);
         g += `<circle cx="${x}" cy="${y}" r="${3.6 * C}" fill="#fff" opacity=".1"/><circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#0c0d0f" stroke-width="2"/>`;
@@ -453,6 +457,7 @@ export const CAP: Record<string, string> = {
   watch: 'Seen from outside',
   sensor: 'Door opened',
   gas: 'Tear gas',
+  smoke: 'Smoke',
   cough: 'Coughing',
   block: 'Shield holds',
   vest: 'Armour stops it',
@@ -466,6 +471,9 @@ export function fx(F: Frame) {
   let g = '';
   (F.gas || []).forEach((q, i) => {
     if (q.f === ui.floor) g += Art.cloud(q, around(q, GEAR.gas.radius), i, GEAR.gas.lasts);
+  });
+  (F.smoke || []).forEach((q, i) => {
+    if (q.f === ui.floor) g += Art.smoke(q, around(q, GEAR.smoke.radius), i, GEAR.smoke.lasts);
   });
   for (const h of [...F.heard, ...(ui.playing || ui.scrub ? [] : ui.view.heard)])
     if (h.f === ui.floor)
@@ -494,7 +502,7 @@ export function fx(F: Frame) {
   for (const f of F.fly)
     if (f.f === ui.floor || f.of === ui.floor) {
       const t = f.t / 10;
-      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="${f.gas ? '#dcd9b4' : '#d6d8dc'}" stroke="#0c0d0f" stroke-width="2"/>`;
+      g += `<circle cx="${(f.ox + (f.x - f.ox) * t) * C + 20}" cy="${(f.oy + (f.y - f.oy) * t) * C + 20 - Math.sin(t * 3.14) * 16}" r="6" fill="${f.gas ? '#dcd9b4' : f.smoke ? '#9aa6b0' : '#d6d8dc'}" stroke="#0c0d0f" stroke-width="2"/>`;
     }
   L.fx.innerHTML = g;
 }

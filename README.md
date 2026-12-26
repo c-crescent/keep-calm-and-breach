@@ -2,7 +2,7 @@
 
 A turn-based tactical game for the browser. You control one officer and command four AI teammates through a building to arrest suspects, protect hostages and get everyone out. Plan while time is stopped, then both sides act at once for five seconds. Restraint beats firepower.
 
-Version 0.6 ([what's in it](CHANGELOG.md)). Eleven missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, a courthouse with a witness to bring out, a police training house that is nothing but corners, and a roadside motel where armoured robbers slip from room to room. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
+Version 0.6 ([what's in it](CHANGELOG.md)). Twelve missions so far: a family held in a barricaded house, a health centre where a wounded nurse is running out of time, a corner shop with a flat above it, a nightclub where the music hides every footstep, a snowed-in mountain lodge where nothing does, an apartment block with thin doors and a barricaded corridor, a bank with steel ones around the vault, an office building with glass walls and a bomb to find, a courthouse with a witness to bring out, a police training house that is nothing but corners, a roadside motel where armoured robbers slip from room to room, and a metro station where the suspects throw tear gas. Made for a desktop browser with a mouse and keyboard, and for phones held sideways.
 
 ## Play
 
@@ -65,6 +65,8 @@ Each officer carries a weapon, light or heavy armour, and three item slots. Item
 | Wall microphone   | 1              | Hears exactly who is within eight metres behind any wall, steel doors or not  |
 | First aid kit     | 1              | Gets one wounded officer back to full strength, and treats hostages faster    |
 | Corner mirror     | 1              | Shows what is near round a corner or open doorway, without stepping out       |
+| Smoke grenade     | 1              | Nobody sees or aims through the cloud, cameras and snipers included           |
+| Gas mask          | 1              | Keeps tear gas out: no choking and no spoiled aim                             |
 
 The beanbag shotgun is a weapon choice. It knocks people over and never wounds, but the rules of engagement still apply to it. The pepper-ball gun works the same way: it blinds people for a shorter time, armoured or not, and wears down their will to fight.
 
@@ -91,7 +93,7 @@ To try a map without completing the ones before it, add `?all` to the game's add
 
 Then run `npm test`, which checks every map in the list: that all of it can be reached, that doors work from both sides, and that everyone starts on open floor. Kinds of furniture and decoration are drawn in `packages/game/src/art.ts`, so a new kind needs a drawing there.
 
-A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) `VOID` (an opening upstairs that people see and shoot down through), `THIN` (inside doors give at the first kick, and let sound through) and `RELEASE` (the desk that unlocks every door of the kind `steel`). `LENDS` gives every officer an item for that mission without taking a slot. Furniture of the kind `glass` stands in for a glass wall: people see and shoot through it, and nobody can walk through. `BASEMENT` puts the second floor underground. `SPAWNS.armoured` says how many suspects out of 100 wear armour. Rooms may lie outside `SHELL`: they are open to the sky, like the motel's walkways and car park. `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
+A map can also set conditions: `WOUNDED` (a clock), `WATCHERS`, `WINDOWS`, `MUSIC` (hides footsteps until it is cut), `CARRY` (how far footsteps carry) `VOID` (an opening upstairs that people see and shoot down through), `THIN` (inside doors give at the first kick, and let sound through) `RELEASE` (the desk that unlocks every door of the kind `steel`) and `GAS` (how many suspects out of 100 carry tear gas and a mask; the leader always does). `LENDS` gives every officer an item for that mission without taking a slot. Furniture of the kind `glass` stands in for a glass wall: people see and shoot through it, and nobody can walk through. `BASEMENT` puts the second floor underground. `SPAWNS.armoured` says how many suspects out of 100 wear armour. Rooms may lie outside `SHELL`: they are open to the sky, like the motel's walkways and car park. `packages/game/src/conditions.ts` puts them into words, for the briefing and for the panel over the map (`status.ts`).
 
 ### Objectives
 
