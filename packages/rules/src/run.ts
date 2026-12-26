@@ -279,7 +279,7 @@ export function endMission(run: Run, S: State, maps: MapData[], seed: number): R
 }
 export const quitRun = (run: Run): Run => ({
   ...run,
-  over: { why: run.mission ? 'You left the mission' : 'You ended the run', map: run.next.map },
+  over: { why: 'You abandoned the run', map: run.next.map },
   mission: null,
 });
 

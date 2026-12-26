@@ -263,19 +263,11 @@ phone.addEventListener('change', () => {
 });
 $('replay').addEventListener('click', () => replay());
 $('go').addEventListener('click', go);
-async function leave() {
-  const run = ui.view.setup.run;
-  // Leaving a mission of a run ends the run, so it takes a second press
-  if (run && !ui.view.over && !ui.quitting) {
-    ui.quitting = true;
-    return panels();
-  }
+function leave() {
   if (ui.playing) finish();
-  if (!run) return missionSelect();
-  // The turn that was playing may have ended the mission: then the debrief is on its way
-  if (ui.view.over) return;
-  await ask({ type: 'run-quit' });
-  jobScreen();
+  if (!ui.view.setup.run) return missionSelect();
+  // A run pauses where it is. If the turn that was playing ended the mission, the debrief is on its way instead
+  if (!ui.view.over) jobScreen();
 }
 $('scrub').addEventListener('input', () => {
   ui.scrub = +$('scrub').value;
