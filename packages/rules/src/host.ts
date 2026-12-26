@@ -77,7 +77,7 @@ export function createHost({
     storage.write('service', JSON.stringify(next));
   }
   function standing(p: Completed): Standing {
-    const all = maps.map((m) => m.id);
+    const all = maps.filter((m) => !m.DRILL).map((m) => m.id);
     return {
       progress: p,
       open: everything ? inOrder(all) : openMaps(p, all),
@@ -102,6 +102,8 @@ export function createHost({
     if (!mission) throw new Error('No mission is under way');
     return mission;
   };
+  /** An exercise leaves no trace: a mission saved before it is still there after it. */
+  const drill = () => !!dataFor(open().state.map).DRILL;
   function show(desk: Desk = null): ToPlayer {
     const m = open();
     return {
@@ -128,10 +130,11 @@ export function createHost({
   function answer(msg: ToHost): ToPlayer {
     switch (msg.type) {
       case 'new':
-        if (!standing(progress()).open.includes(dataFor(msg.map).id)) throw new Error('That mission is not open yet');
+        if (!dataFor(msg.map).DRILL && !standing(progress()).open.includes(msg.map))
+          throw new Error('That mission is not open yet');
         return begin(
           rulesFor(msg.map).newMission(
-            newSeed(),
+            dataFor(msg.map).DRILL ? 1 : newSeed(),
             checkSetup(dataFor(msg.map), msg.setup, standing(progress()).unlocked),
           ),
         );
@@ -149,6 +152,7 @@ export function createHost({
         const orders = checkOrders(rules, state, msg.orders),
           r = rules.resolveTurn(state, orders);
         mission = { ...m, state: r.state, log: m.log.concat(r.log), last: { state, orders } };
+        if (drill()) return { type: 'turn', report: report(state.turn, r) };
         const before = standing(progress());
         // Saved at once, so closing the page cannot change the result
         storage.write('auto', writeSave(mission, msg.desk));
@@ -182,7 +186,7 @@ export function createHost({
         };
       }
       case 'save':
-        return { type: 'saved', ok: storage.write(msg.slot, writeSave(open(), msg.desk)) };
+        return { type: 'saved', ok: !drill() && storage.write(msg.slot, writeSave(open(), msg.desk)) };
       case 'load': {
         const save = readSave(storage.read(msg.slot));
         if (!save) throw new Error('That save cannot be read');

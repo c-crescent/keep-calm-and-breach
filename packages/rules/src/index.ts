@@ -25,6 +25,7 @@ export {
 export { ARMOUR, GEAR, GRADES, HEARING, HIT, RULES, SCORE, STEEL, TASK, WEAPON, WOUND } from './numbers.ts';
 export { believed, callsign, capital, hasKit, shielding } from './people.ts';
 export { createMap, type GameMap } from './map.ts';
+export { lesson } from './maps/lesson.ts';
 export { MAPS } from './maps/index.ts';
 export { CREW, crewOf, noService, ROSTER, swapIn, usualCrew } from './roster.ts';
 export { createRules, type Rules } from './rules.ts';

@@ -185,7 +185,9 @@ export const DO: Record<KeyName, () => void> = {
     say(
       (await ask({ type: 'save', slot: 'slot', desk: desk() })).ok
         ? 'Saved. Load it from the mission select.'
-        : 'This browser will not let the game save.',
+        : M.DRILL
+          ? 'The introduction is not saved.'
+          : 'This browser will not let the game save.',
     );
   },
   sound: () => {

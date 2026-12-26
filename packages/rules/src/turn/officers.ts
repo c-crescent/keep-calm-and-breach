@@ -464,11 +464,13 @@ export function createOfficers(
             return b && b !== t;
           }),
           // Sent to spray or tase this one: no shot, unless they turn dangerous while still out of reach
-          may = soft
-            ? danger(t) && (t.aim >= 2 || t.mode === 'threat') && !within(o, t, soft)
-            : o.mode === 'aggressive'
-              ? !t.stun || t.mode === 'fight'
-              : danger(t) && (t.aim >= 2 || t.mode === 'threat');
+          may = M.DRILL
+            ? false
+            : soft
+              ? danger(t) && (t.aim >= 2 || t.mode === 'threat') && !within(o, t, soft)
+              : o.mode === 'aggressive'
+                ? !t.stun || t.mode === 'fight'
+                : danger(t) && (t.aim >= 2 || t.mode === 'threat');
         if (o.mode === 'justified' && !o.shout && !t.stun && !danger(t)) {
           o.shout = R.shoutEvery;
           say('shout', o, 'Police! Drop it!');

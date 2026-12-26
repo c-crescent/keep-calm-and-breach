@@ -203,12 +203,13 @@ export function createMission(w: World) {
       arch: d.kind === 'arch',
       locked:
         d.kind === 'steel' ||
-        (d.kind === 'outside'
-          ? r('lock' + d.id) < 60
-          : lead.includes(d.id)
-            ? r('lock' + d.id) < 70
-            : d.kind === 'door' && r('lock' + d.id) < 12),
-      trapped: d.kind !== 'arch' && d.kind !== 'steel' && r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
+        (!M.DRILL &&
+          (d.kind === 'outside'
+            ? r('lock' + d.id) < 60
+            : lead.includes(d.id)
+              ? r('lock' + d.id) < 70
+              : d.kind === 'door' && r('lock' + d.id) < 12)),
+      trapped: !M.DRILL && d.kind !== 'arch' && d.kind !== 'steel' && r('trap' + d.id) < (lead.includes(d.id) ? 25 : 8),
       charge: false,
       wedged: false,
       knowLock: d.kind === 'steel',

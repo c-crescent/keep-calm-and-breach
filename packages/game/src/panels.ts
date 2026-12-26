@@ -1,6 +1,7 @@
 import * as Sound from './sound.ts';
 import * as Art from './art.ts';
-import { E } from './rules.ts';
+import { drawLesson } from './lesson.ts';
+import { E, M } from './rules.ts';
 import { COMMANDS, WEAPON, callsign, type ItemId, type Officer, type Pair, type Step } from '@kcb/rules';
 import { $, effects, esc, hand, motion, phone } from './dom.ts';
 import { hints } from './hints.ts';
@@ -164,6 +165,7 @@ export function hint() {
   if (ui.tool === 'face') return 'Pick a spot to look at.';
   if (ui.tool === 'flash') return 'Pick where the flashbang lands. It needs a clear line.';
   if (ui.tool === 'gas') return 'Pick where the tear gas lands. It needs a clear line.';
+  if (M.DRILL) return ''; // the lesson's own card says what to do
   if (ui.menu) return hand.touch ? 'Slide to an order and let go, or tap one.' : 'Pick an order, or press its number.';
   const act = ui.pv.frames.at(-1)!.officers.find((o) => o.id === ui.view.player)!.act;
   const keep = ui.pv.log.find((e) => e.type === 'cant' && e.who === ui.view.player);
@@ -365,6 +367,7 @@ export function panels() {
   drawStatus();
   drawPanel();
   drawMenu();
+  drawLesson();
   clock();
 }
 export const feed = () => (ui.playing ? ui.playing.said : lines()).slice(0, 4).map(li).join('');
@@ -379,7 +382,7 @@ const slider = (kind: Sound.Kind, text: string) => {
 };
 /** Only a mission can be left or saved, and only a mission has a log and keys. */
 const missionTiles = () =>
-  `<div class="tiles"><button data-leave="1">Leave</button><button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button><button data-panel="log">Radio log${k('log')}</button><button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
+  `<div class="tiles"><button data-leave="1">Leave</button>${M.DRILL ? '' : `<button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button>`}<button data-panel="log">Radio log${k('log')}</button><button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
 const PAGES: Record<Panel, () => string> = {
   settings: () => {
     const playing = !$('game').hidden;

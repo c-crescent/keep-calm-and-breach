@@ -256,6 +256,28 @@
     scrollbar-width: none;
     font-size: 12.5px;
   }
+  #coach {
+    top: 5px;
+    right: calc(var(--r) + var(--thumb) + 6px);
+    width: 250px;
+    padding: 7px 10px 8px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  #coach .head b {
+    font-size: 13.5px;
+  }
+  #coach .head button {
+    min-height: 28px;
+    font-size: 12.5px;
+  }
+  #coach p {
+    margin-top: 3px;
+  }
+  #coach .cue {
+    margin-top: 5px;
+    font-size: 13px;
+  }
   #goals .line {
     height: 30px;
     padding: 0 8px;
@@ -629,6 +651,10 @@
     min-height: 54px;
     padding: 6px 12px 6px 0;
     grid-template-columns: 38px minmax(0, 1fr) 96px 66px;
+  }
+  .job.intro {
+    margin-top: 10px;
+    grid-template-columns: 38px minmax(0, 1fr);
   }
   .job .what b {
     font-size: 15.5px;

@@ -18,6 +18,7 @@ import {
   paintLight,
   switchLamps,
 } from './light.ts';
+import { cueOnMap } from './lesson.ts';
 import { placeMenu } from './menu.ts';
 import { foundThings, music, plan, steel, sticks, ui, type Scope } from './state.ts';
 
@@ -304,6 +305,7 @@ export function draw() {
     ui.menu && ui.menu.kind !== 'door' && ui.menu.to.f === ui.floor ? Art.target(ui.menu.to, SEL[ui.scope]) : '',
   );
   if (M.MUSIC) switchLamps('music', music() === 'on');
+  piece('cue', M.DRILL ? cueOnMap() : '');
   piece('note', M.MUSIC && M.MUSIC.f === ui.floor ? Art.note(M.MUSIC, music() === 'on' ? 'music' : 'muted') : '');
   piece(
     'release',

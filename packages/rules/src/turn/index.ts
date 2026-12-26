@@ -118,7 +118,7 @@ export function createTurns(w: World, commands: Commands) {
       if (S.officers.every((o) => o.hp <= 0)) {
         S.over = 'lost';
         S.why = 'All officers are down';
-      } else if (S.civs.every((c) => c.hp <= 0)) {
+      } else if (S.civs.length && S.civs.every((c) => c.hp <= 0)) {
         S.over = 'lost';
         S.why = 'All hostages are dead';
       } else if (lostGoal(S)) {

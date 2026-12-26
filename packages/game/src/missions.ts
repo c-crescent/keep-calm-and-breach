@@ -1,5 +1,6 @@
 import * as Sound from './sound.ts';
 import type { Orders, Slot, ToHost } from '@kcb/rules';
+import { M } from './rules.ts';
 import { D } from './story.ts';
 import { openMap } from './maps/index.ts';
 import { ask } from './connection.ts';
@@ -65,7 +66,9 @@ export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>)
     {
       turn: 1,
       t: 0,
-      text: D.opening + ' ' + D.intel.suspects + ' armed, ' + D.intel.hostages + ' hostages. Go when ready.',
+      text:
+        D.opening +
+        (M.DRILL ? '' : ' ' + D.intel.suspects + ' armed, ' + D.intel.hostages + ' hostages. Go when ready.'),
       from: 'Control',
       v: '',
     },
