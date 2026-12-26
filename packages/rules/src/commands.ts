@@ -1,3 +1,4 @@
+import { GEAR } from './numbers.ts';
 import { believed, hasKit } from './people.ts';
 import { hyp } from './tables.ts';
 import type {
@@ -23,6 +24,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   bang: 'Open, bang and clear',
   kick: 'Kick and clear',
   ram: 'Ram and clear',
+  breach: 'Shoot the lock and clear',
   blow: 'Blow the door and clear',
   camera: 'Check under the door',
   listen: 'Listen at the door',
@@ -43,6 +45,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   taser: 'Taser and arrest',
   aid: 'First aid',
   mic: 'Listen through the wall',
+  mirror: 'Look here with the mirror',
   arrest: 'Challenge and arrest',
   check: 'Check the body',
   secure: 'Secure',
@@ -53,12 +56,32 @@ export const COMMANDS: Record<CommandKind, string> = {
   hold: 'Hold here',
 };
 /** Commands that end with the pair inside the room. */
-export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'blow', 'clear', 'bangin'];
+export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'breach', 'blow', 'clear', 'bangin'];
 /** What the player's own officer can be told to do as a pair would. The rest they do step by step. */
 export const OWN: CommandKind[] = [...ENTRY, 'sweep'];
+const AROUND = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [x, y])).filter(([x, y]) => x || y);
 export type Commands = ReturnType<typeof createCommands>;
 export function createCommands(w: World) {
-  const { CHOKE, DOORS, I, M, SIDES, TILES, ZT, at, clearLine, dist, far, field, lineIf, near, same, sideOf, zone } = w;
+  const {
+    CHOKE,
+    DOORS,
+    I,
+    M,
+    SIDES,
+    TILES,
+    ZT,
+    at,
+    clearLine,
+    dist,
+    doorAt,
+    far,
+    field,
+    lineIf,
+    near,
+    same,
+    sideOf,
+    zone,
+  } = w;
 
   const doing = (c: Command, room: string | null): string =>
     (
@@ -81,6 +104,7 @@ export function createCommands(w: World) {
         taser: 'Closing in with the taser',
         aid: 'Giving first aid',
         mic: 'Listening through the wall',
+        mirror: 'Looking round with the mirror',
         cut: 'Cutting the music',
         release: 'Releasing the steel doors',
         arrest: 'Making an arrest',
@@ -105,9 +129,12 @@ export function createCommands(w: World) {
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
     if ((k === 'gas' || k === 'gasin') && !men.some((o) => o.gas)) return 'No tear gas left';
     if (k === 'ram' && !men.some((o) => o.ram)) return 'No ram';
+    if (k === 'breach' && !men.some((o) => o.weapon === 'breachgun')) return 'No breaching shotgun';
+    if (k === 'breach' && D && !D.open && believed(D).wedged) return 'The wedge would hold it';
     if (k === 'pepper' && !men.some((o) => o.pepper)) return 'No pepper spray left';
     if (k === 'aid' && !men.some((o) => o.firstaid)) return 'No first aid kit left';
     if (k === 'mic' && !men.some((o) => o.wallmic)) return 'No wall microphone';
+    if (k === 'mirror' && !men.some((o) => o.mirror)) return 'No corner mirror';
     if (k === 'taser' && !men.some((o) => o.taser)) return 'No taser cartridges left';
     if (k === 'sensor' && D && (D.sensor || D.arch || D.seen))
       return D.sensor ? 'Already has a sensor' : 'It only works on a shut door';
@@ -121,7 +148,7 @@ export function createCommands(w: World) {
   const refusal = (d: Tile & { id: number }, k: string): string | null =>
     DOORS[d.id].kind !== 'steel'
       ? null
-      : k === 'kick' || k === 'ram'
+      : k === 'kick' || k === 'ram' || k === 'breach'
         ? "Steel won't give"
         : k === 'listen'
           ? 'Steel lets no sound out'
@@ -136,6 +163,35 @@ export function createCommands(w: World) {
       [0, 1],
       [-1, 0],
     ].some(([x, y]) => M.cell(p.f, p.x + x, p.y + y) === '#');
+  /** Whether someone here can hold a mirror out over that tile: a step away, or in an open doorway they stand beside. */
+  const armsReach = (S: State, from: Tile, eye: Tile) => {
+    const d = doorAt[I(eye)];
+    return (
+      near(from, eye) &&
+      !same(from, eye) &&
+      !M.solid(eye.f, eye.x, eye.y) &&
+      (d >= 0 ? S.doors[d].open : M.steps(from).some(([t]) => same(t, eye)))
+    );
+  };
+  /** The nearest place to look at this tile with a mirror from, out of sight of it, and where to hold the mirror. */
+  function corner(S: State, from: Tile, to: Tile, free: (t: Tile) => boolean = () => true) {
+    const F = field(S, from, 'o');
+    let best: { cost: number; at: Tile; eye: Tile } | null = null;
+    for (const t of TILES) {
+      // Not in a doorway, and rather beside a door than in front of it
+      const walk = F.D[I(t)] / 5 + (CHOKE[I(t)] ? 0.5 : 0);
+      if (t.f !== to.f || CHOKE[I(t)] === 2 || F.D[I(t)] >= 1e9 || (best && walk >= best.cost)) continue;
+      if (clearLine(S, t, to) || !free(t)) continue;
+      for (const [x, y] of AROUND) {
+        const eye = { f: t.f, x: t.x + x, y: t.y + y },
+          cost = walk + dist(eye, to) / 2 + (x && y ? 0.4 : 0);
+        if (best && cost >= best.cost) continue;
+        if (dist(eye, to) <= GEAR.mirror.reach && !same(eye, to) && armsReach(S, t, eye) && clearLine(S, eye, to))
+          best = { cost, at: t, eye };
+      }
+    }
+    return best;
+  }
   /** Where to stand to work the decks or the panel that releases the doors, nearest first. */
   const decks = (S: State, from: Tile, what: Tile | null = M.MUSIC || M.RELEASE) => {
     const F = field(S, from, 'o');
@@ -219,6 +275,7 @@ export function createCommands(w: World) {
         o.look = null;
         o.path = null;
         o.cam = null;
+        delete o.peek;
         o.g = g;
       };
     const by = (p: Tile) => men.slice().sort((a, b) => far(S, a, p) - far(S, b, p) || a.n - b.n),
@@ -237,7 +294,7 @@ export function createCommands(w: World) {
       return;
     }
     if (c.k === 'hold') {
-      men.forEach((o) => (watching(o) ? (o.plan = []) : set(o, [{ k: 'guard' }])));
+      men.forEach((o) => (watching(o) || o.peek ? (o.plan = []) : set(o, [{ k: 'guard' }])));
       return;
     }
     if (c.k === 'look') {
@@ -298,6 +355,28 @@ export function createCommands(w: World) {
         ]);
       return;
     }
+    if (c.k === 'mirror') {
+      const o = by(to).find((o) => o.mirror)!,
+        spot = corner(S, o, to, (t) => !used.has(I(t)));
+      if (!spot) return task('No corner to look round');
+      used.add(I(spot.at));
+      const F = field(S, spot.at, 'o'),
+        // The others wait behind them, where whoever is round the corner can't see them either
+        spots = TILES.filter((t) => F.D[I(t)] < 22 && !CHOKE[I(t)] && !clearLine(S, t, to)).sort(
+          (a, b) => F.D[I(a)] - F.D[I(b)],
+        );
+      set(o, [
+        { k: 'move', to: spot.at, quiet: q, must: 1 },
+        { k: 'mirror', eye: spot.eye, to },
+      ]);
+      for (const p of men)
+        if (p !== o)
+          set(p, [
+            { k: 'move', to: take(spots) || at(p), quiet: q },
+            { k: 'face', to: spot.eye },
+          ]);
+      return;
+    }
     if (c.k === 'arrest' || c.k === 'check' || c.k === 'secure') {
       const id = c.id!,
         l = by(S.known[id] || me);
@@ -336,13 +415,13 @@ export function createCommands(w: World) {
     const go = (o: Officer): Step => ({ k: 'move', to: post[o.id], quiet: q, must: o === w ? 1 : 0 }),
       beside = (o: Officer) => near(post[o.id], D);
     const need =
-        c.k === 'camera' || c.k === 'wedge' || c.k === 'sensor' || c.k === 'ram'
+        c.k === 'camera' || c.k === 'wedge' || c.k === 'sensor' || c.k === 'ram' || c.k === 'breach'
           ? c.k
           : c.k === 'blow' && !D.charge
             ? 'charge'
             : null,
       line = by(front),
-      fit = line.filter((o) => !need || o[need]),
+      fit = line.filter((o) => !need || (need === 'breach' ? o.weapon === 'breachgun' : o[need])),
       w = fit.find((o) => !o.shield) || fit[0]; // whoever works the door gets the first place beside it
     for (const o of [w, ...line.filter((o) => o !== w)])
       post[o.id] =
@@ -375,7 +454,7 @@ export function createCommands(w: World) {
       S.sweeps[g] = { zone: target, seen: {} };
     }
     const throws = c.k === 'gasin' ? ('gas' as const) : c.k === 'bang' || c.k === 'bangin' ? ('flash' as const) : null,
-      work: DoorWork = c.k === 'kick' || c.k === 'ram' ? c.k : c.k === 'blow' ? 'charge' : 'open',
+      work: DoorWork = c.k === 'kick' || c.k === 'ram' || c.k === 'breach' ? c.k : c.k === 'blow' ? 'charge' : 'open',
       open: Step[] = D.open ? [] : [{ k: work, d }];
     let thrower: Officer | null | undefined = null,
       aim: [number, Tile] | null = null,
@@ -491,7 +570,10 @@ export function createCommands(w: World) {
       const c = cmd[el];
       if (!c || (c.k !== 'stick' && !c.stick)) continue;
       const to = c.k === 'stick' ? c.to : undefined,
-        men = live(el).sort((a, b) => +!!a.cam - +!!b.cam || (to ? far(S, a, to) - far(S, b, to) : 0) || a.n - b.n),
+        men = live(el).sort(
+          (a, b) =>
+            +!!(a.cam || a.peek) - +!!(b.cam || b.peek) || (to ? far(S, a, to) - far(S, b, to) : 0) || a.n - b.n,
+        ),
         o = men[0];
       if (!o) continue;
       o.plan = [...(to ? [{ k: 'move', to, quiet: !!c.quiet } as const] : []), { k: 'stick' }, ...o.plan];
@@ -575,5 +657,20 @@ export function createCommands(w: World) {
     if (holder && ear && !l) holder.plan = [{ k: 'listen', d }];
     return true;
   }
-  return { doing, cannot, refusal, byWall, decks, beside, frame, posts, beats, compile, expand, scout };
+  return {
+    doing,
+    cannot,
+    refusal,
+    byWall,
+    armsReach,
+    corner,
+    decks,
+    beside,
+    frame,
+    posts,
+    beats,
+    compile,
+    expand,
+    scout,
+  };
 }

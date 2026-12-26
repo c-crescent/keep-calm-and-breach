@@ -1,6 +1,7 @@
 import * as Sound from './sound.ts';
 import { E, M } from './rules.ts';
 import {
+  believed,
   COMMANDS,
   type CommandKind,
   type Command,
@@ -27,6 +28,8 @@ export const otherEnd = (p: Tile): Tile | undefined =>
     x: p.x,
     y: p.f ? s.low[0] : s.high.at(-1)!,
   }))[0];
+/** Whether nobody of the team but your own officer stands here. */
+const unoccupied = (t: Tile) => !ui.view.officers.some((o) => o.hp > 0 && o.id !== ui.view.player && E.same(o, t));
 /** The keys that pick from a menu, in order. */
 export const PICKS = '1234567890-';
 /** One line of a menu: its name, what it does, and why it can't be done (or nothing). */
@@ -49,6 +52,11 @@ export function items(): Item[] {
     own = (k: CommandKind, x: Omit<Command, 'k'>, label = COMMANDS[k]): Item => {
       const [l, f, no] = can(k, label, () => add({ k: 'order', c: { k, ...x, quiet: low() } }), x.d);
       return [l, f, no || ((k === 'bang' || k === 'bangin') && flashesLeft() < 1 ? 'No flashbangs left' : null)];
+    },
+    // How this group forces a door: one line of the menu, whatever they brought. The shotgun is no use on a wedge
+    force = (d: number) => {
+      const gun = T.some((o) => o.weapon === 'breachgun') && !believed(ui.view.doors[d]).wedged;
+      return gun ? 'breach' : has('ram') ? 'ram' : 'kick';
     },
     mine = (k: DoorWork, label: string, d: number) => can(k, label, () => doorStep(k, d), d);
   if (kind === 'officer') {
@@ -179,6 +187,22 @@ export function items(): Item[] {
               : []),
           ]
         : [c('move', { to })];
+    if (has('mirror')) {
+      // Only where there is a corner to look round: what your officer or the pair can see already needs no mirror
+      const from = you ? myEnd() : T.find((o) => o.mirror),
+        spot = from && !E.clearLine(ui.world, from, to) && E.corner(ui.world, from, to, unoccupied);
+      if (spot)
+        l.push(
+          you
+            ? can('mirror', COMMANDS.mirror, () =>
+                change(() => {
+                  if (!E.same(myEnd(), spot.at)) plan().push({ k: 'move', to: spot.at, quiet: low() });
+                  plan().push({ k: 'mirror', eye: spot.eye, to });
+                }),
+              )
+            : c('mirror', { to }),
+        );
+    }
     const give = you ? own : c;
     if (z && z !== 'Outside') l.push(give('sweep', { zone: z }, 'Clear ' + the(z)));
     if (up)
@@ -234,14 +258,14 @@ export function items(): Item[] {
           mine('knock', 'Knock to draw them out', d),
           // A trap they know of takes the place of opening, until your plan deals with it
           disarm ? mine('disarm', 'Disarm', d) : mine('open', 'Open quietly', d),
-          has('ram') ? mine('ram', 'Ram', d) : mine('kick', 'Kick', d),
+          mine(force(d), { breach: 'Shoot the lock', ram: 'Ram', kick: 'Kick' }[force(d)], d),
           charged ? mine('blow', 'Detonate', d) : can('blow', 'Set charge', () => doorStep('charge', d), d),
           mine('wedge', 'Wedge shut', d),
           ...(has('sensor') ? [mine('sensor', 'Put a sensor on it', d)] : []),
           // At most eleven lines, one for each key: with a charge on the door, going in means blowing it
           ...(charged ? [own('blow', { d })] : disarm ? [] : [own('open', { d })]),
           own('bang', { d }),
-          own(has('ram') ? 'ram' : 'kick', { d }),
+          own(force(d), { d }),
         ];
   }
   const x = { d };
@@ -258,7 +282,7 @@ export function items(): Item[] {
           'stack',
           rigged ? 'disarm' : 'open',
           'bang',
-          has('ram') ? 'ram' : 'kick',
+          force(d),
           'blow',
           'camera',
           'listen',

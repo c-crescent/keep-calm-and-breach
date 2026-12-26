@@ -66,6 +66,7 @@ export const WEAPON: Record<WeaponId, Weapon> = {
   shotgun: { name: 'Shotgun', acc: 98, fall: 7, rate: 9, dmg: (d) => (d <= 4 ? 2 : 1) },
   beanbag: { name: 'Beanbag shotgun', acc: 94, fall: 7, rate: 12, dmg: () => 1, soft: true },
   pepperball: { name: 'Pepper-ball gun', acc: 92, fall: 4, rate: 8, dmg: () => 1, soft: true },
+  breachgun: { name: 'Breaching shotgun', acc: 90, fall: 10, rate: 11, dmg: (d) => (d <= 3 ? 2 : 1) },
 };
 /** For the maps with music. Like WOUND, kept apart from RULES, which every save carries a copy of. */
 export const MUSIC = {
@@ -96,7 +97,7 @@ export const TASK = {
   /** Points for an optional goal. */
   bonus: 10,
 };
-/** The items that came with versions 0.4 and 0.5. Kept apart from RULES for the same reason. Times are in tenths of a second. */
+/** The items that came with versions 0.4 to 0.6. Kept apart from RULES for the same reason. Times are in tenths of a second. */
 export const GEAR = {
   /** Time for a blow, and how long whoever stands right behind the door reels. */
   ram: { time: 14, stun: 15 },
@@ -108,6 +109,13 @@ export const GEAR = {
   beanbag: { stun: 25, armoured: 12, morale: 20 },
   /** The powder gets past armour. It costs little courage by itself, but like tear gas it makes giving up likelier. */
   pepperball: { stun: 18, morale: 8 },
+  /** Time to shoot the lock out of a door. Louder than a kick, and never fails. */
+  breachgun: { time: 6, noise: 30 },
+  /** wide, deep: how far off the line and behind the target a round that went through can still hit someone, in metres.
+      chance: how often it does, out of 100. */
+  pierce: { wide: 0.8, deep: 6, chance: 60 },
+  /** Hits more where there is no armour. stopped: how often armour stops the round altogether, out of 100. */
+  hollow: { more: 1, stopped: 50 },
   stick: { time: 4 },
   /** reach: how far it hears, in metres. */
   wallmic: { time: 25, reach: 8 },
@@ -115,6 +123,8 @@ export const GEAR = {
   firstaid: { time: 40, treat: 15 },
   /** Time to disarm a door with the right tools. */
   bombkit: { disarm: 10 },
+  /** reach: how far it shows, in metres. notice: how often, out of 100, someone calm who could see it does, and from how near. */
+  mirror: { time: 15, reach: 8, notice: 25, near: 5 },
   /** Extra time for each step. */
   shield: { slow: 1 },
   gas: {

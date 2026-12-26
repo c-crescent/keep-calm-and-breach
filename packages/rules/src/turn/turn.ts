@@ -12,7 +12,7 @@ export interface Events {
   draw(o: Officer): void;
   /** Unlocks every steel door from the panel. */
   release(by: Person): void;
-  openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'charge' | 'force'): void;
+  openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'breach' | 'charge' | 'force'): void;
   flashAt(p: Tile, radius: number, len: number, offLen: number, label: string, g?: string): void;
   gasAt(p: Tile): void;
   /** What tear gas does in a tenth of a second to everyone who breathes it. */

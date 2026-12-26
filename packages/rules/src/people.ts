@@ -7,8 +7,23 @@ export const isCivilian = (e: Person): e is Civilian => e.id[0] === 'c';
 export const able = (o: Officer) => o.hp > 0 && !o.stun;
 /** Work that takes both hands, so that the shield is down for as long as it lasts. */
 const HANDS = [
-  ...['open', 'pick', 'disarm', 'kick', 'ram', 'charge', 'blow', 'camera', 'listen', 'knock', 'wedge', 'sensor'],
+  ...[
+    'open',
+    'pick',
+    'disarm',
+    'kick',
+    'ram',
+    'breach',
+    'charge',
+    'blow',
+    'camera',
+    'listen',
+    'knock',
+    'wedge',
+    'sensor',
+  ],
   ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse', 'aid', 'mic'],
+  'mirror',
 ];
 /** Whether an officer holds up a shield at this moment. */
 export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>

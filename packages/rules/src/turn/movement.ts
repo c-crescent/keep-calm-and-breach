@@ -159,6 +159,7 @@ export function createMovement(w: World, ctx: Turn): Movement {
         act: o.act,
         stun: o.stun,
         track: o.track,
+        ...(o.peek ? { peek: { ...o.peek } } : {}),
       })),
       suspects: S.suspects.map((s) => show(s, look(s))),
       civs: S.civs.map((c) => show(c, look(c))),

@@ -69,7 +69,7 @@ test('locked gear is dropped from a setup, and the kits of older versions still 
       .slice(1)
       .map((l) => l.weapon),
   ]);
-  for (const id of NEW_GEAR) if (!(id in WEAPON)) expect(ITEM_IDS).toContain(id);
+  for (const id of NEW_GEAR) if (id !== 'ammo' && !(id in WEAPON)) expect(ITEM_IDS).toContain(id);
 });
 test('officers start with what their slots hold', () => {
   const { me } = duel(['wedge', 'wedge', 'taser']);

@@ -44,6 +44,8 @@ export interface Spawns {
   /** How many hostages there are. Four, unless the map says otherwise. */
   hostages?: number;
   suspects: Spot[];
+  /** How many of the suspects wear armour, out of 100. 15, unless the map says otherwise. The leader always does. */
+  armoured?: number;
   civilians: Spot[];
 }
 /** Someone outside who sees in through the windows and open doors, and reports it. They never shoot. */
@@ -110,7 +112,9 @@ export interface MapData {
 }
 
 // ---- Equipment
-export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag' | 'pepperball';
+export type WeaponId = 'pistol' | 'smg' | 'rifle' | 'shotgun' | 'beanbag' | 'pepperball' | 'breachgun';
+/** What a gun is loaded with, when it is not standard rounds. */
+export type AmmoId = 'pierce' | 'hollow';
 export type ArmourId = 'none' | 'light' | 'heavy';
 export type KitId = 'assault' | 'breacher' | 'scout';
 export type ItemId =
@@ -126,7 +130,8 @@ export type ItemId =
   | 'gas'
   | 'bombkit'
   | 'wallmic'
-  | 'firstaid';
+  | 'firstaid'
+  | 'mirror';
 /** What missions can unlock. */
 export type NewGear =
   | 'ram'
@@ -139,24 +144,18 @@ export type NewGear =
   | 'bombkit'
   | 'wallmic'
   | 'firstaid'
-  | 'pepperball';
+  | 'pepperball'
+  | 'mirror'
+  | 'breachgun'
+  | 'ammo';
 /** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
 export type LaterGear =
-  | 'breachgun'
-  | 'quietsmg'
-  | 'launcher'
-  | 'ammo'
-  | 'mirror'
-  | 'throwcam'
-  | 'smoke'
-  | 'sting'
-  | 'decoy'
-  | 'mask'
-  | 'barricade'
-  | 'pouch';
+  'quietsmg' | 'launcher' | 'throwcam' | 'smoke' | 'sting' | 'decoy' | 'mask' | 'barricade' | 'pouch';
 /** What one officer takes along. */
 export interface Loadout {
   weapon: WeaponId;
+  /** Missing for standard rounds. */
+  ammo?: AmmoId;
   armour: ArmourId;
   items: ItemId[];
 }
@@ -197,10 +196,13 @@ type Carried = Record<ItemId, number>;
 export interface Officer extends Body, Carried {
   el: Element;
   weapon: WeaponId;
+  ammo?: AmmoId;
   mode: Mode;
   stop: boolean;
   /** Door and side the camera looks into, while it is under a door. */
   cam: [door: number, side: number] | null;
+  /** The tile they hold a corner mirror over, and which way it is turned. */
+  peek?: Pose;
   plan: Step[];
   act: string;
   track: number;
@@ -334,7 +336,18 @@ interface Progress {
   n0?: number;
 }
 export type DoorWork =
-  'camera' | 'listen' | 'knock' | 'open' | 'disarm' | 'kick' | 'ram' | 'charge' | 'blow' | 'wedge' | 'sensor';
+  | 'camera'
+  | 'listen'
+  | 'knock'
+  | 'open'
+  | 'disarm'
+  | 'kick'
+  | 'ram'
+  | 'breach'
+  | 'charge'
+  | 'blow'
+  | 'wedge'
+  | 'sensor';
 /** Something done to a person. auto = the officer decided it, nobody ordered it. */
 interface Handling {
   id: string;
@@ -361,6 +374,8 @@ export type StepOf =
   | ({ k: 'aid' } & Handling)
   /** Listens through the wall they stand at. */
   | { k: 'mic' }
+  /** Holds the mirror out over eye, a tile within arm's reach, turned towards to. */
+  | { k: 'mirror'; eye: Tile; to: Tile }
   /** id: a goal's. */
   | ({ k: 'bag' } & Handling)
   | ({ k: 'defuse' } & Handling)
@@ -385,6 +400,7 @@ export type CommandKind =
   | 'bang'
   | 'kick'
   | 'ram'
+  | 'breach'
   | 'blow'
   | 'camera'
   | 'listen'
@@ -405,6 +421,7 @@ export type CommandKind =
   | 'taser'
   | 'aid'
   | 'mic'
+  | 'mirror'
   | 'arrest'
   | 'check'
   | 'secure'
@@ -611,6 +628,8 @@ export interface OfficerFrame extends Pose {
   act: string;
   stun: number;
   track: number;
+  /** Where they hold a corner mirror, if they do. */
+  peek?: Pose;
 }
 export interface PersonFrame extends Pose {
   id: string;

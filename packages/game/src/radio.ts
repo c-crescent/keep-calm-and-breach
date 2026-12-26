@@ -184,6 +184,8 @@ export function report(e: GameEvent): Said | null {
       return e.who?.[0] === 's'
         ? them(/blinded/.test(e.text!) ? 'Blinded by the powder, ' + r + '.' : 'Knocked over, ' + r + '.')
         : say(e.text! + '.');
+    case 'vest':
+      return say(o ? 'My vest took it.' : 'Armour stopped it. ' + cap(r) + '.', o);
     case 'block':
       return say('Shield took one!', o);
     case 'flash':

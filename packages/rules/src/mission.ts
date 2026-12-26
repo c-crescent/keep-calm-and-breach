@@ -53,6 +53,7 @@ export function createMission(w: World) {
         fx: start.face[0],
         fy: start.face[1],
         weapon: k.weapon,
+        ...(k.ammo ? { ammo: k.ammo } : {}),
         armour: k.armour,
         hp: ARMOUR[k.armour].hits,
         max: ARMOUR[k.armour].hits,
@@ -101,7 +102,7 @@ export function createMission(w: World) {
           [-1, 0],
           [0, -1],
         ][r('face' + i) % 4],
-        armour: ArmourId = i ? (r('arm' + i) < 15 ? 'light' : 'none') : 'light';
+        armour: ArmourId = i ? (r('arm' + i) < (M.SPAWNS.armoured ?? 15) ? 'light' : 'none') : 'light';
       return {
         id: 's' + (i + 1),
         n: i + 1,
