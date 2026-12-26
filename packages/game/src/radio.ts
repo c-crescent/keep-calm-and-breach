@@ -164,6 +164,8 @@ export function report(e: GameEvent): Said | null {
       return { from: 'Sensor', v: 'v-sus', text: cap(e.text!.replace('Sensor: ', '')) + '.' };
     case 'gas':
       return say('Tear gas out!');
+    case 'smoke':
+      return say('Smoke out!');
     case 'cough':
       return { from: 'Sound', v: 'v-sus', text: 'Someone is coughing, ' + r + '.' };
     case 'pepper':

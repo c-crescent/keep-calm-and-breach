@@ -38,6 +38,7 @@ export function createOfficers(
     near,
     path,
     peekSees,
+    reaches,
     same,
     sees,
     sideOf,
@@ -759,15 +760,22 @@ export function createOfficers(
         sweep(o, st, wants);
         return;
       }
-      if (st.k === 'flash' || st.k === 'gas' || st.k === 'throwcam') {
-        const what = st.k === 'gas' ? 'tear gas' : st.k === 'throwcam' ? 'camera' : 'flashbang';
+      if (st.k === 'flash' || st.k === 'gas' || st.k === 'smoke' || st.k === 'throwcam') {
+        const what =
+          st.k === 'gas'
+            ? 'tear gas'
+            : st.k === 'smoke'
+              ? 'smoke grenade'
+              : st.k === 'throwcam'
+                ? 'camera'
+                : 'flashbang';
         if (!o[st.k]) {
           next();
           continue;
         }
         const far = dist(o, st.to) > R.throwMax;
         // Wait three seconds for a line, in case a colleague opens a door, then keep the flashbang and get on with the rest
-        if (far || !clearLine(S, o, st.to)) {
+        if (far || !reaches(S, o, st.to)) {
           o.act = 'nosight';
           if ((st.t2 = (st.t2 || 0) + 1) > 30) {
             say('cant', o, (far ? 'Too far to throw' : 'No clear line for') + ' the ' + what + ', keeping it');
@@ -780,7 +788,7 @@ export function createOfficers(
                   F.D[I(t)] <= 20 &&
                   zone(t) === zone(o) &&
                   dist(t, st.to) <= R.throwMax &&
-                  clearLine(S, t, st.to) &&
+                  reaches(S, t, st.to) &&
                   !whoAt(t, o),
               ).sort((a, b) => F.D[I(a)] - F.D[I(b)])[0];
             if (spot) walkTo(o, spot, false, wants);
@@ -799,6 +807,7 @@ export function createOfficers(
             g: st.g,
             ...(st.k === 'gas' ? { gas: 1 } : {}),
             ...(st.k === 'throwcam' ? { cam: 1 } : {}),
+            ...(st.k === 'smoke' ? { smoke: 1 } : {}),
           });
           next();
         }

@@ -95,7 +95,10 @@ export function pickAt(cx: number, cy: number, held = false) {
   if (held) ui.tool = null;
   if (ui.tool === 'face') return add({ k: 'face', to });
   const d = M.doorAt(ui.floor, x, y) || (hand.touch && M.wall(ui.floor, x, y) && doorBeside(px, py));
-  if ((ui.tool === 'flash' || ui.tool === 'gas' || ui.tool === 'throwcam') && !M.solid(ui.floor, x, y))
+  if (
+    (ui.tool === 'flash' || ui.tool === 'gas' || ui.tool === 'smoke' || ui.tool === 'throwcam') &&
+    !M.solid(ui.floor, x, y)
+  )
     return add({ k: ui.tool, to });
   if (d) return doorMenu(d.id);
   const p = personAt(to) || (ui.floor && M.hole(x, y) && personAt({ f: 0, x, y }));

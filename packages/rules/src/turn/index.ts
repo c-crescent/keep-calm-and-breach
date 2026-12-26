@@ -100,11 +100,13 @@ export function createTurns(w: World, commands: Commands) {
       for (const f of S.flying)
         if (++f.t >= R.fuse) {
           if (f.cam) ctx.camAt(f);
-          else if (f.gas) ctx.gasAt(f);
+          else if (f.gas) ctx.gasAt(f, f.theirs);
+          else if (f.smoke) ctx.smokeAt(f);
           else ctx.flashAt(f, R.flashRadius, R.flashSuspect, R.flashOfficer, 'Flashbang', f.g);
         }
       S.flying = S.flying.filter((f) => f.t < R.fuse);
       if (S.gas) ctx.fumes();
+      if (S.smoke) ctx.clears();
       ctx.snap();
       if (preview) continue;
       outside.report();

@@ -109,6 +109,8 @@ export interface MapData {
   LENDS?: ItemId[];
   /** How far footsteps carry, compared with an ordinary building. */
   CARRY?: number;
+  /** How many of the suspects, out of 100, carry a tear gas grenade and wear a gas mask. The leader always does. */
+  GAS?: number;
   /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
   WOUNDED?: { turns: number; at: Spot[] };
   /** An exercise, not a mission. Suspects stand still and give up when challenged, nobody shoots or gets hurt, no door is
@@ -138,7 +140,9 @@ export type ItemId =
   | 'wallmic'
   | 'firstaid'
   | 'mirror'
-  | 'throwcam';
+  | 'throwcam'
+  | 'smoke'
+  | 'mask';
 /** What missions can unlock. */
 export type NewGear =
   | 'ram'
@@ -156,9 +160,11 @@ export type NewGear =
   | 'breachgun'
   | 'ammo'
   | 'quietsmg'
-  | 'throwcam';
+  | 'throwcam'
+  | 'smoke'
+  | 'mask';
 /** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
-export type LaterGear = 'launcher' | 'smoke' | 'sting' | 'decoy' | 'mask' | 'barricade' | 'pouch';
+export type LaterGear = 'launcher' | 'sting' | 'decoy' | 'barricade' | 'pouch';
 /** What one officer takes along. */
 export interface Loadout {
   weapon: WeaponId;
@@ -274,6 +280,9 @@ export interface Suspect extends Body {
   lastBad?: boolean;
   /** The last turn in which they breathed tear gas. */
   gassed?: number;
+  /** Tear gas grenades of their own, and the gas mask that comes with them. Only on maps with GAS. */
+  gas?: number;
+  mask?: 1;
 }
 export interface Civilian extends Body {
   /** leaving: the witness, on their own way out of the building. */
@@ -376,6 +385,7 @@ export type StepOf =
   | { k: 'flash'; to: Tile; g?: string }
   | { k: 'gas'; to: Tile; g?: string }
   | { k: 'throwcam'; to: Tile; g?: string }
+  | { k: 'smoke'; to: Tile; g?: string }
   | { k: 'wait'; n: number }
   | { k: 'mark' }
   /** Leaves a light stick where they stand. */
@@ -433,6 +443,7 @@ export type CommandKind =
   | 'flash'
   | 'gas'
   | 'throwcam'
+  | 'smoke'
   | 'cut'
   | 'release'
   | 'pepper'
@@ -553,10 +564,16 @@ export interface Flying extends Tile {
   gas?: number;
   /** A camera, not a flashbang. */
   cam?: number;
+  /** Thrown by a suspect. */
+  theirs?: 1;
+  /** A smoke grenade. */
+  smoke?: number;
 }
 /** Tear gas in the air, and for how many tenths of a second more. */
 export interface Cloud extends Tile {
   left: number;
+  /** Tear gas that a suspect threw. Officers without a mask choke on it, and on their own only aim worse. */
+  theirs?: 1;
 }
 export interface Heard extends Tile {
   told?: number;
@@ -619,6 +636,8 @@ export interface State {
   gas?: Cloud[];
   /** Cameras that were thrown and still send a picture. */
   cams?: Tile[];
+  /** Smoke in the air. Nobody sees or aims through it. */
+  smoke?: Cloud[];
   /** Light sticks on the floor. They only mark a place, and suspects take no notice. */
   sticks?: Tile[];
   heard: Heard[];
@@ -708,6 +727,7 @@ export interface Frame {
   gas?: Cloud[];
   /** Thrown cameras. Missing when there is none. */
   cams?: Tile[];
+  smoke?: Cloud[];
   heard: Heard[];
   officers: OfficerFrame[];
   suspects: PersonFrame[];

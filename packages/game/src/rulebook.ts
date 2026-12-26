@@ -46,6 +46,7 @@ const LOUD: [what: string, metres: number][] = [
   ['Suspect forcing a wedged door', RULES.noise.force],
   ['Shout', RULES.noise.shout],
   ['Tear gas', GEAR.gas.noise],
+  ['Smoke grenade', GEAR.smoke.noise],
   ['Taser', GEAR.taser.noise],
   ['Walking', RULES.noise.walk],
   ['Pepper spray', GEAR.pepper.noise],
@@ -67,6 +68,8 @@ const ITEM_FACTS: Record<ItemId, string> = {
   firstaid: `Takes ${seconds(GEAR.firstaid.time)} for an officer and ${seconds(GEAR.firstaid.treat)} for a bleeding hostage.`,
   throwcam: `Thrown up to ${metres(RULES.throwMax)}, and shows ${metres(GEAR.throwcam.reach)} all round. A calm suspect within ${metres(GEAR.throwcam.near)} who sees it breaks it ${GEAR.throwcam.notice} times out of 100.`,
   mirror: `Takes ${seconds(GEAR.mirror.time)} and shows ${metres(GEAR.mirror.reach)}. A calm suspect within ${metres(GEAR.mirror.near)} who could see it notices ${GEAR.mirror.notice} times out of 100.`,
+  smoke: `Spreads ${metres(GEAR.smoke.radius)} and hangs for ${seconds(GEAR.smoke.lasts)}. Thrown up to ${metres(RULES.throwMax)}. People right beside each other still see one another.`,
+  mask: `Suspects’ tear gas chokes whoever has none for ${seconds(GEAR.gas.choke)} at a time.`,
 };
 /** How often a gun hits at this distance, out of 100: standing still, and nothing in the way. */
 const chance = (id: WeaponId, d: number) =>
@@ -182,6 +185,7 @@ const PAGES = {
         '<b>Left alone:</b> someone who gave up may pick the gun up again when nobody watches.',
         '<b>Voices and noises:</b> a hostage may be calling, or a suspect who waits for you to come in. They use the same words.',
         '<b>A door that was shut before:</b> somebody may be waiting beside it.',
+        '<b>Tear gas of their own:</b> on some maps, suspects throw it and wear gas masks, so yours does nothing to those who do.',
         '<b>A gun on a hostage:</b> they soon let go or shoot. Your officers may shoot them. A stun breaks it up too.',
       ]),
   },

@@ -180,5 +180,12 @@ export const GEAR = {
     /** How often, out of 100, suspects leave and hostages run. */
     leave: 75,
     panic: 50,
+    /** How long an officer without a gas mask stands choking when it first bites. */
+    choke: 10,
+    /** How often, out of 100, a suspect with a grenade who is in a fight throws it, and from how near at least. */
+    thrown: 40,
+    least: 2.5,
   },
+  /** Metres it spreads, and how long it hangs. */
+  smoke: { radius: 3.6, lasts: 150, noise: 8 },
 };

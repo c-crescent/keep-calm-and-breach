@@ -42,7 +42,6 @@ type Tab = keyof typeof TABS;
 /** Which list each piece of a later version waits in. Whatever is not named here is an item. */
 const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
   launcher: 'weapon',
-  mask: 'armour',
 };
 /** Whose gear is showing, and which list. */
 let who = 0,
