@@ -1,5 +1,6 @@
 import { E } from './rules.ts';
 import { previewTurn } from '@kcb/rules';
+import { drawHint } from './hints.ts';
 import { draw } from './map.ts';
 import { save } from './missions.ts';
 import { given } from './orders.ts';
@@ -15,6 +16,7 @@ export function refresh() {
   }
   panels();
   draw();
+  drawHint();
   ambience();
   save();
 }

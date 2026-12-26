@@ -59,7 +59,7 @@ export type Bubble = Omit<GameEvent, 'at'> & { at: number; cap?: string | null; 
 export type Aim = Extract<Step, { k: 'flash' } | { k: 'gas' }>;
 
 /** The pages of the settings menu. */
-export type Panel = 'settings' | 'log' | 'keys';
+export type Panel = 'settings' | 'log' | 'keys' | 'rules';
 interface Ui {
   view: TeamView;
   /** The world as the team believes it to be, for the rules' planning functions. */

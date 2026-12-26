@@ -97,6 +97,38 @@ export const TASK = {
   /** Points for an optional goal. */
   bonus: 10,
 };
+/** How the score is made up. Everything but start is taken off it. */
+export const SCORE = {
+  start: 100,
+  /** For shooting every suspect, all of it justified. Shooting some costs that share of it, so the same restraint earns
+      the same grade on a map with 4 suspects and on one with 13. */
+  allShot: 24,
+  /** For a suspect killed without need, on top of the shot itself. */
+  badKill: 25,
+  badShot: 4,
+  hostage: 25,
+  wounded: 4,
+  down: 12,
+};
+/** The least score for each grade, best first. A lost mission is an F, whatever happened in it. */
+export const GRADES: [grade: string, least: number][] = [
+  ['A', 95],
+  ['B', 80],
+  ['C', 60],
+  ['D', 0],
+];
+/** The least and the most that a shot can hit, out of 100, whatever helps or hinders it. */
+export const HIT = { least: 8, most: 95 };
+/** How sound gets about, in metres. How loud things are is RULES.noise and GEAR. */
+export const HEARING = {
+  /** What a shut door takes off. Thin ones take nothing. */
+  door: 3,
+  steel: 9,
+  /** From how far the team hears footsteps in an ordinary building. */
+  steps: 7,
+  /** From how far a knock can draw suspects. */
+  knock: 16,
+};
 /** The items that came with versions 0.4 to 0.6. Kept apart from RULES for the same reason. Times are in tenths of a second. */
 export const GEAR = {
   /** Time for a blow, and how long whoever stands right behind the door reels. */

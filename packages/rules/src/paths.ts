@@ -1,3 +1,4 @@
+import { HEARING } from './numbers.ts';
 import type { State, Tile, Walker } from './types.ts';
 import type { Tables } from './world.ts';
 
@@ -36,10 +37,10 @@ export function createPaths(w: Tables) {
             n +=
               kind === 'n'
                 ? steel
-                  ? 45
+                  ? HEARING.steel * 5
                   : M.THIN
                     ? 0
-                    : 15
+                    : HEARING.door * 5
                 : S.doors[d].wedged
                   ? kind === 'o'
                     ? 40

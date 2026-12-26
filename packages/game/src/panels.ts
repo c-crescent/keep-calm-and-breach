@@ -3,12 +3,14 @@ import * as Art from './art.ts';
 import { E } from './rules.ts';
 import { COMMANDS, WEAPON, callsign, type ItemId, type Officer, type Pair, type Step } from '@kcb/rules';
 import { $, effects, esc, hand, motion, phone } from './dom.ts';
+import { hints } from './hints.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, the, undoable, who4 } from './orders.ts';
 import { cap, li, lines, secs } from './radio.ts';
 import { threat } from './refresh.ts';
+import { rulebook } from './rulebook.ts';
 import { profile } from './squad.ts';
 import { drawStatus } from './status.ts';
 import { floors, SCOPES, locked, me, men, plan, scopesUp, ui, type Group, type Panel } from './state.ts';
@@ -381,9 +383,10 @@ const missionTiles = () =>
 const PAGES: Record<Panel, () => string> = {
   settings: () => {
     const playing = !$('game').hidden;
-    return `${top('Settings', false)}${playing ? missionTiles() : ''}<h2>Sound</h2>${toggle('sound', 'All sound', Sound.levels.on, playing ? k('sound') : '')}${slider('effects', 'Effects')}${slider('background', 'Background')}${slider('music', 'Music')}<p class="note">Background is the weather and the hum of the room.</p><h2>Motion and light</h2>${toggle('motion', 'Reduced motion', motion.less)}${toggle('effects', 'Flashing lights and shaking', effects.on)}`;
+    return `${top('Settings', false)}${playing ? missionTiles() : ''}<h2>Help</h2><div class="tiles"><button data-panel="rules">Rules${playing ? k('rules') : ''}</button><button data-set="again" ${hints.fresh ? 'disabled' : ''}>Repeat hints</button></div>${toggle('hints', 'Hints during play', hints.on)}<h2>Sound</h2>${toggle('sound', 'All sound', Sound.levels.on, playing ? k('sound') : '')}${slider('effects', 'Effects')}${slider('background', 'Background')}${slider('music', 'Music')}<p class="note">Background is the weather and the hum of the room.</p><h2>Motion and light</h2>${toggle('motion', 'Reduced motion', motion.less)}${toggle('effects', 'Flashing lights and shaking', effects.on)}`;
   },
   log: () => `${top('Radio log')}<ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`,
+  rules: () => top('Rules') + rulebook.html(),
   keys: () =>
     phone.matches
       ? `${top('Touch')}<ul><li><b>Hold</b> a finger on a door, a person, an officer or the floor to fan out the orders. Slide to one and let go.</li><li><b>Tap</b> the floor to walk there. Tap a door or a person for its orders.</li><li><b>Two fingers</b> move and zoom the map. One finger drags it.</li><li><b>Tap a group</b> on the left to give it orders.</li></ul>`
@@ -431,4 +434,5 @@ export const NAMES: [KeyName, string][] = [
   ['status', 'Objectives in full or on one line'],
   ['sound', 'Sound on or off'],
   ['keys', 'This list'],
+  ['rules', 'The rules'],
 ];

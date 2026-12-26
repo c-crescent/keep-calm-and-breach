@@ -22,7 +22,7 @@ export {
   VESTS,
   WEAPON_TEXT,
 } from './gear.ts';
-export { ARMOUR, GEAR, TASK, WEAPON } from './numbers.ts';
+export { ARMOUR, GEAR, GRADES, HEARING, HIT, RULES, SCORE, STEEL, TASK, WEAPON, WOUND } from './numbers.ts';
 export { believed, callsign, capital, hasKit, shielding } from './people.ts';
 export { createMap, type GameMap } from './map.ts';
 export { MAPS } from './maps/index.ts';
