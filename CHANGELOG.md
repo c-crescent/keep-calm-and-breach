@@ -2,6 +2,7 @@
 
 ## Next
 
+- **An introduction for new players.** A short exercise in the training house, open from the start, teaches five things one at a time: move, look under a door, line up, challenge and arrest. Each step waits until you have done it. A colleague plays the suspect, so nobody can be hurt. Skip it whenever you like, or play it again from the mission select. It unlocks nothing and leaves your saves and records alone.
 - **A new mission: the training house.** Armed men hold a police practice building, instructors and recruits included. Every room is a corner or two away from the next and no view indoors is long. There are three ways in. It opens after the courthouse and asks for a leader alive and a marked rota, both optional.
 - **The corner mirror,** unlocked by the training house. From beside a corner or an open doorway, an officer holds it out and sees what is round it without stepping out. It takes longer than a look, shows only what is near, and a suspect who sees it may notice. It fills one slot. Pick the spot you want to see and choose "Look here with the mirror".
 - **Career mode, with a roster of eight.** Your missions are now a career, and three more officers join your five. Before each mission, choose who goes and who takes which place, yours included: under Officer in the equipment, or in the roster. Everyone is fit for every mission.

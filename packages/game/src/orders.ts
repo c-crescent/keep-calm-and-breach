@@ -1,5 +1,6 @@
 import * as Sound from './sound.ts';
-import { E } from './rules.ts';
+import { notYet } from './lesson.ts';
+import { E, M } from './rules.ts';
 import { ENTRY, type Command, type DoorWork, type Orders, type Step, type Tile } from '@kcb/rules';
 import { say } from './panels.ts';
 import { cap } from './radio.ts';
@@ -75,9 +76,12 @@ export const change = (f: () => void) => {
   if (locked()) return;
   ui.hist.push(JSON.stringify(ui.orders));
   f();
+  const no = M.DRILL && notYet();
+  if (no) ui.orders = JSON.parse(ui.hist.pop()!);
   ui.tool = ui.menu = null;
   ui.scrub = 0;
   refresh();
+  if (no) say(no);
 };
 export const add = (step: Step) => change(() => plan().push(step));
 // Every Go is final, so Undo only touches what has not happened yet: first the orders given this turn, then whatever the selected group is still carrying out
@@ -219,7 +223,7 @@ export const flip = (w: Scope) => {
     });
     if (!agg) warn = true;
   });
-  if (warn) say('Aggressive: they shoot first, and shots that miss can hit hostages.');
+  if (warn && !M.DRILL) say('Aggressive: they shoot first, and shots that miss can hit hostages.');
 };
 // With you selected, these go to the whole team, and you stay selected
 export const whole = (c: Command, text: string) => {

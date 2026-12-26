@@ -2375,3 +2375,86 @@ output {
 .panel .tg {
   color: var(--ink);
 }
+/* The introduction: its card stands where a mission has its objectives */
+.lesson #goals {
+  display: none;
+}
+#coach {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  width: 320px;
+  padding: 12px 14px 14px;
+  border-radius: 14px;
+  background: #0f1012e6;
+  font-size: 15px;
+  line-height: 21px;
+}
+#coach .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#coach .head b {
+  font-size: 17px;
+}
+#coach .head button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--pill);
+  font-size: 14px;
+}
+#coach p {
+  margin: 6px 0 0;
+  color: var(--soft);
+}
+#coach .cue {
+  margin-top: 10px;
+  font-weight: 700;
+  color: #ffb52e;
+}
+#game .cued {
+  outline: 3px solid #ffb52e;
+  outline-offset: 2px;
+}
+#over .cue {
+  animation: cue 1.2s ease-in-out infinite alternate;
+}
+@keyframes cue {
+  to {
+    opacity: 0.45;
+  }
+}
+/* The card says why most orders wait, so the menu need not say it on every line */
+.lesson #menu .item:disabled small {
+  display: none;
+}
+.job.intro {
+  margin-top: 26px;
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.job.intro .no {
+  display: grid;
+  place-items: center;
+}
+.job.intro + .jobs {
+  margin-top: 6px;
+}
+.learnt {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.learnt li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.learnt svg {
+  color: var(--green);
+}

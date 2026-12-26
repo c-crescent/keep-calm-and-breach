@@ -40,6 +40,7 @@ The rules and the screen are two packages, and only messages pass between them.
 - `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
 - `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
 - `src/select.ts` and `src/team.ts`: the mission select, and the roster with the officers' names and looks (the choices are in `src/squad.ts`). `src/roster.ts` keeps who goes next, and every officer's equipment. Looks are only for show, so the rules never hear of them.
+- `src/lesson.ts`: the introduction. Each part says what to pick, which orders it allows and when it is done, all read from how things stand. The exercise is a map of its own, `maps/lesson.ts` in both packages. `DRILL` there keeps everyone unharmed and the host from saving any of it, and it is left out of `MAPS`.
 - `maps/index.html`: a page that shows any map's layout and what can be seen from where
 
 `prototype/` is the first one-room prototype, kept for reference.

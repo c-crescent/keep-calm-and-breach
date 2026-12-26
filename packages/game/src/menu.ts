@@ -15,6 +15,7 @@ import { C } from './art.ts';
 import { $, esc, hand, phone } from './dom.ts';
 import { layFan, type Box, type Point } from './fan.ts';
 import { DO } from './input.ts';
+import { lessonItems } from './lesson.ts';
 import { onStage, reveal, screen, view } from './map.ts';
 import { add, change, command, doorStep, dropStick, flashesLeft, flip, low, myEnd, the } from './orders.ts';
 import { say } from './panels.ts';
@@ -33,8 +34,9 @@ const unoccupied = (t: Tile) => !ui.view.officers.some((o) => o.hp > 0 && o.id !
 /** The keys that pick from a menu, in order. */
 export const PICKS = '1234567890-';
 /** One line of a menu: its name, what it does, and why it can't be done (or nothing). */
-type Item = [label: string, act: () => void, no?: string | null];
-export function items(): Item[] {
+export type Item = [label: string, act: () => void, no?: string | null];
+export const items = (): Item[] => (M.DRILL ? lessonItems(everything()) : everything());
+function everything(): Item[] {
   const menu = ui.menu!,
     { kind, to } = menu,
     you = ui.scope === 'you',

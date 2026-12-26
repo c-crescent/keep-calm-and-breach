@@ -7,6 +7,7 @@ import { ask } from './connection.ts';
 import { $, TITLE, button, esc, store } from './dom.ts';
 import { CREDIT } from './gear-icons.ts';
 import { maps, openMap } from './maps/index.ts';
+import { lessonRow, lessonSeen, startLesson } from './lesson.ts';
 import { load } from './missions.ts';
 import { portrait } from './portrait.ts';
 import { exportFile, importFile } from './progress-file.ts';
@@ -48,10 +49,13 @@ export async function missionSelect() {
     more = saves
       .filter((q) => titleOf(q.map) && (q.slot === 'slot' || !q.over))
       .map((q) => [q.slot, q.slot === 'auto' ? 'Continue' : 'Load save', titleOf(q.map) + ', turn ' + q.turn]);
+  // Whoever has never played is pointed to the introduction, until they have played or skipped it
+  const fresh = !done && !more.length && !lessonSeen();
   Sound.setMusic('theme');
   shown = '';
   el.innerHTML = `<div class="in"><div><h1>${TITLE}</h1><p class="sub">${done ? `Your career: ${done} of ${order.length} missions completed.` : 'Each mission you complete opens the next one.'}</p>
-    <ol class="jobs">${order.map((id, i) => row(id, i, next)).join('')}</ol></div>
+    ${lessonRow(fresh)}
+    <ol class="jobs">${order.map((id, i) => row(id, i, fresh ? '' : next)).join('')}</ol></div>
     <div class="sheet">${more.length ? `<section><h2>Saved missions</h2><div class="saved">${more.map(([slot, t, where]) => `<button class="alt" data-load="${slot}">${t}<small>${esc(where)}</small></button>`).join('')}</div></section>` : ''}
     <section><h2>Your team</h2><div class="faces">${setup.crew.map((n, i) => `<span>${portrait(squad[n], BANDS[i], 72)}<b>${esc(squad[n].name)}</b></span>`).join('')}</div><button class="alt" data-team="1">Roster</button></section>
     <section><h2>Progress</h2><p class="kitnote">Your career is kept in this browser. Save it to a file to move it to another one.</p><div class="btns"><button class="alt" data-export="1">Save to a file</button><button class="alt" data-import="1">Load from a file</button></div><p class="kitnote" id="word" aria-live="polite">${esc(word)}</p></section>
@@ -78,6 +82,7 @@ $('missions').addEventListener('click', async (ev) => {
     store.set('map', d.map);
     return briefing();
   }
+  if (d.lesson) return startLesson();
   if (d.load) return load(d.load as Slot);
   if (d.team) return teamScreen();
   if (d.export) {

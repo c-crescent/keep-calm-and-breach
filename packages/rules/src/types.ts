@@ -108,6 +108,9 @@ export interface MapData {
   CARRY?: number;
   /** One hostage is wounded and dies after this many turns unless an officer reaches them. at: where they may lie. */
   WOUNDED?: { turns: number; at: Spot[] };
+  /** An exercise, not a mission. Suspects stand still and give up when challenged, nobody shoots or gets hurt, no door is
+      locked or trapped, and it always starts the same way. The host saves and records nothing of it. */
+  DRILL?: boolean;
   GOALS?: Goal[];
 }
 

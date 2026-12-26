@@ -222,7 +222,7 @@ export function createEvents(w: World, ctx: Turn): Events {
     }
   }
   function hurt(e: Person, n: number, by?: Person) {
-    if (e.hp <= 0) return;
+    if (e.hp <= 0 || M.DRILL) return;
     if (by && off(by) && WEAPON[by.weapon].soft) {
       const powder = by.weapon === 'pepperball',
         time = powder ? GEAR.pepperball.stun : e.armour === 'none' ? GEAR.beanbag.stun : GEAR.beanbag.armoured;

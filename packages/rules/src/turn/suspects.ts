@@ -68,8 +68,8 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     // Those who called out that they give up do so, and those who lied go through with the trick
     const word = flashed ? undefined : s.word;
     s.word = undefined;
-    if (r < chance || word) {
-      if (word ? word === 'false' : s.morale > 45 && roll(S, s.id, 'fake') < 25) {
+    if (r < chance || word || M.DRILL) {
+      if (M.DRILL ? false : word ? word === 'false' : s.morale > 45 && roll(S, s.id, 'fake') < 25) {
         s.mode = 'fake';
         s.timer = 15 + (roll(S, s.id, 'fakewait') % 20);
       } else s.mode = 'up';
@@ -154,6 +154,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     return true;
   }
   function intend(s: Suspect) {
+    if (M.DRILL) return;
     const r = roll(S, s.id, 'plan'),
       z = zone(s) || s.home,
       here = ZT[z].filter((t) => !CHOKE[I(t)]);
@@ -462,7 +463,7 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
     if (s.mode === 'up') {
       const w = S.officers.some((o) => able(o) && sees(S, o, s));
       s.unseen = w ? 0 : s.unseen + 1;
-      if (s.unseen > 35) {
+      if (s.unseen > 35 && !M.DRILL) {
         s.unseen = 0;
         if (roll(S, s.id, 'relapse') < 30) {
           s.mode = 'wary';

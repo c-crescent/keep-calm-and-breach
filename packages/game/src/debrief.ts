@@ -3,6 +3,7 @@ import { AMMO, ARMOUR, ARMOUR_TEXT, gearOf, ITEMS, WEAPON, WEAPON_TEXT, type Loa
 import { briefing } from './briefing.ts';
 import { $, button, esc, store, tabKey } from './dom.ts';
 import { gearIcon } from './gear-icons.ts';
+import { endLesson } from './lesson.ts';
 import { start } from './missions.ts';
 import { M } from './rules.ts';
 import { portrait } from './portrait.ts';
@@ -53,6 +54,7 @@ function carried(l: Loadout) {
     .join('')}${M.LENDS.map((id) => line(id, ITEMS[id].name, 'On loan for this mission.')).join('')}</ul>`;
 }
 export async function debrief() {
+  if (M.DRILL) return endLesson();
   await refreshStanding();
   const r = ui.view.result!,
     won = ui.view.over === 'won',
