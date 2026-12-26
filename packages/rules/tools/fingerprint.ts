@@ -24,7 +24,11 @@ export const hash = (v: unknown) => createHash('sha256').update(text(v)).digest(
 export function bare(S: State) {
   const { map: _map, ...rest } = structuredClone(S);
   for (const d of rest.doors) delete d.thought;
-  for (const o of rest.officers) delete o.arrests;
+  for (const o of rest.officers) {
+    delete o.arrests;
+    // Nobody carries one in a recording
+    delete (o as Partial<typeof o>).mirror;
+  }
   return rest;
 }
 export const fingerprint = (r: TurnResult) => hash([hash(bare(r.state)), hash(r.frames), hash(r.log)]);

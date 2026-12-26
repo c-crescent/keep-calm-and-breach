@@ -1,5 +1,5 @@
 /* How often a simple room-by-room plan wins, for each way of entering.
-   npm run balance [-- missions [open|bang|kick] [house|clinic|shop|club|lodge|flats|bank|office|court]] */
+   npm run balance [-- missions [open|bang|kick] [house|clinic|shop|club|lodge|flats|bank|office|court|training]] */
 import { E, play, type Way } from './play.ts';
 import { MAPS } from '../src/maps/index.ts';
 import { createRules } from '../src/rules.ts';

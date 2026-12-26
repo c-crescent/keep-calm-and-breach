@@ -7,6 +7,9 @@ import { believed } from '../src/people.ts';
 import type { CommandKind, Command, DoorWork, KitId, Orders, Pair, Setup, State, Step, Tile } from '../src/types.ts';
 import { E } from './play.ts';
 
+/** What there was to carry when the missions were recorded. Anything newer would change every choice that follows. */
+const RECORDED = ITEM_IDS.filter((id) => id !== 'mirror');
+
 type Who = 'you' | Pair;
 type Switches = Record<Who, { quiet: boolean; mark: boolean }>;
 
@@ -36,7 +39,7 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
         const kit = loadoutOf(pick(Object.keys(KITS) as KitId[]));
         return r() < 0.3
           ? kit
-          : fitLoadout({ ...kit, weapon: pick(Object.keys(WEAPON)), items: [0, 0, 0].map(() => pick(ITEM_IDS)) }, kit);
+          : fitLoadout({ ...kit, weapon: pick(Object.keys(WEAPON)), items: [0, 0, 0].map(() => pick(RECORDED)) }, kit);
       }),
     };
 

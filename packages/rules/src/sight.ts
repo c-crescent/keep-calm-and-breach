@@ -1,4 +1,5 @@
 import type { Officer, Pose, State, Tile } from './types.ts';
+import { GEAR } from './numbers.ts';
 import { able } from './people.ts';
 import type { Tables } from './world.ts';
 
@@ -53,7 +54,10 @@ export function createSight(w: Tables) {
       clearLine(S, eye, p)
     );
   };
-  const eyesOn = (S: State, o: Officer, p: Tile) => able(o) && (sees(S, o, p) || (o.cam && camSees(S, o, p)));
+  /** What the corner mirror shows: what its holder would see from the tile it is held over, but not as far. */
+  const peekSees = (S: State, o: Officer, p: Tile) => dist(o.peek!, p) <= GEAR.mirror.reach && sees(S, o.peek!, p);
+  const eyesOn = (S: State, o: Officer, p: Tile) =>
+    able(o) && (sees(S, o, p) || (o.cam && camSees(S, o, p)) || (o.peek && peekSees(S, o, p)));
   // What each watcher outside could see, by the number of the tile, and the doors that must be open for it
   const WATCH = M.WATCHERS.map((q) => {
     const tiles = new Map<number, number>();
@@ -83,10 +87,25 @@ export function createSight(w: Tables) {
         if (l === -2) l = los(o, p);
         if (clear(l) && M.inCone(o, p)) out[i] = 1;
         else if (o.cam && camSees(S, o, p)) out[i] = 1;
+        else if (o.peek && peekSees(S, o, p)) out[i] = 1;
       }
     }
     for (const q of WATCH) for (const [i, set] of q.tiles) if (clear(set)) out[i] = 1;
     return out;
   }
-  return { los, WATCH, watcherOf, clearLine, lineIf, tilesTo, sees, camSees, eyesOn, squadSees, visible, inSight };
+  return {
+    los,
+    WATCH,
+    watcherOf,
+    clearLine,
+    lineIf,
+    tilesTo,
+    sees,
+    camSees,
+    peekSees,
+    eyesOn,
+    squadSees,
+    visible,
+    inSight,
+  };
 }

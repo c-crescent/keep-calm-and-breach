@@ -82,6 +82,11 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       }
       case 'wait':
         return { k: 'wait', n: 10 };
+      case 'mirror': {
+        const eye = standable(s.eye),
+          to = tile(s.to);
+        return eye && to && eye.f === to.f && !(eye.x === to.x && eye.y === to.y) ? { k: 'mirror', eye, to } : null;
+      }
       case 'mark':
       case 'mic':
       case 'stick':
@@ -173,7 +178,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
     }
     if (k === 'cut') return M.MUSIC ? base : null;
     if (k === 'release') return M.RELEASE ? base : null;
-    if (k === 'move' || k === 'flash' || k === 'gas' || k === 'look' || k === 'mic') {
+    if (k === 'move' || k === 'flash' || k === 'gas' || k === 'look' || k === 'mic' || k === 'mirror') {
       const to = k === 'look' ? tile(c.to) : standable(c.to);
       return to && { ...base, to };
     }

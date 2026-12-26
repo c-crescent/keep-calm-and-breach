@@ -96,7 +96,7 @@ export const TASK = {
   /** Points for an optional goal. */
   bonus: 10,
 };
-/** The items that came with versions 0.4 and 0.5. Kept apart from RULES for the same reason. Times are in tenths of a second. */
+/** The items that came with versions 0.4 to 0.6. Kept apart from RULES for the same reason. Times are in tenths of a second. */
 export const GEAR = {
   /** Time for a blow, and how long whoever stands right behind the door reels. */
   ram: { time: 14, stun: 15 },
@@ -115,6 +115,8 @@ export const GEAR = {
   firstaid: { time: 40, treat: 15 },
   /** Time to disarm a door with the right tools. */
   bombkit: { disarm: 10 },
+  /** reach: how far it shows, in metres. notice: how often, out of 100, someone calm who could see it does, and from how near. */
+  mirror: { time: 15, reach: 8, notice: 25, near: 5 },
   /** Extra time for each step. */
   shield: { slow: 1 },
   gas: {

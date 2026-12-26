@@ -126,7 +126,8 @@ export type ItemId =
   | 'gas'
   | 'bombkit'
   | 'wallmic'
-  | 'firstaid';
+  | 'firstaid'
+  | 'mirror';
 /** What missions can unlock. */
 export type NewGear =
   | 'ram'
@@ -139,14 +140,14 @@ export type NewGear =
   | 'bombkit'
   | 'wallmic'
   | 'firstaid'
-  | 'pepperball';
+  | 'pepperball'
+  | 'mirror';
 /** Equipment that is listed already and comes with a later version. Nobody can take it yet. */
 export type LaterGear =
   | 'breachgun'
   | 'quietsmg'
   | 'launcher'
   | 'ammo'
-  | 'mirror'
   | 'throwcam'
   | 'smoke'
   | 'sting'
@@ -201,6 +202,8 @@ export interface Officer extends Body, Carried {
   stop: boolean;
   /** Door and side the camera looks into, while it is under a door. */
   cam: [door: number, side: number] | null;
+  /** The tile they hold a corner mirror over, and which way it is turned. */
+  peek?: Pose;
   plan: Step[];
   act: string;
   track: number;
@@ -361,6 +364,8 @@ export type StepOf =
   | ({ k: 'aid' } & Handling)
   /** Listens through the wall they stand at. */
   | { k: 'mic' }
+  /** Holds the mirror out over eye, a tile within arm's reach, turned towards to. */
+  | { k: 'mirror'; eye: Tile; to: Tile }
   /** id: a goal's. */
   | ({ k: 'bag' } & Handling)
   | ({ k: 'defuse' } & Handling)
@@ -405,6 +410,7 @@ export type CommandKind =
   | 'taser'
   | 'aid'
   | 'mic'
+  | 'mirror'
   | 'arrest'
   | 'check'
   | 'secure'
@@ -611,6 +617,8 @@ export interface OfficerFrame extends Pose {
   act: string;
   stun: number;
   track: number;
+  /** Where they hold a corner mirror, if they do. */
+  peek?: Pose;
 }
 export interface PersonFrame extends Pose {
   id: string;

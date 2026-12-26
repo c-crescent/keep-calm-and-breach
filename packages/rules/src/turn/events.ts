@@ -262,8 +262,10 @@ export function createEvents(w: World, ctx: Turn): Events {
     }
     if (down) {
       e.mv = null;
-      if (off(e)) e.cam = null;
-      else e.goal = null;
+      if (off(e)) {
+        e.cam = null;
+        delete e.peek;
+      } else e.goal = null;
     }
   }
   const shaken = (who: Person) => {
