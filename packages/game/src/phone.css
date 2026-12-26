@@ -676,8 +676,37 @@
     top: 18px;
   }
 
-  #missions .in {
+  #missions .in,
+  #home .in,
+  #run .in {
     grid-template-columns: minmax(0, 1fr) 232px;
+  }
+  #home .job.intro {
+    margin-top: 8px;
+  }
+  .modes {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .mode {
+    align-content: start;
+    padding: 10px 12px;
+  }
+  .mode b {
+    font-size: 17px;
+  }
+  .mode span,
+  .mode small {
+    font-size: 12px;
+  }
+  #run .back {
+    margin-bottom: 6px;
+  }
+  #run .state {
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 14px;
   }
   .jobs {
     margin-top: 10px;
@@ -1044,5 +1073,10 @@
   #end .big {
     flex: none;
     padding: 6px 10px;
+  }
+  /* After a mission of a run there is only one other way to go, which needs no more room than any button */
+  #end .btns > [data-e='home'] {
+    flex: none;
+    min-height: 46px;
   }
 }

@@ -1,4 +1,4 @@
-/* A career as a file: what has been completed, and the roster with its names, looks, equipment and service records. */
+/* A career as a file: what has been completed, the best run of One Last Job, and the roster with its names, looks, equipment and service records. */
 import { readRoster, writeRoster } from './roster.ts';
 import { readSquad, setSquad, squad } from './squad.ts';
 import { importProgress, standing } from './unlocks.ts';
@@ -6,11 +6,25 @@ import { importProgress, standing } from './unlocks.ts';
 const GAME = 'keep-calm-and-breach';
 export const writeFile = () =>
   JSON.stringify(
-    { game: GAME, v: 1, progress: standing.progress, squad, service: standing.service, roster: writeRoster() },
+    {
+      game: GAME,
+      v: 1,
+      progress: standing.progress,
+      squad,
+      service: standing.service,
+      record: standing.record,
+      roster: writeRoster(),
+    },
     null,
     2,
   ) + '\n';
-export function readFile(text: string): { progress: unknown; squad: unknown; service?: unknown; roster?: unknown } {
+export function readFile(text: string): {
+  progress: unknown;
+  squad: unknown;
+  service?: unknown;
+  roster?: unknown;
+  record?: unknown;
+} {
   let file;
   try {
     file = JSON.parse(text);
@@ -39,7 +53,7 @@ export async function importFile(): Promise<boolean> {
   });
   if (!picked) return false;
   const file = readFile(await picked.text());
-  await importProgress(file.progress, file.service);
+  await importProgress(file.progress, file.service, file.record);
   setSquad(readSquad(file.squad, squad));
   readRoster(file.roster);
   return true;

@@ -16,7 +16,8 @@ import type {
   Tile,
   WeaponId,
 } from '../src/types.ts';
-import { E } from './play.ts';
+import type { Rules } from '../src/rules.ts';
+import { E as HOUSE } from './play.ts';
 
 /** The guns there were when the recording was made. A new one would change every choice after it. */
 const GUNS: WeaponId[] = ['pistol', 'smg', 'rifle', 'shotgun', 'beanbag', 'pepperball'];
@@ -37,7 +38,8 @@ function numbers(seed: number) {
   };
 }
 
-export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) => Orders } {
+/** E: the rules of the map it plays on. */
+export function randomPlayer(seed: number, E: Rules = HOUSE): { setup: Setup; orders: (S: State) => Orders } {
   const r = numbers(seed),
     pick = <T>(l: readonly T[]): T => l[(r() * l.length) | 0],
     copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)),

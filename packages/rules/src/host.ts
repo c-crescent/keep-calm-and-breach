@@ -3,7 +3,20 @@
    The screen must never import this file. Only the code that starts a host may. */
 import { CAMPAIGN, inOrder, merge, noProgress, openMaps, readProgress, unlocked } from './campaign.ts';
 import { checkOrders, checkSetup } from './orders.ts';
-import type { Desk, SaveInfo, Slot, Standing, ToHost, ToPlayer } from './protocol.ts';
+import type { Desk, RunBest, RunInfo, SaveInfo, Slot, Standing, ToHost, ToPlayer } from './protocol.ts';
+import {
+  bestRun,
+  endMission,
+  newRun,
+  noRecord,
+  quitRun,
+  readRecord,
+  readRun,
+  refit,
+  runSetup,
+  runStep,
+  type Run,
+} from './run.ts';
 import { mergeService, noService, readService, serve } from './roster.ts';
 import { createRules, type Rules } from './rules.ts';
 import { readSave, writeSave, type Mission } from './saves.ts';
@@ -12,10 +25,12 @@ import type { MapData, Completed, Service, State, TurnResult } from './types.ts'
 import { teamFrames, teamLog, teamView, type TurnReport } from './view.ts';
 
 export interface Storage {
-  read(slot: Slot | 'progress' | 'service'): string | null;
+  read(slot: Kept): string | null;
   /** Returns false when nothing could be written. */
-  write(slot: Slot | 'progress' | 'service', text: string): boolean;
+  write(slot: Kept, text: string): boolean;
 }
+/** Everything the host keeps: the saved missions, the career, and the run of One Last Job with its record. */
+type Kept = Slot | 'progress' | 'service' | 'run' | 'record';
 export interface HostOptions {
   maps: MapData[];
   storage: Storage;
@@ -36,7 +51,9 @@ export function createHost({
   let mission: Mission | null = null;
   // Kept here too, for a browser that refuses to store anything
   let remembered = noProgress(),
-    served = noService();
+    served = noService(),
+    going: Run | null = null,
+    longest = noRecord();
 
   const wonIn = (S: State): Completed =>
     S.over === 'won' ? { v: 1, done: { [S.map]: { score: score(S).total, turns: S.turn - 1 } } } : noProgress();
@@ -76,6 +93,56 @@ export function createHost({
     served = next;
     storage.write('service', JSON.stringify(next));
   }
+  // ---- The run of One Last Job. It never touches the career: no progress, no unlocks, no service records
+  const theRun = () => readRun(storage.read('run')) ?? going;
+  function keepRun(run: Run) {
+    going = run;
+    return storage.write('run', JSON.stringify(run));
+  }
+  function longestRun(): RunBest {
+    try {
+      return bestRun(readRecord(JSON.parse(storage.read('record') || 'null')), longest);
+    } catch {
+      return longest;
+    }
+  }
+  function keepRecord(more: RunBest) {
+    longest = bestRun(longestRun(), more);
+    storage.write('record', JSON.stringify(longest));
+  }
+  function runInfo(run: Run | null): RunInfo | null {
+    if (!run) return null;
+    const save = readSave(run.mission);
+    return {
+      face: run.face,
+      cleared: run.cleared,
+      score: run.score,
+      officers: run.officers,
+      fallen: run.fallen,
+      map: run.next.map,
+      hard: save ? (save.state.setup.hard ?? 0) : runStep(maps, run.cleared).hard,
+      start: run.next.start,
+      turn: save ? save.state.turn : null,
+      over: run.over,
+      last: run.last,
+    };
+  }
+  const runAnswer = (): ToPlayer => ({ type: 'run', run: runInfo(theRun()), record: longestRun() });
+  /** The run that the mission in hand belongs to, if it is still the one under way. */
+  function runOf(m: Mission): Run | null {
+    const run = theRun();
+    return run && !run.over && run.face === m.state.setup.run?.face ? run : null;
+  }
+  /** Keeps a mission of the run: as it stands, or what came of it once it is over. */
+  function keepRunMission(m: Mission, desk: Desk): boolean {
+    const run = runOf(m);
+    if (!run) return false;
+    if (!m.state.over) return keepRun({ ...run, mission: writeSave(m, desk) });
+    const next = endMission(run, m.state, maps, newSeed());
+    keepRecord({ missions: next.cleared, score: next.score });
+    return keepRun(next);
+  }
+
   function standing(p: Completed): Standing {
     const all = maps.filter((m) => !m.DRILL).map((m) => m.id);
     return {
@@ -83,6 +150,7 @@ export function createHost({
       open: everything ? inOrder(all) : openMaps(p, all),
       unlocked: everything ? CAMPAIGN.flatMap((c) => c.gives) : unlocked(p),
       service: service(),
+      record: longestRun(),
     };
   }
 
@@ -140,6 +208,7 @@ export function createHost({
         );
       case 'again': {
         const { state } = open();
+        if (state.setup.run) throw new Error('A run does not play a mission twice');
         return begin(rulesFor(state.map).newMission(state.seed, state.setup));
       }
       case 'orders': {
@@ -153,6 +222,10 @@ export function createHost({
           r = rules.resolveTurn(state, orders);
         mission = { ...m, state: r.state, log: m.log.concat(r.log), last: { state, orders } };
         if (drill()) return { type: 'turn', report: report(state.turn, r) };
+        if (state.setup.run) {
+          keepRunMission(mission, msg.desk);
+          return { type: 'turn', report: report(state.turn, r) };
+        }
         const before = standing(progress());
         // Saved at once, so closing the page cannot change the result
         storage.write('auto', writeSave(mission, msg.desk));
@@ -169,6 +242,14 @@ export function createHost({
         if (m.state.over || !m.state.clear) throw new Error('The mission is not done yet');
         const before = standing(progress());
         mission = { ...m, state: { ...m.state, over: 'won' } };
+        if (m.state.setup.run) {
+          keepRunMission(mission, msg.desk);
+          return {
+            type: 'finished',
+            view: teamView(rulesFor(m.state.map), mission.state, m.log),
+            won: { before, after: before },
+          };
+        }
         storage.write('auto', writeSave(mission, msg.desk));
         enlist(mission);
         return {
@@ -185,8 +266,13 @@ export function createHost({
           report: report(last.state.turn, rulesFor(last.state.map).resolveTurn(last.state, last.orders)),
         };
       }
-      case 'save':
-        return { type: 'saved', ok: !drill() && storage.write(msg.slot, writeSave(open(), msg.desk)) };
+      case 'save': {
+        const m = open();
+        // A run has one save of its own, written every turn. There is no other to go back to
+        if (m.state.setup.run)
+          return { type: 'saved', ok: msg.slot === 'auto' && !m.state.over && keepRunMission(m, msg.desk) };
+        return { type: 'saved', ok: !drill() && storage.write(msg.slot, writeSave(m, msg.desk)) };
+      }
       case 'load': {
         const save = readSave(storage.read(msg.slot));
         if (!save) throw new Error('That save cannot be read');
@@ -200,7 +286,47 @@ export function createHost({
         const more = readProgress(msg.progress);
         if (!more) throw new Error('That file holds no progress');
         if (msg.service) keep(mergeService(service(), readService(msg.service)));
+        if (msg.record) keepRecord(readRecord(msg.record));
         return { type: 'progress', ...standing(record(more)) };
+      }
+      case 'run':
+        return runAnswer();
+      case 'run-new':
+        mission = null;
+        keepRun(newRun(maps, newSeed(), newSeed()));
+        return runAnswer();
+      case 'run-kit': {
+        const run = theRun();
+        if (run && !run.over && !run.mission) keepRun(refit(run, msg.officers));
+        return runAnswer();
+      }
+      case 'run-go': {
+        const run = theRun();
+        if (!run || run.over) throw new Error('There is no run under way');
+        if (run.mission) throw new Error('A mission of the run is already under way');
+        const { map, seed } = run.next,
+          start = dataFor(map).SPAWNS.squad[msg.start] ? msg.start : 0,
+          setup = runSetup({ ...run, next: { ...run.next, start } }, maps);
+        const view = begin(rulesFor(map).newMission(seed, setup));
+        // Kept before the first turn, so that closing the page cannot draw the mission again
+        keepRun({ ...run, next: { ...run.next, start }, mission: writeSave(open(), null) });
+        return view;
+      }
+      case 'run-load': {
+        const run = theRun(),
+          save = readSave(run?.mission ?? null);
+        if (!save) throw new Error('No mission of the run is under way');
+        rulesFor(save.state.map);
+        mission = { state: save.state, log: save.log, last: save.last, attempt: save.attempt };
+        return show(save.desk);
+      }
+      case 'run-quit': {
+        const run = theRun();
+        if (run && !run.over) {
+          keepRun(quitRun(run));
+          if (mission?.state.setup.run) mission = null;
+        }
+        return runAnswer();
       }
       case 'saves':
         return {

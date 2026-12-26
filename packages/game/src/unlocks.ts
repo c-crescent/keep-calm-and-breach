@@ -4,13 +4,19 @@ import { ask } from './connection.ts';
 import { maps } from './maps/index.ts';
 
 /** The latest word from the host. */
-export let standing: Standing = { progress: { v: 1, done: {} }, open: [], unlocked: [], service: noService() };
+export let standing: Standing = {
+  progress: { v: 1, done: {} },
+  open: [],
+  unlocked: [],
+  service: noService(),
+  record: { missions: 0, score: 0 },
+};
 /** Asks the host again. Called whenever a screen opens that shows any of it. */
 export async function refreshStanding() {
   standing = await ask({ type: 'progress' });
 }
-export async function importProgress(progress: unknown, service?: unknown) {
-  standing = await ask({ type: 'import', progress, service });
+export async function importProgress(progress: unknown, service?: unknown, record?: unknown) {
+  standing = await ask({ type: 'import', progress, service, record });
 }
 
 export const isUnlocked = (id: Unlock) => standing.unlocked.includes(id);

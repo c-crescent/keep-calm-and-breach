@@ -516,6 +516,11 @@ export interface Service {
 
 // ---- The mission, as the host holds it. Never send this to a player: see view.ts.
 export interface Setup {
+  /** Only in a run of One Last Job. face: what the screen draws names and looks from. who: the officer in each place,
+      by number. There may be fewer than five. */
+  run?: { face: number; who: number[] };
+  /** How much harder than usual the mission is: one suspect more for each, and more of them in armour. */
+  hard?: number;
   start: number;
   /** One for each officer, your own first. */
   gear: Loadout[];

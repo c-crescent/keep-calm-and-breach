@@ -1,5 +1,5 @@
 import * as Sound from './sound.ts';
-import type { Orders, Slot, ToHost } from '@kcb/rules';
+import type { Orders, ToHost } from '@kcb/rules';
 import { M } from './rules.ts';
 import { D } from './story.ts';
 import { openMap } from './maps/index.ts';
@@ -32,9 +32,10 @@ export const desk = (draft: Orders | null = ui.orders): Desk => ({
   floor: ui.floor,
 });
 export const save = () => ask({ type: 'save', slot: 'auto', desk: desk() });
-export async function load(slot: Slot) {
+/** Goes back into a saved mission: one of the career's, or the run's. */
+export async function load(message: Extract<ToHost, { type: 'load' | 'run-load' }>) {
   ui.won = null;
-  const r = await ask({ type: 'load', slot });
+  const r = await ask(message);
   const d = (r.desk || {}) as Partial<Desk>;
   openMap(r.view.map);
   clear();
@@ -50,7 +51,7 @@ export async function load(slot: Slot) {
   else freshOrders();
   openGame();
 }
-export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>) {
+export async function start(message: Extract<ToHost, { type: 'new' | 'again' | 'run-go' }>) {
   const r = await ask(message);
   ui.won = null;
   openMap(r.view.map);
@@ -68,7 +69,12 @@ export async function start(message: Extract<ToHost, { type: 'new' | 'again' }>)
       t: 0,
       text:
         D.opening +
-        (M.DRILL ? '' : ' ' + D.intel.suspects + ' armed, ' + D.intel.hostages + ' hostages. Go when ready.'),
+        (M.DRILL
+          ? ''
+          : ' ' +
+            (r.view.setup.hard ? 'More armed than usual, ' : D.intel.suspects + ' armed, ') +
+            D.intel.hostages +
+            ' hostages. Go when ready.'),
       from: 'Control',
       v: '',
     },

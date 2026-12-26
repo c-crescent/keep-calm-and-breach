@@ -17,6 +17,12 @@ interface Answers {
   progress: 'progress';
   import: 'progress';
   finish: 'finished';
+  run: 'run';
+  'run-new': 'run';
+  'run-kit': 'run';
+  'run-go': 'mission';
+  'run-load': 'mission';
+  'run-quit': 'run';
 }
 type Answer<K extends ToHost['type']> = Extract<ToPlayer, { type: Answers[K] }>;
 

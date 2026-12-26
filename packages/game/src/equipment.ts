@@ -33,9 +33,8 @@ import { ICON, icon } from './conditions.ts';
 import { $, esc } from './dom.ts';
 import { gearIcon } from './gear-icons.ts';
 import { portrait } from './portrait.ts';
-import { assign, placeOf, recordOf } from './roster.ts';
-import { BANDS, NO_BAND, PLACES, squad } from './squad.ts';
-import { isUnlocked, plannedFor, unlockedBy } from './unlocks.ts';
+import { BANDS, NO_BAND, PLACES, type Profile } from './squad.ts';
+import { plannedFor } from './unlocks.ts';
 
 const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'breachgun', 'beanbag', 'pepperball'];
 const TABS = { officer: 'Officer', weapon: 'Weapons', armour: 'Armour', item: 'Items', kit: 'Ready-made' };
@@ -50,9 +49,27 @@ const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
 let who = 0,
   tab: Tab = 'weapon';
 
+/** Whose equipment this is: the officers who may go, and what they may take. */
+export interface Team {
+  setup: Setup;
+  /** Who stands in this place. */
+  who: (place: number) => Profile;
+  /** Everyone who could stand in a place: who they are, a line about them, and where they are now, -1 in reserve. */
+  choices: () => { id: number; p: Profile; text: string; place: number }[];
+  assign: (id: number, place: number) => void;
+  /** Whether a piece that missions unlock is still out of reach, and what to say of it. */
+  shut: (gear: NewGear) => boolean;
+  why: (gear: NewGear) => string;
+}
+/** The team whose equipment is showing. */
+let team: Team;
+const needs = (id: string) =>
+  id in AMMO ? ('ammo' as const) : (NEW_GEAR as string[]).includes(id) ? (id as NewGear) : null;
 /** Whether nobody can take this yet. */
-const shut = (id: string) =>
-  id in AMMO ? !isUnlocked('ammo') : (NEW_GEAR as string[]).includes(id) && !isUnlocked(id as NewGear);
+const shut = (id: string) => {
+  const gear = needs(id);
+  return !!gear && team.shut(gear);
+};
 const kitOf = (l: Loadout) =>
   (Object.keys(KITS) as KitId[]).find((k) => {
     const text = (q: Loadout) => [q.weapon, q.ammo, q.armour, ...q.items.slice().sort()].join();
@@ -64,9 +81,8 @@ const many = (id: ItemId) => (ITEMS[id].each > 1 ? ` <em>×${ITEMS[id].each}</em
 function row(q: { id: string; art: string; name: string; text: string; on: boolean; mark?: string; off?: boolean }) {
   const what = q.id.split(':')[1],
     locked = shut(what),
-    from = locked && unlockedBy(what in AMMO ? 'ammo' : (what as NewGear)),
     mark = locked ? icon(ICON.steel, 20) : q.mark || (q.on ? icon(ICON.done, 20) : '');
-  return `<button data-gear="${q.id}" class="${q.on ? 'on' : ''} ${locked ? 'shut' : ''} ${q.off ? 'spent' : ''}" aria-pressed="${q.on}" ${locked || q.off ? 'aria-disabled="true"' : ''}><span class="pic">${q.art}</span><span class="what"><b>${q.name}</b><small>${q.text}</small>${locked ? `<small class="when">${from ? `Complete ${esc(from)} to unlock it` : 'Not unlocked yet'}</small>` : ''}</span><span class="mark">${mark}</span></button>`;
+  return `<button data-gear="${q.id}" class="${q.on ? 'on' : ''} ${locked ? 'shut' : ''} ${q.off ? 'spent' : ''}" aria-pressed="${q.on}" ${locked || q.off ? 'aria-disabled="true"' : ''}><span class="pic">${q.art}</span><span class="what"><b>${q.name}</b><small>${q.text}</small>${locked ? `<small class="when">${esc(team.why(needs(what)!))}</small>` : ''}</span><span class="mark">${mark}</span></button>`;
 }
 const later = () => {
   const ids = LATER_IDS.filter((id) => (LATER_TAB[id] || 'item') === tab);
@@ -95,18 +111,19 @@ const rounds = (now: Loadout) =>
       AMMO_IDS.map((a) =>
         row({ id: 'ammo:' + a, art: gearIcon(a, 42), name: AMMO[a].name, text: AMMO[a].text, on: now.ammo === a }),
       ).join(''));
-const lists: Record<Tab, (now: Loadout, crew: number[]) => string> = {
-  officer: (_, crew) =>
+const lists: Record<Tab, (now: Loadout) => string> = {
+  officer: () =>
     `<p class="kitnote">Who goes as ${PLACES[who]}? Everyone brings their own equipment.</p>` +
-    squad
-      .map((p, n) =>
+    team
+      .choices()
+      .map(({ id, p, text, place }) =>
         row({
-          id: 'officer:' + n,
-          art: portrait(p, BANDS[crew.indexOf(n)] || NO_BAND, 42),
+          id: 'officer:' + id,
+          art: portrait(p, BANDS[place] || NO_BAND, 42),
           name: esc(p.name),
-          text: recordOf(n),
-          on: crew[who] === n,
-          mark: crew[who] === n ? '' : `<i>${placeOf(n)}</i>`,
+          text,
+          on: place === who,
+          mark: place === who ? '' : `<i>${PLACES[place] || 'In reserve'}</i>`,
         }),
       )
       .join(''),
@@ -163,18 +180,20 @@ const lists: Record<Tab, (now: Loadout, crew: number[]) => string> = {
       .join(''),
 };
 
-export function equipment(setup: Setup & { crew: number[] }): string {
-  const { crew } = setup,
-    whose = squad[crew[who]].name,
+export function equipment(of: Team): string {
+  team = of;
+  const { setup } = team;
+  who = Math.min(who, setup.gear.length - 1);
+  const whose = team.who(who).name,
     now = setup.gear[who],
     count = now.items.length,
     tile = (id: string, art: string, name: string, label: string, cls = '') =>
       `<button data-gear="${id}" class="${cls}" aria-label="${label}">${art}<span>${name}</span>${id.startsWith('drop') ? '<i aria-hidden="true">×</i>' : ''}</button>`;
-  return `<section id="gear"><div class="top"><h2>Equipment</h2><button class="alt" data-gear="all:">Give this to all five</button></div>
+  return `<section id="gear"><div class="top"><h2>Equipment</h2><button class="alt" data-gear="all:">Give this to ${setup.gear.length === 5 ? 'all five' : 'everyone'}</button></div>
     <div class="crewpick" role="tablist" aria-label="Officer">${setup.gear
       .map(
         (l, i) =>
-          `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(squad[crew[i]].name)}</b></span><span class="has">${gearIcon(l.weapon, 18)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? gearIcon(l.items[s], 17) : '<u></u>')).join('')}</span></button>`,
+          `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(team.who(i).name)}</b></span><span class="has">${gearIcon(l.weapon, 18)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? gearIcon(l.items[s], 17) : '<u></u>')).join('')}</span></button>`,
       )
       .join('')}</div>
     <div class="carried" role="group" aria-label="What ${esc(whose)} carries">${tile('go:weapon', gearIcon(now.weapon, 32) + (now.ammo ? `<i>${gearIcon(now.ammo, 18)}</i>` : ''), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}${now.ammo ? ', ' + AMMO[now.ammo].name.toLowerCase() : ''}. Change it`)}${tile('go:armour', gearIcon(now.armour as 'light' | 'heavy', 32), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
@@ -187,13 +206,13 @@ export function equipment(setup: Setup & { crew: number[] }): string {
       },
     ).join('')}</div>
     <div class="kinds" role="tablist" aria-label="Kind of equipment">${(Object.keys(TABS) as Tab[]).map((t) => `<button role="tab" id="kind-${t}" data-gear="tab:${t}" class="${t === tab ? 'on' : ''}" aria-selected="${t === tab}" aria-controls="choices" tabindex="${t === tab ? 0 : -1}">${TABS[t]}${t === 'item' ? ` <em>${count}/${SLOTS}</em>` : ''}</button>`).join('')}</div>
-    <div class="choices" id="choices" role="tabpanel" tabindex="0" aria-labelledby="kind-${tab}">${tab === 'item' && count >= SLOTS ? '<p class="full">All three slots are full. Take something out above to make room.</p>' : ''}${lists[tab](now, crew)}${later()}</div></section>`;
+    <div class="choices" id="choices" role="tabpanel" tabindex="0" aria-labelledby="kind-${tab}">${tab === 'item' && count >= SLOTS ? '<p class="full">All three slots are full. Take something out above to make room.</p>' : ''}${lists[tab](now)}${later()}</div></section>`;
 }
 /** Draws it again after a change. The list stays where it was scrolled to, unless it is another list. */
-export function equipmentAgain(d: DOMStringMap, setup: Setup & { crew: number[] }) {
+export function equipmentAgain(d: DOMStringMap) {
   const list = $('choices'),
     at = list.getAttribute('aria-labelledby') === 'kind-' + tab ? list.scrollTop : 0;
-  $('gear').outerHTML = equipment(setup);
+  $('gear').outerHTML = equipment(team);
   $('choices').scrollTop = at;
   const kind = d.gear!.split(':')[0],
     again =
@@ -203,14 +222,15 @@ export function equipmentAgain(d: DOMStringMap, setup: Setup & { crew: number[] 
   again?.focus({ preventScroll: true });
 }
 /** Carries out a click. Returns false when it was not for this part of the page. */
-export function equipmentClick(d: DOMStringMap, setup: Setup): boolean {
+export function equipmentClick(d: DOMStringMap): boolean {
   if (!d.gear) return false;
-  const [kind, id] = d.gear.split(':'),
+  const { setup } = team,
+    [kind, id] = d.gear.split(':'),
     now = setup.gear[who],
     items = now.items.slice();
   if (kind === 'who') who = +id;
   if (kind === 'officer') {
-    assign(+id, who);
+    team.assign(+id, who);
     return true;
   }
   if (kind === 'tab' || kind === 'go') tab = id as Tab;

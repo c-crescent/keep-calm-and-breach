@@ -384,7 +384,7 @@ const slider = (kind: Sound.Kind, text: string) => {
 };
 /** Only a mission can be left or saved, and only a mission has keys. */
 const missionTiles = () =>
-  `<div class="tiles"><button data-leave="1">Leave</button>${M.DRILL ? '' : `<button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button>`}<button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
+  `<div class="tiles"><button data-leave="1">Leave</button>${M.DRILL || ui.view.setup.run ? '' : `<button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button>`}<button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
 const PAGES: Record<Panel, () => string> = {
   settings: () => {
     const playing = !$('game').hidden;
