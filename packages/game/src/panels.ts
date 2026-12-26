@@ -6,10 +6,11 @@ import { COMMANDS, WEAPON, callsign, type ItemId, type Officer, type Pair, type 
 import { $, effects, esc, hand, motion, phone } from './dom.ts';
 import { hints } from './hints.ts';
 import { KEYS, label, type KeyName } from './keys.ts';
+import { drawLog, logOpen } from './log.ts';
 import { SEL, clock, wide } from './map.ts';
 import { drawMenu, target } from './menu.ts';
 import { flashesLeft, idle, isOn, markGiven, markWaiting, myEnd, the, undoable, who4 } from './orders.ts';
-import { cap, li, lines, secs } from './radio.ts';
+import { cap, li, secs, soFar } from './radio.ts';
 import { threat } from './refresh.ts';
 import { rulebook } from './rulebook.ts';
 import { profile } from './squad.ts';
@@ -333,7 +334,7 @@ export function panels() {
     same(Tg('stop', 'Stop on contact', isOn('stop'), 'Auto-stop')) +
     (small ? find : '');
   $('side').innerHTML = small
-    ? `<button data-panel="toggle">${ui.panel ? 'Close' : 'Menu'}</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
+    ? `<button data-panel="toggle">${ui.panel ? 'Close' : 'Menu'}</button><button data-do="log" class="${logOpen ? 'on' : ''}" aria-pressed="${logOpen}" aria-controls="log" aria-label="Radio log">Log</button><button data-do="replay" ${ui.playing || !ui.canReplay ? 'disabled' : ''}>Replay</button>${ui.tool ? '<button data-cancel="1">Cancel</button>' : `<button data-do="undo" ${busy || !undoable() ? 'disabled' : ''}>Undo</button>`}`
     : '';
   const i = ui.view.officers.findIndex((o) => o.id === ui.view.player),
     segs: { a: string; s: number; e: number }[] = [];
@@ -364,13 +365,14 @@ export function panels() {
   $('scrub').max = String(N);
   $('scrub').disabled = !!ui.playing;
   $('replay').querySelector('kbd')!.textContent = label(KEYS.replay);
+  drawLog();
   drawStatus();
   drawPanel();
   drawMenu();
   drawLesson();
   clock();
 }
-export const feed = () => (ui.playing ? ui.playing.said : lines()).slice(0, 4).map(li).join('');
+export const feed = () => soFar().slice(0, 4).map(li).join('');
 // ---- The settings menu, and the pages it leads to
 const top = (title: string, back = true) =>
   `<div class="top">${back ? '<button data-panel="settings">Back</button>' : ''}<h2>${title}</h2><button data-panel="close">Close</button></div>`;
@@ -380,15 +382,14 @@ const slider = (kind: Sound.Kind, text: string) => {
   const v = Math.round(Sound.levels[kind] * 100);
   return `<label class="vol"><span>${text}</span><input type="range" data-volume="${kind}" min="0" max="100" value="${v}"><output>${v}</output></label>`;
 };
-/** Only a mission can be left or saved, and only a mission has a log and keys. */
+/** Only a mission can be left or saved, and only a mission has keys. */
 const missionTiles = () =>
-  `<div class="tiles"><button data-leave="1">Leave</button>${M.DRILL ? '' : `<button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button>`}<button data-panel="log">Radio log${k('log')}</button><button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
+  `<div class="tiles"><button data-leave="1">Leave</button>${M.DRILL ? '' : `<button data-do="save" ${locked() ? 'disabled' : ''}>Save${k('save')}</button>`}<button data-panel="keys">${phone.matches ? 'Touch' : 'Keys'}${k('keys')}</button>${phone.matches && document.fullscreenEnabled ? '<button data-full="1">Full screen</button>' : ''}</div>`;
 const PAGES: Record<Panel, () => string> = {
   settings: () => {
     const playing = !$('game').hidden;
     return `${top('Settings', false)}${playing ? missionTiles() : ''}<h2>Help</h2><div class="tiles"><button data-panel="rules">Rules${playing ? k('rules') : ''}</button><button data-set="again" ${hints.fresh ? 'disabled' : ''}>Repeat hints</button></div>${toggle('hints', 'Hints during play', hints.on)}<h2>Sound</h2>${toggle('sound', 'All sound', Sound.levels.on, playing ? k('sound') : '')}${slider('effects', 'Effects')}${slider('background', 'Background')}${slider('music', 'Music')}<p class="note">Background is the weather and the hum of the room.</p><h2>Motion and light</h2>${toggle('motion', 'Reduced motion', motion.less)}${toggle('effects', 'Flashing lights and shaking', effects.on)}`;
   },
-  log: () => `${top('Radio log')}<ul id="log">${(ui.playing ? ui.playing.said : lines()).map(li).join('')}</ul>`,
   rules: () => top('Rules') + rulebook.html(),
   keys: () =>
     phone.matches
@@ -433,7 +434,7 @@ export const NAMES: [KeyName, string][] = [
   ['undo', 'Undo'],
   ['replay', 'Replay the last turn'],
   ['save', 'Save'],
-  ['log', 'Radio log'],
+  ['log', 'Show or hide the radio log'],
   ['status', 'Objectives in full or on one line'],
   ['sound', 'Sound on or off'],
   ['keys', 'This list'],

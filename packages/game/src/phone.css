@@ -125,6 +125,8 @@
      order at the top left, orders along the bottom, and Go under the right thumb */
   .ui {
     --glass: #17191de0;
+    /* What the radio log takes from the right of the map, with the gap beside it */
+    --log: 0px;
     --foot: max(5px, env(safe-area-inset-bottom));
     position: fixed;
     inset: 0;
@@ -160,7 +162,7 @@
   .ui header {
     grid-area: s;
     place-self: start;
-    max-width: calc(100% - 150px);
+    max-width: calc(100% - 150px - var(--log));
     padding: 5px 4px;
     pointer-events: none;
     font-size: 12px;
@@ -182,7 +184,8 @@
     inset: 0;
     aspect-ratio: auto;
     border-radius: 0;
-    padding: 38px calc(var(--r) + var(--thumb) + 6px) calc(var(--foot) + 80px) calc(var(--l) + var(--rail) + 6px);
+    padding: 38px calc(var(--r) + var(--thumb) + 6px + var(--log)) calc(var(--foot) + 80px)
+      calc(var(--l) + var(--rail) + 6px);
   }
   #place {
     padding-bottom: calc(var(--foot) + 84px);
@@ -197,7 +200,7 @@
     grid-area: s;
     place-self: end start;
     width: auto;
-    max-width: 100%;
+    max-width: calc(100% - var(--log));
     max-height: none;
     padding: 2px 8px;
     font-size: 12px;
@@ -229,11 +232,39 @@
   #feed time {
     display: none;
   }
+  .ui.logged {
+    --log: clamp(176px, 27vw, 226px);
+  }
+  #log {
+    grid-area: s;
+    justify-self: end;
+    width: calc(var(--log) - 6px);
+    padding: 6px 2px 2px 8px;
+    border-radius: 9px;
+    background: var(--glass);
+    font-size: 12px;
+    line-height: 15px;
+  }
+  #log h2 {
+    display: none;
+  }
+  #log time {
+    display: inline;
+    margin-inline-end: 4px;
+    font-size: 11px;
+  }
+  #lines {
+    padding: 0 4px 4px 0;
+    touch-action: pan-y;
+  }
+  #lines li {
+    padding-bottom: 5px;
+  }
   /* Between the controls, above what the game says */
   #tip {
     left: calc(var(--l) + var(--rail) + 6px);
     bottom: calc(var(--foot) + 82px);
-    width: min(400px, 100% - var(--l) - var(--r) - var(--rail) - var(--thumb) - 12px);
+    width: min(400px, 100% - var(--l) - var(--r) - var(--rail) - var(--thumb) - 12px - var(--log));
     padding: 9px 12px;
     font-size: 13px;
     line-height: 17px;
@@ -249,7 +280,7 @@
   }
   #goals {
     top: 5px;
-    right: calc(var(--r) + var(--thumb) + 6px);
+    right: calc(var(--r) + var(--thumb) + 6px + var(--log));
     width: 240px;
     max-height: calc(100% - var(--foot) - 64px);
     overflow: auto;
@@ -258,7 +289,7 @@
   }
   #coach {
     top: 5px;
-    right: calc(var(--r) + var(--thumb) + 6px);
+    right: calc(var(--r) + var(--thumb) + 6px + var(--log));
     width: 250px;
     padding: 7px 10px 8px;
     font-size: 12px;
@@ -523,7 +554,7 @@
     font-size: 12.5px;
     font-weight: 700;
   }
-  #side button:first-child {
+  #side button:nth-child(2) {
     margin-bottom: auto;
   }
   /* Easier to hit than it looks */
@@ -531,6 +562,10 @@
     content: '';
     position: absolute;
     inset: -2px -6px -2px -8px;
+  }
+  #side button.on {
+    background: var(--white);
+    color: #101215;
   }
   #side button:disabled {
     color: #7d828a;
