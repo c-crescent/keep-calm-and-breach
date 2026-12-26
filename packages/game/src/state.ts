@@ -93,8 +93,6 @@ interface Ui {
   panel: Panel | null;
   seenRooms: string[];
   asking: KeyName | null;
-  /** The player has pressed Leave once in a run, where leaving ends it. */
-  quitting: boolean;
   /** What the mission just won has changed: nothing for one that was loaded. */
   won: Won | null;
 }
@@ -121,7 +119,6 @@ export const ui = {
   panel: null,
   seenRooms: [],
   asking: null,
-  quitting: false,
   won: null,
 } as unknown as Ui;
 

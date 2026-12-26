@@ -11,7 +11,6 @@ import { ui, type Panel } from './state.ts';
 export function openPanel(to: Panel | null) {
   ui.panel = to;
   ui.asking = null;
-  ui.quitting = false;
   $('game').hidden ? drawPanel() : panels();
 }
 let opener: HTMLElement | null = null;

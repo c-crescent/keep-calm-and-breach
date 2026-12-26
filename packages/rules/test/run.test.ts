@@ -141,7 +141,7 @@ test('whoever goes down is out, and your place is taken', () => {
   expect(view.setup.run!.who).toEqual([1, 2, 4]);
 });
 
-test('a failed mission ends the run, and so does leaving one', () => {
+test('a failed mission ends the run, and so does abandoning it', () => {
   const t = table();
   t.run({ type: 'run-new' });
   t.ask('mission', { type: 'run-go', start: 0 });
@@ -151,7 +151,7 @@ test('a failed mission ends the run, and so does leaving one', () => {
 
   expect(t.run({ type: 'run-new' }).over).toBeNull();
   t.ask('mission', { type: 'run-go', start: 0 });
-  expect(t.run({ type: 'run-quit' }).over!.why).toBe('You left the mission');
+  expect(t.run({ type: 'run-quit' }).over!.why).toBe('You abandoned the run');
   expect(t.host.handle({ type: 'run-load' }).type).toBe('error');
 });
 
