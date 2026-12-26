@@ -399,6 +399,52 @@ header,
     0 1px 3px #000;
   white-space: nowrap;
 }
+/* Explains something the first time it comes up, over the bottom left of the map */
+#tip {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 12px;
+  width: min(370px, 100% - 24px);
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid #ffffff2b;
+  box-shadow: 0 8px 30px #000a;
+}
+/* Out of the way while the turn plays, and while you pick an order or aim */
+:is(.live, .hush, .aim) #tip,
+#stage:has(#goals.through) #tip {
+  display: none;
+}
+#tip b {
+  font-size: 16px;
+}
+#tip p {
+  margin: 4px 0 10px;
+  color: var(--soft);
+}
+#tip div {
+  display: flex;
+  gap: 8px;
+}
+#tip button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: #ffffff14;
+  font-weight: 700;
+}
+#tip button:first-child {
+  background: var(--white);
+  color: #101215;
+}
+#tip button:hover {
+  background: #ffffff24;
+}
+#tip button:first-child:hover {
+  background: #fff;
+}
 /* Objectives and modifiers, over the top right of the map */
 #goals {
   position: absolute;
@@ -917,9 +963,59 @@ output {
   font-size: 13px;
   color: var(--dim);
 }
-.screen .alt.wide {
-  width: 100%;
+#missions .btns:has([data-panel]) {
   margin-bottom: 14px;
+}
+/* The rules, a page of the settings menu that needs more room than the others */
+.panel[data-page='rules'] {
+  width: min(680px, 100vw - 40px);
+}
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.topics button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: #ffffff14;
+  font-weight: 700;
+}
+.topics button:hover {
+  background: #ffffff24;
+}
+.topics [aria-selected='true'],
+.topics [aria-selected='true']:hover {
+  background: var(--white);
+  color: #101215;
+}
+#rulebook h3 {
+  margin: 18px 0 4px;
+  font-size: 16px;
+}
+#rulebook small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--dim);
+}
+#rulebook table {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#rulebook :is(th, td) {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid #ffffff1a;
+  text-align: start;
+  font-weight: 500;
+}
+#rulebook thead th {
+  font-size: 13px;
+  color: var(--dim);
 }
 /* Briefing and debrief */
 .screen {
@@ -2070,7 +2166,8 @@ output {
   #end .btns > .alt {
     flex: 1;
   }
-  .panel {
+  .panel,
+  .panel[data-page='rules'] {
     left: 12px;
     right: 12px;
     width: auto;

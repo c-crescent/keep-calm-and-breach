@@ -229,6 +229,24 @@
   #feed time {
     display: none;
   }
+  /* Between the controls, above what the game says */
+  #tip {
+    left: calc(var(--l) + var(--rail) + 6px);
+    bottom: calc(var(--foot) + 82px);
+    width: min(400px, 100% - var(--l) - var(--r) - var(--rail) - var(--thumb) - 12px);
+    padding: 9px 12px;
+    font-size: 13px;
+    line-height: 17px;
+  }
+  #tip b {
+    font-size: 14px;
+  }
+  #tip p {
+    margin: 2px 0 8px;
+  }
+  #tip button {
+    min-height: 34px;
+  }
   #goals {
     top: 5px;
     right: calc(var(--r) + var(--thumb) + 6px);
@@ -532,6 +550,21 @@
     overscroll-behavior: contain;
     -webkit-user-select: none;
     user-select: none;
+  }
+  .panel[data-page='rules'] {
+    left: calc(var(--l) + var(--rail) + 6px);
+    right: calc(var(--r) + var(--thumb) + 6px);
+    width: auto;
+    max-height: none;
+  }
+  .topics {
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .topics button {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 13px;
   }
   .panel h2 {
     font-size: 16px;

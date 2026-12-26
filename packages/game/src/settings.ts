@@ -1,8 +1,10 @@
 /* The settings menu, over whichever screen shows. It draws nothing itself: panels.ts does. */
 import * as Sound from './sound.ts';
-import { $, button, effects, motion } from './dom.ts';
+import { $, button, effects, motion, tabKey } from './dom.ts';
+import { hints } from './hints.ts';
 import { paintLight } from './light.ts';
 import { drawPanel, panels } from './panels.ts';
+import { rulebook, type Topic } from './rulebook.ts';
 import { ui, type Panel } from './state.ts';
 
 /** Opens a page of the menu, or closes it. */
@@ -33,9 +35,21 @@ $('panel').addEventListener('click', (ev) => {
   if (set === 'sound') Sound.toggle();
   if (set === 'motion') motion.set(!motion.less);
   if (set === 'effects') effects.set(!effects.on);
+  if (set === 'hints') hints.set(!hints.on);
+  if (set === 'again') hints.again();
   if (set !== 'sound' && !$('game').hidden) paintLight(performance.now(), true);
   drawPanel();
 });
+// The rules, one topic at a time
+$('panel').addEventListener('click', (ev) => {
+  const topic = button(ev)?.dataset.topic as Topic | undefined;
+  if (!topic) return;
+  rulebook.topic = topic;
+  drawPanel();
+  $('panel').scrollTop = 0;
+  $('panel').querySelector<HTMLElement>(`[data-topic=${topic}]`)!.focus({ preventScroll: true });
+});
+$('panel').addEventListener('keydown', tabKey);
 $('panel').addEventListener('input', (ev) => {
   const el = ev.target as HTMLInputElement,
     kind = el.dataset.volume as Sound.Kind | undefined;

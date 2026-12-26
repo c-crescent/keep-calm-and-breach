@@ -1,6 +1,6 @@
 import { able, handsUp, look } from '../people.ts';
 import { roll } from '../random.ts';
-import { ARMOUR, GEAR } from '../numbers.ts';
+import { ARMOUR, GEAR, HEARING } from '../numbers.ts';
 import type { Civilian, Look, Person, PersonFrame, Suspect, Want } from '../types.ts';
 import type { World } from '../world.ts';
 import type { Movement, Turn } from './turn.ts';
@@ -14,7 +14,7 @@ export function createMovement(w: World, ctx: Turn): Movement {
     if (preview || S.music === 'on' || (ctx.tick - (e.step || -99) < 9 && e.stepT === S.turn) || squadSees(S, e))
       return;
     const F = field(S, e, 'n');
-    if (!S.officers.some((o) => able(o) && F.D[I(o)] / 5 < 7 * M.CARRY)) return;
+    if (!S.officers.some((o) => able(o) && F.D[I(o)] / 5 < HEARING.steps * M.CARRY)) return;
     e.step = ctx.tick;
     e.stepT = S.turn;
     const near2 = (ZT[zone(e)!] || []).filter((t) => dist(t, e) < 1.6),

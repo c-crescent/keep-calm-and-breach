@@ -4,6 +4,7 @@ import { C } from './art.ts';
 import { missionSelect } from './select.ts';
 import { ask } from './connection.ts';
 import { $, button, hand, phone, store } from './dom.ts';
+import { closeHint } from './hints.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
 import {
@@ -195,9 +196,10 @@ export const DO: Record<KeyName, () => void> = {
   log: () => openPanel(ui.panel === 'log' ? null : 'log'),
   status: toggleStatus,
   keys: () => openPanel(ui.panel === 'keys' ? null : 'keys'),
+  rules: () => openPanel(ui.panel === 'rules' ? null : 'rules'),
 };
 /** What works while a turn plays too. */
-const ANYTIME: string[] = ['floor', 'sound', 'log', 'keys', 'replay', 'status'];
+const ANYTIME: string[] = ['floor', 'sound', 'log', 'keys', 'rules', 'replay', 'status'];
 document.addEventListener('click', (ev) => {
   const b = button(ev);
   if (!b || b.disabled || $('game').hidden) return;
@@ -302,7 +304,7 @@ document.addEventListener('keydown', (ev) => {
   }
   if (q === 'escape') {
     if (ui.panel) return openPanel(null);
-    if (!ui.tool && !ui.menu) return openPanel('settings');
+    if (!ui.tool && !ui.menu) return closeHint() || openPanel('settings');
     ui.tool = ui.menu = null;
     return refresh();
   }

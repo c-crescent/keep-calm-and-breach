@@ -1,13 +1,10 @@
-import { TASK } from './numbers.ts';
+import { GRADES, SCORE, TASK } from './numbers.ts';
 import { capital } from './people.ts';
 import type { GoalState, State } from './types.ts';
 
 export type Score = ReturnType<typeof score>;
 /** The grade for the score of a completed mission. */
-export const gradeOf = (score: number) => (score >= 95 ? 'A' : score >= 80 ? 'B' : score >= 60 ? 'C' : 'D');
-/** What it costs to shoot every suspect, all of it justified. Shooting some costs that share of it, so the same restraint
-    earns the same grade on a map with 4 suspects and on one with 13. */
-const ALL_SHOT = 24;
+export const gradeOf = (score: number) => GRADES.find(([, least]) => score >= least)![0];
 const DONE: Record<GoalState['kind'], string> = {
   bomb: 'made safe',
   witness: 'brought out',
@@ -26,13 +23,13 @@ export function score(S: State) {
       return [`${capital(g.name)} ${DONE[g.kind]}`, done, g.optional ? TASK.bonus * done : 0];
     }),
     ['Suspects arrested', st.arrests, 0],
-    ['Suspects shot, justified', st.killsOk, -Math.round((ALL_SHOT * st.killsOk) / S.suspects.length)],
-    ['Suspects shot, not justified', st.killsBad, -25 * st.killsBad],
-    ['Unjustified shots', st.bad, -4 * st.bad],
+    ['Suspects shot, justified', st.killsOk, -Math.round((SCORE.allShot * st.killsOk) / S.suspects.length)],
+    ['Suspects shot, not justified', st.killsBad, -SCORE.badKill * st.killsBad],
+    ['Unjustified shots', st.bad, -SCORE.badShot * st.bad],
     ['Hostages secured', S.civs.filter((c) => c.mode === 'secured' && c.hp > 0).length, 0],
-    ['Hostages killed', dead, -25 * dead],
-    ['Officers wounded', hurt, -4 * hurt],
-    ['Officers down', down, -12 * down],
+    ['Hostages killed', dead, -SCORE.hostage * dead],
+    ['Officers wounded', hurt, -SCORE.wounded * hurt],
+    ['Officers down', down, -SCORE.down * down],
   ];
   // Optional goals can lift the total over 100
   const total =
@@ -40,7 +37,7 @@ export function score(S: State) {
       ? 0
       : Math.max(
           0,
-          rows.reduce((a, r) => a + r[2], 100),
+          rows.reduce((a, r) => a + r[2], SCORE.start),
         );
   return {
     rows,
