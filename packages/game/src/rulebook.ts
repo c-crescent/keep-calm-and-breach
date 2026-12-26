@@ -213,6 +213,7 @@ const PAGES = {
         '<b>Rewards:</b> after each mission you pick a new officer, some equipment or something that makes the next mission easier. Grade A or B makes all three better.',
         '<b>Equipment:</b> everyone has the basics. Each found piece is for one officer at a time.',
         '<b>Harder:</b> after as many missions as there are maps, each one has one more armed and more armour.',
+        '<b>Changed places:</b> in the house, the health centre and the shop, doors move and one way in is closed. A power cut may put the lamps out, which changes only how it looks.',
       ]),
   },
   gear: {

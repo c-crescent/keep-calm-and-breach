@@ -1,7 +1,7 @@
 /* The messages between a player's screen and whoever holds the mission. All of it is plain JSON, so it can travel
    inside one page, over a peer-to-peer link or to a server without changing. */
 import type { Unlock } from './campaign.ts';
-import type { Ease, GameEvent, Orders, Completed, Loadout, NewGear, Service, Setup } from './types.ts';
+import type { Ease, GameEvent, Orders, Completed, Loadout, NewGear, Service, Setup, Changes } from './types.ts';
 export type { Ease };
 import type { TeamView, TurnReport } from './view.ts';
 
@@ -85,6 +85,8 @@ export interface RunInfo {
   fallen: number[];
   /** The next mission, or the one under way. */
   map: string;
+  /** What is different about that map this time. */
+  changed?: Changes;
   hard: number;
   start: number;
   /** The turn of the mission under way, or null between missions. */

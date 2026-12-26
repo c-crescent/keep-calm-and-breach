@@ -1238,6 +1238,9 @@ output {
   color: var(--dim);
   font-size: 13px;
 }
+.pick button:disabled {
+  opacity: 0.45;
+}
 .pick button.on {
   background: var(--white);
   color: #101215;

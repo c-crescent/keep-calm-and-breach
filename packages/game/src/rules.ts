@@ -6,7 +6,8 @@ export let E: Rules;
 export let M: Rules['M'];
 const built = new Map<string, Rules>();
 export function useRules(data: MapData) {
-  if (!built.has(data.id)) built.set(data.id, createRules(data));
-  E = built.get(data.id)!;
+  const key = data.CHANGED ? data.id + JSON.stringify(data.CHANGED) : data.id;
+  if (!built.has(key)) built.set(key, createRules(data));
+  E = built.get(key)!;
   M = E.M;
 }

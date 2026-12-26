@@ -26,6 +26,7 @@ The rules and the screen are two packages, and only messages pass between them.
 - `src/turn/`: what happens in a turn. `resolveTurn(state, orders)` has no side effects and always gives the same result for the same orders. The numbers to tune are in `src/numbers.ts`.
 - `src/maps/`: each map is plain data, meant to be edited by hand. `src/map.ts` works out the rest.
 - `src/host.ts`: holds a mission. It takes orders in, checks them, plays the turn and answers only with what the team can see. It also records completed missions and service records, and refuses ones that are not open yet.
+- `src/changes.ts`: what a run alters about a familiar map. Each changing map lists its doors in its data.
 - `src/run.ts`: One Last Job, the endless run: which maps come next and how much harder, the team with its wounds and equipment, the rewards, and the record. It keeps its own save and touches nothing of the career.
 - `src/campaign.ts`: the order of the missions and the equipment each one gives. `CAMPAIGN` is the only place to change either.
 - `src/roster.ts`: the officers of a career, who goes on a mission, and their service records with the team's totals. The rules know officers only by their place in the roster.

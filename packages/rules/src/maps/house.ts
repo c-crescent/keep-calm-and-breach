@@ -33,6 +33,13 @@ export const house: MapData = {
     { name: 'Back stairs', x: [22], low: [5, 6], high: [7, 8], up: 1 },
   ],
   // Furniture that gives strong cover. The rest is light cover that can be shot through. Nobody can stand on either.
+  CHANGES: {
+    walls: ['Dining room to kitchen', 'Hall to garage'],
+    doors: [
+      [1, 10, 14, 'Teen bedroom to box room'],
+      [1, 16, 15, 'Box room to spare bedroom'],
+    ],
+  },
   HARD: ['cabinet', 'counter', 'car', 'boxes', 'wardrobe'],
   // [floor, kind, x, y, w, h]
   // prettier-ignore

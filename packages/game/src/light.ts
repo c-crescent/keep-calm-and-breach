@@ -129,7 +129,11 @@ export function makeLight() {
   out.clear();
   sticks = {};
   bursts.length = 0;
-  const { ambient, lamps } = D.light;
+  const { ambient } = D.light;
+  // A power cut puts out whatever stands inside the building. Street lamps and the police cars stay on
+  const lamps = M.CHANGED?.dark
+    ? D.light.lamps.filter(([f, x, y]) => !M.inside(f, Math.floor(x), Math.floor(y)))
+    : D.light.lamps;
   still = [0, 1].map((f) => {
     const [picture, g] = canvas((M.W + EDGE * 2) * R, (M.H + EDGE * 2) * R);
     g.fillStyle = ambient[0];

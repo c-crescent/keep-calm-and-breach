@@ -20,6 +20,7 @@ export const houseStory: Story = {
   intel: { suspects: '3 to 5', hostages: '2 to 4' },
   goals: ['Martin Kell is the man with the rifle. Take him alive if you can: the family will want answers.'],
   ways: ['Faces the main stairs', 'Into the kitchen', 'Past the car, side door'],
+  shut: ['neighbours are all over the drive', "a floodlight is on and they're watching", 'a van is parked across the side gate'],
   ending: { won: 'House secured', lost: 'The house is lost.', quiet: 'The house is quiet.', people: 'the family', verb: 'is' },
   surfaces: { Kitchen: 't', Bathroom: 't', Utility: 't', Garage: 'g', 'Teen bedroom': 'c', 'Small bedroom': 'c', 'Main bedroom': 'c', 'Spare bedroom': 'c' },
   labels: { Hall: [13.5, 14.6], Landing: [13.4, 6.6], Utility: [21.4, 4.9], Cupboard: [15, 8.65], Study: [19.6, 9.9], Bathroom: [12.7, 4.85], 'Living room': [6.5, 13.8], Garage: [19.4, 13.6], 'Small bedroom': [18.9, 6.6], 'Back passage': [19.4, 10.6], 'Spare bedroom': [20.4, 13.9], 'Main bedroom': [6.8, 7.6], 'Dining room': [6.4, 7.6], Kitchen: [14.4, 6.6], 'Teen bedroom': [6.6, 13.7], 'Box room': [12.7, 15.7] },

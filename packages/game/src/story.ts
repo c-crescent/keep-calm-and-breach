@@ -48,6 +48,8 @@ export interface Story {
   goals?: string[];
   /** A few words about each way in, in the order of SPAWNS.squad. */
   ways: string[];
+  /** Why each way in may be closed on a visit, in a few words. Only for a map that changes. */
+  shut?: string[];
   /** Words for the debrief. people: who was held, such as "the family". */
   ending: { won: string; lost: string; quiet: string; people: string; verb: 'is' | 'are' };
   /** Rooms that are not wood. */

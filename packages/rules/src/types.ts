@@ -38,7 +38,7 @@ export interface Stairs {
 export type Spot = [floor: number, x: number, y: number];
 export type RoomRect = [floor: number, name: string, x: number, y: number, w: number, h: number];
 export interface Spawns {
-  squad: { name: string; face: [number, number]; at: Spot[] }[];
+  squad: { name: string; face: [number, number]; at: Spot[]; closed?: boolean }[];
   leader: Spot[];
   count: [least: number, most: number];
   /** How many hostages there are. Four, unless the map says otherwise. */
@@ -96,6 +96,10 @@ export interface MapData {
   TALL?: string[];
   FURNITURE: [floor: number, kind: string, x: number, y: number, w: number, h: number][];
   SPAWNS: Spawns;
+  /** The doors that a run may wall up or knock through, one of each on a visit. Missing: the map does not change. */
+  CHANGES?: { walls: string[]; doors?: NonNullable<Changes['opened']>[] };
+  /** Set on a map that has been changed. */
+  CHANGED?: Changes;
   /** Outside walls with glass in them. Only watchers see through: from inside, the lights turn them into mirrors. */
   WINDOWS?: Spot[];
   WATCHERS?: Watcher[];
@@ -540,7 +544,21 @@ export interface Ease {
   what: 'suspects' | 'armour' | 'traps';
   strong: boolean;
 }
+/** What is different about a map in one mission of a run. The choices themselves are kept, not numbers into the map's
+    lists, so that a saved mission opens the same after the lists have changed. */
+export interface Changes {
+  /** The name of the door that is walled up. */
+  walled: string;
+  /** A door knocked through a wall: floor, x, y, name. */
+  opened?: [f: number, x: number, y: number, name: string];
+  /** The way in that is closed, as an index into SPAWNS.squad. */
+  shut: number;
+  /** The room lamps are off. Only for show. */
+  dark?: boolean;
+}
 export interface Setup {
+  /** Only in a run, on a map that changes. */
+  changed?: Changes;
   /** Only in a run of One Last Job. face: what the screen draws names and looks from. who: the officer in each place,
       by number. There may be fewer than five. */
   run?: { face: number; who: number[]; wounded?: number[] };

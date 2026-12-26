@@ -37,7 +37,7 @@ export async function load(message: Extract<ToHost, { type: 'load' | 'run-load' 
   ui.won = null;
   const r = await ask(message);
   const d = (r.desk || {}) as Partial<Desk>;
-  openMap(r.view.map);
+  openMap(r.view.map, r.view.setup.changed);
   clear();
   show(r.view);
   ui.log = r.log;
@@ -54,7 +54,7 @@ export async function load(message: Extract<ToHost, { type: 'load' | 'run-load' 
 export async function start(message: Extract<ToHost, { type: 'new' | 'again' | 'run-go' }>) {
   const r = await ask(message);
   ui.won = null;
-  openMap(r.view.map);
+  openMap(r.view.map, r.view.setup.changed);
   clear();
   show(r.view);
   ui.log = [];

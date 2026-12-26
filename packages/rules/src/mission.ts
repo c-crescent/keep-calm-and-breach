@@ -30,6 +30,7 @@ export function createMission(w: World) {
         ...(setup.run ? { run: setup.run } : {}),
         ...(setup.hard ? { hard: setup.hard } : {}),
         ...(setup.ease ? { ease: setup.ease } : {}),
+        ...(setup.changed ? { changed: setup.changed } : {}),
       },
       turn: 1,
       rules: { ...RULES, ...rules },
