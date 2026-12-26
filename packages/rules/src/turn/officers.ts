@@ -662,7 +662,12 @@ export function createOfficers(
               q.plan.some((x) =>
                 st.bang
                   ? x.k === 'flash' && x.g === st.bang
-                  : (x.k === 'open' || x.k === 'kick' || x.k === 'ram' || x.k === 'charge' || x.k === 'blow') &&
+                  : (x.k === 'open' ||
+                      x.k === 'kick' ||
+                      x.k === 'ram' ||
+                      x.k === 'breach' ||
+                      x.k === 'charge' ||
+                      x.k === 'blow') &&
                     x.d === st.d,
               ),
           ) &&
@@ -1244,6 +1249,22 @@ export function createOfficers(
             if (sus(who)) ctx.daze(who, GEAR.ram.stun);
             else who.stun = Math.max(who.stun, GEAR.ram.stun);
           }
+          next();
+        }
+        return;
+      }
+      if (st.k === 'breach') {
+        if (o.weapon !== 'breachgun') {
+          next();
+          continue;
+        }
+        if (run(GEAR.breachgun.time, 'breach')) {
+          ctx.noise(D, GEAR.breachgun.noise, 'a shotgun at the door');
+          if (D.wedged) {
+            D.locked = false;
+            D.knowLock = true;
+            say('door', D, 'The lock is shot out, but the wedge holds', true, o);
+          } else ctx.openDoor(D, o, 'breach');
           next();
         }
         return;

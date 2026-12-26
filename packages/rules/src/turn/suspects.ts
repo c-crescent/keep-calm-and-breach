@@ -166,6 +166,14 @@ export function createSuspects(w: World, ctx: Turn): Suspects {
       }
       return;
     }
+    if (!ZD[z]) {
+      // Open ground without a door to wait at, such as a car park: back to the nearest place that has one
+      const F = field(S, s, 's');
+      s.goal = TILES.filter((t) => ZD[zone(t)!] && inHouse(zone(t)) && !CHOKE[I(t)] && F.D[I(t)] < 1e9).sort(
+        (a, b) => F.D[I(a)] - F.D[I(b)],
+      )[0];
+      return;
+    }
     if (s.mode === 'calm') {
       if (S.turn > 6 && r >= 94) {
         s.mode = 'wary';

@@ -33,6 +33,7 @@ export const ICON = {
   steel: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2.5',
   released: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.8-1.2M12 15v2.5',
   glass: 'M4 3h16v18H4zM12 3v18M7 9l3-3M14.5 17l3-3',
+  vest: 'M8 3v4L4 9v12h16V9l-4-2V3q-4 4-8 0zM12 12v9M4 15h16',
   thin: 'M6 21V3h12v18M3 21h18M12 7l-2 4l4 2l-2 4',
   footsteps:
     'M7 4c2 0 3 2 3 4s-1 4-2.5 4S5 10 5 8s.5-4 2-4M5.5 15h4M16 9c2 0 3 2 3 4s-1 4-2.5 4S14 15 14 13s.5-4 2-4M14.5 20h4',
@@ -209,6 +210,15 @@ export function conditions(M: GameMap, view?: TeamView): Item[] {
       label: 'Glass walls',
       short: 'See and shoot through them',
       text: 'Many inside walls are glass. You see and shoot through them, and so do they. Nobody can walk through.',
+      state: 'on',
+    });
+  if ((M.SPAWNS.armoured || 0) >= 50)
+    list.push({
+      id: 'armour',
+      icon: ICON.vest,
+      label: 'Body armour',
+      short: 'Most of them wear it',
+      text: 'Most suspects wear body armour. They take one hit more, and a taser does nothing to them.',
       state: 'on',
     });
   if (M.THIN)

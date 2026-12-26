@@ -1,6 +1,8 @@
 /* The equipment part of the briefing: pick an officer, see what they carry, and change it from the lists in the tabs. It
    always fits the window: only the open list scrolls. */
 import {
+  AMMO,
+  AMMO_IDS,
   ARMOUR,
   ARMOUR_TEXT,
   callsign,
@@ -15,6 +17,7 @@ import {
   VESTS,
   WEAPON,
   WEAPON_TEXT,
+  type AmmoId,
   type ArmourId,
   type ItemId,
   type KitId,
@@ -34,15 +37,13 @@ import { assign, placeOf, recordOf } from './roster.ts';
 import { BANDS, NO_BAND, PLACES, squad } from './squad.ts';
 import { isUnlocked, plannedFor, unlockedBy } from './unlocks.ts';
 
-const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'beanbag', 'pepperball'];
+const WEAPONS: WeaponId[] = ['smg', 'rifle', 'shotgun', 'pistol', 'breachgun', 'beanbag', 'pepperball'];
 const TABS = { officer: 'Officer', weapon: 'Weapons', armour: 'Armour', item: 'Items', kit: 'Ready-made' };
 type Tab = keyof typeof TABS;
 /** Which list each piece of a later version waits in. Whatever is not named here is an item. */
 const LATER_TAB: Partial<Record<LaterGear, Tab>> = {
-  breachgun: 'weapon',
   quietsmg: 'weapon',
   launcher: 'weapon',
-  ammo: 'weapon',
   mask: 'armour',
 };
 /** Whose gear is showing, and which list. */
@@ -50,18 +51,20 @@ let who = 0,
   tab: Tab = 'weapon';
 
 /** Whether nobody can take this yet. */
-const shut = (id: string) => (NEW_GEAR as string[]).includes(id) && !isUnlocked(id as NewGear);
+const shut = (id: string) =>
+  id in AMMO ? !isUnlocked('ammo') : (NEW_GEAR as string[]).includes(id) && !isUnlocked(id as NewGear);
 const kitOf = (l: Loadout) =>
   (Object.keys(KITS) as KitId[]).find((k) => {
-    const text = (q: Loadout) => [q.weapon, q.armour, ...q.items.slice().sort()].join();
+    const text = (q: Loadout) => [q.weapon, q.ammo, q.armour, ...q.items.slice().sort()].join();
     return text(KITS[k]) === text(l);
   });
 const many = (id: ItemId) => (ITEMS[id].each > 1 ? ` <em>×${ITEMS[id].each}</em>` : '');
 
 /** One line of a list. mark: what stands at its right end. */
 function row(q: { id: string; art: string; name: string; text: string; on: boolean; mark?: string; off?: boolean }) {
-  const locked = shut(q.id.split(':')[1]),
-    from = locked && unlockedBy(q.id.split(':')[1] as NewGear),
+  const what = q.id.split(':')[1],
+    locked = shut(what),
+    from = locked && unlockedBy(what in AMMO ? 'ammo' : (what as NewGear)),
     mark = locked ? icon(ICON.steel, 20) : q.mark || (q.on ? icon(ICON.done, 20) : '');
   return `<button data-gear="${q.id}" class="${q.on ? 'on' : ''} ${locked ? 'shut' : ''} ${q.off ? 'spent' : ''}" aria-pressed="${q.on}" ${locked || q.off ? 'aria-disabled="true"' : ''}><span class="pic">${q.art}</span><span class="what"><b>${q.name}</b><small>${q.text}</small>${locked ? `<small class="when">${from ? `Complete ${esc(from)} to unlock it` : 'Not unlocked yet'}</small>` : ''}</span><span class="mark">${mark}</span></button>`;
 }
@@ -77,6 +80,21 @@ const lent = () =>
     (id) =>
       `<p class="kitnote">On loan for this mission: everyone has a ${ITEMS[id].name.toLowerCase()}. It takes no slot.</p>`,
   ).join('');
+/** What the gun is loaded with. */
+const rounds = (now: Loadout) =>
+  '<h3>Ammunition</h3>' +
+  (WEAPON[now.weapon].soft
+    ? `<p class="kitnote">The ${WEAPON[now.weapon].name.toLowerCase()} takes only its own rounds.</p>`
+    : row({
+        id: 'ammo:standard',
+        art: gearIcon('standard', 42),
+        name: 'Standard rounds',
+        text: 'No surprises, with or without armour. They stay in whoever they hit.',
+        on: !now.ammo,
+      }) +
+      AMMO_IDS.map((a) =>
+        row({ id: 'ammo:' + a, art: gearIcon(a, 42), name: AMMO[a].name, text: AMMO[a].text, on: now.ammo === a }),
+      ).join(''));
 const lists: Record<Tab, (now: Loadout, crew: number[]) => string> = {
   officer: (_, crew) =>
     `<p class="kitnote">Who goes as ${PLACES[who]}? Everyone brings their own equipment.</p>` +
@@ -101,7 +119,7 @@ const lists: Record<Tab, (now: Loadout, crew: number[]) => string> = {
         text: WEAPON_TEXT[w],
         on: now.weapon === w,
       }),
-    ).join(''),
+    ).join('') + rounds(now),
   armour: (now) =>
     VESTS.map((v) =>
       row({
@@ -159,7 +177,7 @@ export function equipment(setup: Setup & { crew: number[] }): string {
           `<button role="tab" data-gear="who:${i}" class="${i === who ? 'on' : ''} ${['', 'blue', 'blue', 'green', 'green'][i]}" aria-selected="${i === who}" tabindex="${i === who ? 0 : -1}"><span class="name"><i class="num">${i ? callsign({ n: i + 1 }) : Art.starBadge()}</i><b>${esc(squad[crew[i]].name)}</b></span><span class="has">${gearIcon(l.weapon, 18)}${Array.from({ length: SLOTS }, (_, s) => (l.items[s] ? gearIcon(l.items[s], 17) : '<u></u>')).join('')}</span></button>`,
       )
       .join('')}</div>
-    <div class="carried" role="group" aria-label="What ${esc(whose)} carries">${tile('go:weapon', gearIcon(now.weapon, 32), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}. Change it`)}${tile('go:armour', gearIcon(now.armour as 'light' | 'heavy', 32), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
+    <div class="carried" role="group" aria-label="What ${esc(whose)} carries">${tile('go:weapon', gearIcon(now.weapon, 32) + (now.ammo ? `<i>${gearIcon(now.ammo, 18)}</i>` : ''), WEAPON[now.weapon].name, `Weapon: ${WEAPON[now.weapon].name}${now.ammo ? ', ' + AMMO[now.ammo].name.toLowerCase() : ''}. Change it`)}${tile('go:armour', gearIcon(now.armour as 'light' | 'heavy', 32), ARMOUR[now.armour].name, `Armour: ${ARMOUR[now.armour].name}. Change it`)}${Array.from(
       { length: SLOTS },
       (_, s) => {
         const id = now.items[s];
@@ -197,10 +215,16 @@ export function equipmentClick(d: DOMStringMap, setup: Setup): boolean {
   }
   if (kind === 'tab' || kind === 'go') tab = id as Tab;
   if (shut(id)) return true;
-  const change = (part: Partial<Loadout>) => (setup.gear[who] = { ...now, items, ...part });
+  const change = (part: Partial<Loadout>) => {
+    const next = { ...now, items, ...part };
+    // Guns that never wound have rounds of their own
+    if (!next.ammo || WEAPON[next.weapon].soft) delete next.ammo;
+    setup.gear[who] = next;
+  };
   if (kind === 'kit') setup.gear[who] = loadoutOf(id as KitId);
   if (kind === 'all') setup.gear = setup.gear.map(() => ({ ...now, items: items.slice() }));
   if (kind === 'armour') change({ armour: id as ArmourId });
+  if (kind === 'ammo') change({ ammo: id === 'standard' ? undefined : (id as AmmoId) });
   // The shield leaves one hand free, so it and the pistol come and go together
   if (kind === 'weapon')
     change({ weapon: id as WeaponId, items: id === 'pistol' ? items : items.filter((q) => q !== 'shield') });

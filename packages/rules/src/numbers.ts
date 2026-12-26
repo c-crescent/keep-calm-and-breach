@@ -66,6 +66,7 @@ export const WEAPON: Record<WeaponId, Weapon> = {
   shotgun: { name: 'Shotgun', acc: 98, fall: 7, rate: 9, dmg: (d) => (d <= 4 ? 2 : 1) },
   beanbag: { name: 'Beanbag shotgun', acc: 94, fall: 7, rate: 12, dmg: () => 1, soft: true },
   pepperball: { name: 'Pepper-ball gun', acc: 92, fall: 4, rate: 8, dmg: () => 1, soft: true },
+  breachgun: { name: 'Breaching shotgun', acc: 90, fall: 10, rate: 11, dmg: (d) => (d <= 3 ? 2 : 1) },
 };
 /** For the maps with music. Like WOUND, kept apart from RULES, which every save carries a copy of. */
 export const MUSIC = {
@@ -108,6 +109,13 @@ export const GEAR = {
   beanbag: { stun: 25, armoured: 12, morale: 20 },
   /** The powder gets past armour. It costs little courage by itself, but like tear gas it makes giving up likelier. */
   pepperball: { stun: 18, morale: 8 },
+  /** Time to shoot the lock out of a door. Louder than a kick, and never fails. */
+  breachgun: { time: 6, noise: 30 },
+  /** wide, deep: how far off the line and behind the target a round that went through can still hit someone, in metres.
+      chance: how often it does, out of 100. */
+  pierce: { wide: 0.8, deep: 6, chance: 60 },
+  /** Hits more where there is no armour. stopped: how often armour stops the round altogether, out of 100. */
+  hollow: { more: 1, stopped: 50 },
   stick: { time: 4 },
   /** reach: how far it hears, in metres. */
   wallmic: { time: 25, reach: 8 },

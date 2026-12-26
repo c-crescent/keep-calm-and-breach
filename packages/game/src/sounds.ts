@@ -63,6 +63,8 @@ export const SOUNDS = {
   pistol: { files: ['pistol-1.mp3', 'pistol-2.mp3', 'pistol-3.mp3'], v: 1.1 },
   // Shotgun
   shotgun: { files: ['shotgun-1.mp3', 'shotgun-2.mp3', 'shotgun-3.mp3'], v: 1.5 },
+  // Breaching shotgun, in a fight and at a lock
+  breachgun: { files: ['shotgun-1.mp3', 'shotgun-2.mp3', 'shotgun-3.mp3'], v: 1.7 },
   // Beanbag shotgun
   beanbag: { files: ['beanbag-1.mp3', 'beanbag-2.mp3'], v: 1.1 },
   // Pepper-ball gun

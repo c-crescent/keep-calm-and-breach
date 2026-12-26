@@ -482,6 +482,15 @@ const FURN: Record<string, (o: Box) => string> = {
     }).join(''),
   car: (o) => {
     const [x, y, w, h] = box(o);
+    // Parked nose up, usually in a row, so neighbours differ in colour
+    if (h > w)
+      return (
+        slab(o, ['#2f3a4a', '#4c3337', '#5a6066', '#33443c'][((o.x / 3) | 0) % 4], 20) +
+        rect(x + 6, y + h * 0.25, w - 12, h * 0.55, '#151b24', 9) +
+        rect(x + 9, y + h * 0.38, w - 18, h * 0.3, '#3d4a5d', 5) +
+        circ(x + 16, y + 8, 5, '#e9dfb8') +
+        circ(x + w - 16, y + 8, 5, '#e9dfb8')
+      );
     return (
       slab(o, '#2f3a4a', 20) +
       rect(x + w * 0.2, y + 6, w * 0.55, h - 12, '#151b24', 9) +
@@ -495,6 +504,13 @@ const FURN: Record<string, (o: Box) => string> = {
 const chair = (down = false) =>
   rect(-12, -11, 24, 22, down ? '#8a7150' : '#94795a', 4) + rect(-14, -12, 6, 24, '#6d583f', 3);
 const DECOR: Record<string, (w: number, h: number) => string> = {
+  // Painted lines between parking bays that are 3 tiles wide, the first in the middle of the first tile
+  bays: (w, h) =>
+    path(
+      Array.from({ length: Math.ceil(w / C / 3) }, (_, i) => `M${-w / 2 + (i * 3 + 0.5) * C} ${-h / 2}v${h}`).join(''),
+      '#c9ced1',
+      3,
+    ),
   rug: (w, h) =>
     rect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, '#a7898a', 3, 'opacity=".55"') +
     rect(-w / 2 + 13, -h / 2 + 13, w - 26, h - 26, 'none', 2, 'stroke="#f0e2d6" stroke-width="2" opacity=".5"'),
@@ -968,6 +984,7 @@ const GUN: Record<WeaponId, [x: number, length: number, thickness: number]> = {
   pistol: [9, 11, 5],
   beanbag: [6, 25, 7],
   pepperball: [6, 21, 6],
+  breachgun: [6, 17, 8],
 };
 const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];

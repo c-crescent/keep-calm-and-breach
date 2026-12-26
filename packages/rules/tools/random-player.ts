@@ -2,11 +2,24 @@
    the same orders. Used to record how the rules play: see record.ts. */
 import { ENTRY } from '../src/commands.ts';
 import { fitLoadout, ITEM_IDS, KITS, loadoutOf } from '../src/gear.ts';
-import { WEAPON } from '../src/numbers.ts';
 import { believed } from '../src/people.ts';
-import type { CommandKind, Command, DoorWork, KitId, Orders, Pair, Setup, State, Step, Tile } from '../src/types.ts';
+import type {
+  CommandKind,
+  Command,
+  DoorWork,
+  KitId,
+  Orders,
+  Pair,
+  Setup,
+  State,
+  Step,
+  Tile,
+  WeaponId,
+} from '../src/types.ts';
 import { E } from './play.ts';
 
+/** The guns there were when the recording was made. A new one would change every choice after it. */
+const GUNS: WeaponId[] = ['pistol', 'smg', 'rifle', 'shotgun', 'beanbag', 'pepperball'];
 /** What there was to carry when the missions were recorded. Anything newer would change every choice that follows. */
 const RECORDED = ITEM_IDS.filter((id) => id !== 'mirror');
 
@@ -39,7 +52,7 @@ export function randomPlayer(seed: number): { setup: Setup; orders: (S: State) =
         const kit = loadoutOf(pick(Object.keys(KITS) as KitId[]));
         return r() < 0.3
           ? kit
-          : fitLoadout({ ...kit, weapon: pick(Object.keys(WEAPON)), items: [0, 0, 0].map(() => pick(RECORDED)) }, kit);
+          : fitLoadout({ ...kit, weapon: pick(GUNS), items: [0, 0, 0].map(() => pick(RECORDED)) }, kit);
       }),
     };
 

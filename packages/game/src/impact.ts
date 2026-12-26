@@ -161,6 +161,12 @@ export function impact(e: GameEvent): number {
     ring(f, x, y, 0.3, 4.2, 420, 0.22);
     if (here) jolt(13, 520);
     stop = 130;
+  } else if (e.type === 'door' && /shot out/.test(text)) {
+    burst(e, 6, '#ffdf9e', effects.on ? 0.75 : 0.3, 130);
+    dust(f, x, y, angle, 1.2, 9, 2.2);
+    bits(f, x, y, angle, 1.1, 18, 3.6, '#e9dfcc');
+    if (here) jolt(8, 260);
+    stop = 70;
   } else if (e.type === 'door' && /rammed in/.test(text)) {
     dust(f, x, y, angle, 1.4, 10, 2.4);
     bits(f, x, y, angle, 1.2, 14, 3, '#e9dfcc');
@@ -222,7 +228,7 @@ export function impact(e: GameEvent): number {
     bits(f, sx, sy, a, 2.2, 9, 1.3, '#ffd08a');
     ring(f, sx, sy, 0.1, 0.8, 260, 0.1);
     if (here) jolt(3, 140);
-  } else if (e.type === 'bean') {
+  } else if (e.type === 'bean' || e.type === 'vest') {
     dust(f, x, y, 0, TAU, 5, 0.8);
     if (here) jolt(3, 140);
   } else if (e.type === 'sensor') {
@@ -242,7 +248,7 @@ export function impact(e: GameEvent): number {
     bits(e.tf ?? f, e.tx! + 0.5, e.ty! + 0.5, a + Math.PI, 2, e.hit ? 5 : 8, 0.9, e.hit ? '#fff' : '#ffd08a');
     if (e.hit) push(e.at, e, { x: e.tx!, y: e.ty! }, 0.2);
     push(e.who, { x: e.tx!, y: e.ty! }, e, 0.09);
-    if (here) jolt(e.gun === 'shotgun' ? 4 : 2.2, 110);
+    if (here) jolt(e.gun === 'shotgun' || e.gun === 'breachgun' ? 4 : 2.2, 110);
   } else if (e.type === 'cuff' && !/checked/.test(text)) {
     // Two halves snap shut around them
     within = [];
