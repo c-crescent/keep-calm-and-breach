@@ -4,6 +4,8 @@ export { COMMANDS, ENTRY, OWN } from './commands.ts';
 export {
   ARMOUR_TEXT,
   countItems,
+  DEFAULT_KITS,
+  fitLoadout,
   gearName,
   gearOf,
   ITEM_IDS,
@@ -22,6 +24,7 @@ export { ARMOUR, GEAR, TASK, WEAPON } from './numbers.ts';
 export { callsign, capital, hasKit, shielding } from './people.ts';
 export { createMap, type GameMap } from './map.ts';
 export { MAPS } from './maps/index.ts';
+export { CREW, crewOf, noService, ROSTER, swapIn, usualCrew } from './roster.ts';
 export { createRules, type Rules } from './rules.ts';
 export { gradeOf } from './score.ts';
 export { believedState, openFrame, previewTurn } from './view.ts';

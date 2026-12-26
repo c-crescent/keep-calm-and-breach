@@ -953,6 +953,7 @@ export function createOfficers(
             s.mv = null;
             if (!preview) {
               S.stats.arrests++;
+              o.arrests = (o.arrests || 0) + 1;
               say('cuff', s, name(s) + ' is under arrest');
               ctx.shaken(s);
             }

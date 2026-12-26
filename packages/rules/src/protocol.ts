@@ -1,7 +1,7 @@
 /* The messages between a player's screen and whoever holds the mission. All of it is plain JSON, so it can travel
    inside one page, over a peer-to-peer link or to a server without changing. */
 import type { Unlock } from './campaign.ts';
-import type { GameEvent, Orders, Completed, Setup } from './types.ts';
+import type { GameEvent, Orders, Completed, Service, Setup } from './types.ts';
 import type { TeamView, TurnReport } from './view.ts';
 
 /** auto is written after every change. slot is the player's own save. */
@@ -23,7 +23,7 @@ export type ToHost =
   | { type: 'saves' }
   | { type: 'progress' }
   /** Adds a record that the player exported before. The best of both stays. */
-  | { type: 'import'; progress: unknown };
+  | { type: 'import'; progress: unknown; service?: unknown };
 
 export interface SaveInfo {
   slot: Slot;
@@ -37,6 +37,8 @@ export interface Standing {
   /** The maps that may be played, in order. */
   open: string[];
   unlocked: Unlock[];
+  /** What each officer of the roster has done. */
+  service: Service;
 }
 /** Sent with the turn that completes a mission. */
 export interface Won {

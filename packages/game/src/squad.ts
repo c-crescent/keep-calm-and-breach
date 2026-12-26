@@ -1,4 +1,4 @@
-/* The names and looks of the five officers. They change nothing in the rules, so the host never hears of them. */
+/* The names and looks of the officers on the roster. They change nothing in the rules, so the host never hears of them. */
 import { store } from './dom.ts';
 
 /** Each look is one choice from every list in LOOKS, by its id. */
@@ -41,13 +41,21 @@ const look = (
   head: OfficerLook['head'],
   face: OfficerLook['face'],
 ): OfficerLook => ({ uniform: 'black', head, hair, tint, skin, face });
-/** In the order of the officers: you, B1, B2, G1, G2. */
+/** The places in a team, and the colour each has on the map. */
+export const PLACES = ['You', 'Blue One', 'Blue Two', 'Green One', 'Green Two'];
+export const BANDS = ['#f5f5f2', '#6ba1ff', '#6ba1ff', '#35c79a', '#35c79a'];
+/** For whoever is in reserve. */
+export const NO_BAND = '#7d838c';
+/** The whole roster. The first five go unless the player chooses others. */
 export const USUAL_SQUAD: Profile[] = [
   { name: 'Ellis', look: look('b', 'short', 'brown', 'headset', 'plain') },
   { name: 'Okafor', look: look('e', 'shaved', 'black', 'helmet', 'beard') },
   { name: 'Reyes', look: look('c', 'bun', 'black', 'helmet', 'plain') },
   { name: 'Lindqvist', look: look('a', 'long', 'blond', 'cap', 'plain') },
   { name: 'Rahman', look: look('d', 'curly', 'black', 'none', 'glasses') },
+  { name: 'Novak', look: look('a', 'short', 'grey', 'headset', 'stubble') },
+  { name: 'Adeyemi', look: look('f', 'bun', 'black', 'cap', 'plain') },
+  { name: 'Castillo', look: look('c', 'short', 'auburn', 'helmet', 'both') },
 ];
 
 const tidy = (name: unknown) =>
@@ -73,5 +81,10 @@ export function setSquad(next: Profile[]) {
   squad = readSquad(next);
   store.set('squad', squad);
 }
+/** Who of the roster is on the mission that is showing, by place. */
+let aboard: number[] = [];
+export function setAboard(crew: number[]) {
+  aboard = crew;
+}
 /** An officer's profile by their id in a mission: o1 to o5. */
-export const profile = (id: string): Profile => squad[+id.slice(1) - 1];
+export const profile = (id: string): Profile => squad[aboard[+id.slice(1) - 1]];

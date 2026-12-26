@@ -2,6 +2,10 @@
 
 ## Next
 
+- **Career mode, with a roster of eight.** Your missions are now a career, and three more officers join your five. Before each mission, choose who goes and who takes which place, yours included: under Officer in the equipment, or in the roster. Everyone is fit for every mission.
+- **Equipment belongs to the officer.** It comes along when they change places, and waits for them while they are in reserve.
+- **Service records.** Each officer's missions, arrests and wounds are counted, in missions won and lost. They are only for show. The debrief says who made the arrests.
+- **Nothing is lost from 0.5.** Completed missions, scores, unlocks, names, looks and equipment carry over. The progress file now holds the whole career, and older files still load.
 - **Clear rooms yourself.** Your own officer can now be told to open, bang, kick, ram or blow a door and clear the room behind it, or to clear a room you pick, like Blue and Green. They go in, look everywhere, arrest whoever gives up, see to hostages, bag evidence and leave a light stick. These orders join your plan, so you can walk somewhere first and go on afterwards.
 - **A settings menu.** Leave, Save, the radio log and the keys now sit behind one Settings button, with the sound and motion settings. Esc opens it, and it is on the mission select too. All keys work as before.
 - **Separate volumes** for effects, background (weather and room) and music. Your old volume carries over.

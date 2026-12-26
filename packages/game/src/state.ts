@@ -2,8 +2,10 @@
    ui.view is all the screen knows about the mission. The host decides what is in it. */
 import type { KeyName } from './keys.ts';
 import { M } from './rules.ts';
+import { setAboard } from './squad.ts';
 import {
   believedState,
+  crewOf,
   type Frame,
   type GameEvent,
   type Officer,
@@ -128,6 +130,7 @@ export const els = (): Pair[] => (ui.scope === 'team' ? ['blue', 'green'] : ui.s
 export const team = () => els().flatMap(men);
 export function show(v: TeamView) {
   ui.view = v;
+  setAboard(crewOf(v.setup.crew));
   ui.world = believedState(v);
 }
 /** Whether the map's music plays at this moment, also halfway through a turn being played. */

@@ -214,6 +214,8 @@ export interface Officer extends Body, Carried {
   tgt?: string | null;
   met?: number;
   pathTo?: number;
+  /** How many people they have arrested on this mission. */
+  arrests?: number;
   /** ms1, ms2 ...: whether this officer sees that suspect at the moment. Host only. */
   [seen: `ms${string}`]: number;
 }
@@ -451,11 +453,28 @@ export interface Completed {
   done: Record<string, Best>;
 }
 
+/** What one officer of the roster has done. */
+export interface ServiceRecord {
+  missions: number;
+  arrests: number;
+  /** Missions they ended wounded or down. */
+  wounded: number;
+}
+/** The service records of the whole roster, by an officer's place in it. */
+export interface Service {
+  v: 1;
+  officers: ServiceRecord[];
+  /** The attempts that are already in it. */
+  counted: number[];
+}
+
 // ---- The mission, as the host holds it. Never send this to a player: see view.ts.
 export interface Setup {
   start: number;
   /** One for each officer, your own first. */
   gear: Loadout[];
+  /** Who of the roster stands in each place, your own first. Missing in saves from before 0.6: the first five. */
+  crew?: number[];
 }
 export interface Flying extends Tile {
   of: number;

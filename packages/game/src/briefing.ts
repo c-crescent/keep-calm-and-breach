@@ -1,20 +1,19 @@
 import * as Sound from './sound.ts';
 import { M } from './rules.ts';
 import { D } from './story.ts';
-import { gearOf, gradeOf, type Setup } from '@kcb/rules';
+import { gradeOf } from '@kcb/rules';
 import { conditions, icon, objectives } from './conditions.ts';
 import { $, button, effects, effectsSwitch, esc, store, tabKey } from './dom.ts';
-import { equipment, equipmentAgain, equipmentClick, fitSetup } from './equipment.ts';
+import { equipment, equipmentAgain, equipmentClick } from './equipment.ts';
 import { openMap } from './maps/index.ts';
 import { start } from './missions.ts';
+import { fitSetup, keepSetup, setup } from './roster.ts';
 import { showScreen } from './screens.ts';
 import { missionSelect } from './select.ts';
 import { ui } from './state.ts';
 import { gearNames, givenBy, nextUp, refreshStanding, standing } from './unlocks.ts';
 
 // ---- Briefing, before the mission
-const kept = store.get('setup');
-export const setup: Setup = { start: kept?.start || 0, gear: gearOf(kept) };
 /** On a phone the briefing and the equipment take turns. */
 let gearing = false;
 const steps = () =>
@@ -38,7 +37,7 @@ export async function briefing() {
   const chosen = store.get('map');
   openMap(standing.open.includes(chosen) ? chosen : nextUp());
   if (!M.SPAWNS.squad[setup.start]) setup.start = 0;
-  fitSetup(setup);
+  fitSetup();
   ui.menu = ui.playing = null;
   ui.panel = null;
   gearing = false;
@@ -85,7 +84,7 @@ $('brief').addEventListener('click', async (ev) => {
     }
   }
   const gear = equipmentClick(d, setup);
-  store.set('setup', setup);
+  keepSetup();
   if (gear) equipmentAgain(d, setup);
   if (d.begin) return start({ type: 'new', map: M.id, setup });
 });
