@@ -445,6 +445,7 @@ export const CAP: Record<string, string> = {
   gas: 'Tear gas',
   cough: 'Coughing',
   block: 'Shield holds',
+  vest: 'Armour stops it',
   bean: 'Knocked over',
   aid: 'Patched up',
   pepper: 'Sprayed',

@@ -23,6 +23,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   bang: 'Open, bang and clear',
   kick: 'Kick and clear',
   ram: 'Ram and clear',
+  breach: 'Shoot the lock and clear',
   blow: 'Blow the door and clear',
   camera: 'Check under the door',
   listen: 'Listen at the door',
@@ -53,7 +54,7 @@ export const COMMANDS: Record<CommandKind, string> = {
   hold: 'Hold here',
 };
 /** Commands that end with the pair inside the room. */
-export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'blow', 'clear', 'bangin'];
+export const ENTRY: CommandKind[] = ['open', 'bang', 'kick', 'ram', 'breach', 'blow', 'clear', 'bangin'];
 /** What the player's own officer can be told to do as a pair would. The rest they do step by step. */
 export const OWN: CommandKind[] = [...ENTRY, 'sweep'];
 export type Commands = ReturnType<typeof createCommands>;
@@ -105,6 +106,8 @@ export function createCommands(w: World) {
     if (k === 'camera' && !men.some((o) => o.camera)) return 'No camera';
     if ((k === 'gas' || k === 'gasin') && !men.some((o) => o.gas)) return 'No tear gas left';
     if (k === 'ram' && !men.some((o) => o.ram)) return 'No ram';
+    if (k === 'breach' && !men.some((o) => o.weapon === 'breachgun')) return 'No breaching shotgun';
+    if (k === 'breach' && D && !D.open && believed(D).wedged) return 'The wedge would hold it';
     if (k === 'pepper' && !men.some((o) => o.pepper)) return 'No pepper spray left';
     if (k === 'aid' && !men.some((o) => o.firstaid)) return 'No first aid kit left';
     if (k === 'mic' && !men.some((o) => o.wallmic)) return 'No wall microphone';
@@ -121,7 +124,7 @@ export function createCommands(w: World) {
   const refusal = (d: Tile & { id: number }, k: string): string | null =>
     DOORS[d.id].kind !== 'steel'
       ? null
-      : k === 'kick' || k === 'ram'
+      : k === 'kick' || k === 'ram' || k === 'breach'
         ? "Steel won't give"
         : k === 'listen'
           ? 'Steel lets no sound out'
@@ -336,13 +339,13 @@ export function createCommands(w: World) {
     const go = (o: Officer): Step => ({ k: 'move', to: post[o.id], quiet: q, must: o === w ? 1 : 0 }),
       beside = (o: Officer) => near(post[o.id], D);
     const need =
-        c.k === 'camera' || c.k === 'wedge' || c.k === 'sensor' || c.k === 'ram'
+        c.k === 'camera' || c.k === 'wedge' || c.k === 'sensor' || c.k === 'ram' || c.k === 'breach'
           ? c.k
           : c.k === 'blow' && !D.charge
             ? 'charge'
             : null,
       line = by(front),
-      fit = line.filter((o) => !need || o[need]),
+      fit = line.filter((o) => !need || (need === 'breach' ? o.weapon === 'breachgun' : o[need])),
       w = fit.find((o) => !o.shield) || fit[0]; // whoever works the door gets the first place beside it
     for (const o of [w, ...line.filter((o) => o !== w)])
       post[o.id] =
@@ -375,7 +378,7 @@ export function createCommands(w: World) {
       S.sweeps[g] = { zone: target, seen: {} };
     }
     const throws = c.k === 'gasin' ? ('gas' as const) : c.k === 'bang' || c.k === 'bangin' ? ('flash' as const) : null,
-      work: DoorWork = c.k === 'kick' || c.k === 'ram' ? c.k : c.k === 'blow' ? 'charge' : 'open',
+      work: DoorWork = c.k === 'kick' || c.k === 'ram' || c.k === 'breach' ? c.k : c.k === 'blow' ? 'charge' : 'open',
       open: Step[] = D.open ? [] : [{ k: work, d }];
     let thrower: Officer | null | undefined = null,
       aim: [number, Tile] | null = null,

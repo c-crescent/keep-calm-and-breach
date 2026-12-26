@@ -9,6 +9,7 @@ import { courtStory } from './court.ts';
 import { flatsStory } from './flats.ts';
 import { houseStory } from './house.ts';
 import { lodgeStory } from './lodge.ts';
+import { motelStory } from './motel.ts';
 import { officeStory } from './office.ts';
 import { shopStory } from './shop.ts';
 
@@ -23,6 +24,7 @@ const STORIES: Record<string, Story> = {
   bank: bankStory,
   office: officeStory,
   court: courtStory,
+  motel: motelStory,
 };
 
 /** In the order in which they open. */

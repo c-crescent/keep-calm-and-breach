@@ -1,5 +1,5 @@
 import * as Sound from './sound.ts';
-import { ARMOUR, ARMOUR_TEXT, gearOf, ITEMS, WEAPON, WEAPON_TEXT, type Loadout, type Officer } from '@kcb/rules';
+import { AMMO, ARMOUR, ARMOUR_TEXT, gearOf, ITEMS, WEAPON, WEAPON_TEXT, type Loadout, type Officer } from '@kcb/rules';
 import { briefing } from './briefing.ts';
 import { $, button, esc, store, tabKey } from './dom.ts';
 import { gearIcon } from './gear-icons.ts';
@@ -43,7 +43,7 @@ const officer = (o: Officer, i: number) =>
 function carried(l: Loadout) {
   const line = (id: Parameters<typeof gearIcon>[0], name: string, text: string) =>
     `<li>${gearIcon(id, 36)}<span><b>${name}</b><small>${text}</small></span></li>`;
-  return `<ul class="took">${line(l.weapon, WEAPON[l.weapon].name, WEAPON_TEXT[l.weapon])}${l.armour === 'none' ? '' : line(l.armour, ARMOUR[l.armour].name, ARMOUR_TEXT[l.armour])}${[
+  return `<ul class="took">${line(l.weapon, WEAPON[l.weapon].name, WEAPON_TEXT[l.weapon])}${l.ammo ? line(l.ammo, AMMO[l.ammo].name, AMMO[l.ammo].text) : ''}${l.armour === 'none' ? '' : line(l.armour, ARMOUR[l.armour].name, ARMOUR_TEXT[l.armour])}${[
     ...new Set(l.items),
   ]
     .map((id) => {

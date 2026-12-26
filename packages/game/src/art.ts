@@ -928,6 +928,7 @@ const GUN: Record<WeaponId, [x: number, length: number, thickness: number]> = {
   pistol: [9, 11, 5],
   beanbag: [6, 25, 7],
   pepperball: [6, 21, 6],
+  breachgun: [6, 17, 8],
 };
 const gun = (w: WeaponId) => {
   const [x, l, t] = GUN[w];

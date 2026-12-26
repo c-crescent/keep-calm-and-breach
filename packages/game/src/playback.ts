@@ -88,17 +88,19 @@ export function step(now: number) {
 }
 export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> = {
   door: (e) =>
-    /rammed/.test(e.text!)
-      ? 'ram'
-      : /kicked|holds/.test(e.text!)
-        ? 'kick'
-        : /charge blows/.test(e.text!)
-          ? 'blast'
-          : /unlocked|Locked/.test(e.text!)
-            ? 'latch'
-            : /wedged|set|disarmed|Sensor/.test(e.text!)
+    /shot out/.test(e.text!)
+      ? 'breachgun'
+      : /rammed/.test(e.text!)
+        ? 'ram'
+        : /kicked|holds/.test(e.text!)
+          ? 'kick'
+          : /charge blows/.test(e.text!)
+            ? 'blast'
+            : /unlocked|Locked/.test(e.text!)
               ? 'latch'
-              : 'door',
+              : /wedged|set|disarmed|Sensor/.test(e.text!)
+                ? 'latch'
+                : 'door',
   release: () => 'bolts',
   flash: (e) => (/Breach/.test(e.text!) ? 'blast' : 'flash'),
   blast: () => 'blast',
@@ -131,6 +133,7 @@ export const NOISE: Record<string, (e: GameEvent) => string | null | undefined> 
   bean: (e) => (/blinded/.test(e.text!) ? 'cough' : 'body'),
   aid: () => 'bandage',
   block: () => 'clang',
+  vest: () => 'body',
 };
 /** Who speaks over the radio. The player is not on their own. */
 const RADIO = /^(Control|Lead|Blue|Green)/;
@@ -155,17 +158,21 @@ export function tick(F: Frame) {
             ? 'Officer down!'
             : 'Hit!'
           : 'Hit'
-        : e.type === 'door' && /Locked|holds/.test(e.text!)
-          ? 'Locked'
-          : e.type === 'bean' && /blinded/.test(e.text!)
-            ? 'Blinded'
-            : e.type === 'scout' || e.type === 'call'
-              ? e.text
-              : /^(The .* misses|Armour stops)/.test(e.text || '')
-                ? /misses/.test(e.text!)
-                  ? 'Missed'
-                  : 'Armour stops it'
-                : CAP[e.type];
+        : e.type === 'door' && /wedge holds/.test(e.text!)
+          ? 'Wedge holds'
+          : e.type === 'door' && /Locked|holds/.test(e.text!)
+            ? 'Locked'
+            : e.type === 'bean' && /blinded/.test(e.text!)
+              ? 'Blinded'
+              : e.type === 'stray' && /goes through/.test(e.text!)
+                ? 'Went through'
+                : e.type === 'scout' || e.type === 'call'
+                  ? e.text
+                  : /^(The .* misses|Armour stops)/.test(e.text || '')
+                    ? /misses/.test(e.text!)
+                      ? 'Missed'
+                      : 'Armour stops it'
+                    : CAP[e.type];
     ui.bubbles.push({
       ...e,
       at: P.i,

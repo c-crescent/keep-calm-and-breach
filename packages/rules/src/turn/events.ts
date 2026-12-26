@@ -1,7 +1,7 @@
 import { hyp } from '../tables.ts';
 import { believed, civOut, danger, handsUp, out, shielding } from '../people.ts';
 import { pick, roll } from '../random.ts';
-import { GEAR, WEAPON } from '../numbers.ts';
+import { ARMOUR, GEAR, WEAPON } from '../numbers.ts';
 import type { Civilian, DoorState, GameEvent, Hit, Officer, Person, Suspect, Tile } from '../types.ts';
 import type { World } from '../world.ts';
 import type { Events, Turn } from './turn.ts';
@@ -101,7 +101,7 @@ export function createEvents(w: World, ctx: Turn): Events {
       }
     }
   }
-  function openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'charge' | 'force') {
+  function openDoor(D: DoorState, by: Person, how: 'open' | 'kick' | 'ram' | 'breach' | 'charge' | 'force') {
     if (D.open) return;
     const boom = D.trapped && how !== 'charge' && !(how === 'open' && D.knowTrap) && off(by);
     if (D.sensor) {
@@ -134,7 +134,9 @@ export function createEvents(w: World, ctx: Turn): Events {
           ? 'Door kicked in'
           : how === 'ram'
             ? 'Door rammed in'
-            : 'Door opens',
+            : how === 'breach'
+              ? 'Lock shot out'
+              : 'Door opens',
       off(by) || squadSees(S, D),
       by,
     );
@@ -238,6 +240,26 @@ export function createEvents(w: World, ctx: Turn): Events {
       } else e.stun = Math.max(e.stun, time);
       return;
     }
+    const ammo = by && off(by) ? by.ammo : undefined;
+    // Armour is the hits it adds. A piercing round takes them away before it does its own harm
+    if (ammo === 'pierce') e.hp = Math.min(e.hp, ARMOUR.none.hits);
+    if (ammo === 'hollow') {
+      if (e.armour === 'none') n += GEAR.hollow.more;
+      else if (roll(S, by!.id, 'hollow') < GEAR.hollow.stopped) {
+        say('vest', e, 'Armour stops the round on ' + name(e), off(e) || squadSees(S, e));
+        n = 0;
+      }
+    }
+    if (!n) {
+      // It still knocks the wind out of them
+      if (sus(e) && danger(e)) {
+        face(e, by!);
+        e.mode = 'contact';
+        e.timer = 3;
+        e.held = null;
+      }
+      return;
+    }
     e.hp = Math.max(0, e.hp - n);
     const down = !e.hp;
     if (off(e)) say('hit', e, name(e) + (down ? ' is down' : ' is hit but still up'));
@@ -286,6 +308,30 @@ export function createEvents(w: World, ctx: Turn): Events {
       // Up to 45 degrees to either side of where they face
       return o.fx * dx + o.fy * dy >= Math.SQRT1_2 * hyp(o.fx, o.fy) * hyp(dx, dy) - 1e-9;
     });
+  }
+  /** A piercing round does not stop in the one it hits. Whoever stands close behind, in line, may be hit as well. */
+  function through(a: Officer, b: Person, hits: Hit[]) {
+    const dx = b.x - a.x,
+      dy = b.y - a.y,
+      len = hyp(dx, dy) || 1,
+      along = (e: Person) => ((e.x - a.x) * dx + (e.y - a.y) * dy) / len - len,
+      next = people()
+        .filter(
+          (e) =>
+            e !== a &&
+            e !== b &&
+            e.hp > 0 &&
+            e.f === b.f &&
+            along(e) > 0 &&
+            along(e) <= GEAR.pierce.deep &&
+            Math.abs((e.x - a.x) * dy - (e.y - a.y) * dx) / len < GEAR.pierce.wide &&
+            clearLine(S, a, e),
+        )
+        .sort((e, q) => along(e) - along(q))[0];
+    if (!next || roll(S, a.id, 'through') >= GEAR.pierce.chance) return;
+    say('stray', next, `The round goes through ${name(b)} and hits ${name(next)}`);
+    if (sus(next)) next.lastBad = !danger(next);
+    hits.push([next, 1, a]);
   }
   function shoot(a: Officer | Suspect, b: Person, hits: Hit[]) {
     if (!clearLine(S, a, b)) return;
@@ -339,8 +385,10 @@ export function createEvents(w: World, ctx: Turn): Events {
       (cover ? ' (cover)' : '');
     ctx.ev.push(shot);
     log.push(shot);
-    if (hit) hits.push([b, w.dmg(d), a]);
-    else if (wall) say('block', wall, 'The shield stops a shot');
+    if (hit) {
+      hits.push([b, w.dmg(d), a]);
+      if (mine && a.ammo === 'pierce') through(a, b, hits);
+    } else if (wall) say('block', wall, 'The shield stops a shot');
     else if (!mine || a.mode === 'aggressive') {
       // officers' misses are only dangerous when aggressive; suspects' always are
       const dx = b.x - a.x,

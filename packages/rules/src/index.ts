@@ -2,6 +2,8 @@
 export { CAMPAIGN, COMING, inOrder, type Unlock } from './campaign.ts';
 export { COMMANDS, ENTRY, OWN } from './commands.ts';
 export {
+  AMMO,
+  AMMO_IDS,
   ARMOUR_TEXT,
   countItems,
   DEFAULT_KITS,
@@ -21,7 +23,7 @@ export {
   WEAPON_TEXT,
 } from './gear.ts';
 export { ARMOUR, GEAR, TASK, WEAPON } from './numbers.ts';
-export { callsign, capital, hasKit, shielding } from './people.ts';
+export { believed, callsign, capital, hasKit, shielding } from './people.ts';
 export { createMap, type GameMap } from './map.ts';
 export { MAPS } from './maps/index.ts';
 export { CREW, crewOf, noService, ROSTER, swapIn, usualCrew } from './roster.ts';

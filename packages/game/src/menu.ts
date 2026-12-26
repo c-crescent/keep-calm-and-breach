@@ -1,6 +1,7 @@
 import * as Sound from './sound.ts';
 import { E, M } from './rules.ts';
 import {
+  believed,
   COMMANDS,
   type CommandKind,
   type Command,
@@ -49,6 +50,11 @@ export function items(): Item[] {
     own = (k: CommandKind, x: Omit<Command, 'k'>, label = COMMANDS[k]): Item => {
       const [l, f, no] = can(k, label, () => add({ k: 'order', c: { k, ...x, quiet: low() } }), x.d);
       return [l, f, no || ((k === 'bang' || k === 'bangin') && flashesLeft() < 1 ? 'No flashbangs left' : null)];
+    },
+    // How this group forces a door: one line of the menu, whatever they brought. The shotgun is no use on a wedge
+    force = (d: number) => {
+      const gun = T.some((o) => o.weapon === 'breachgun') && !believed(ui.view.doors[d]).wedged;
+      return gun ? 'breach' : has('ram') ? 'ram' : 'kick';
     },
     mine = (k: DoorWork, label: string, d: number) => can(k, label, () => doorStep(k, d), d);
   if (kind === 'officer') {
@@ -234,14 +240,14 @@ export function items(): Item[] {
           mine('knock', 'Knock to draw them out', d),
           // A trap they know of takes the place of opening, until your plan deals with it
           disarm ? mine('disarm', 'Disarm', d) : mine('open', 'Open quietly', d),
-          has('ram') ? mine('ram', 'Ram', d) : mine('kick', 'Kick', d),
+          mine(force(d), { breach: 'Shoot the lock', ram: 'Ram', kick: 'Kick' }[force(d)], d),
           charged ? mine('blow', 'Detonate', d) : can('blow', 'Set charge', () => doorStep('charge', d), d),
           mine('wedge', 'Wedge shut', d),
           ...(has('sensor') ? [mine('sensor', 'Put a sensor on it', d)] : []),
           // At most eleven lines, one for each key: with a charge on the door, going in means blowing it
           ...(charged ? [own('blow', { d })] : disarm ? [] : [own('open', { d })]),
           own('bang', { d }),
-          own(has('ram') ? 'ram' : 'kick', { d }),
+          own(force(d), { d }),
         ];
   }
   const x = { d };
@@ -258,7 +264,7 @@ export function items(): Item[] {
           'stack',
           rigged ? 'disarm' : 'open',
           'bang',
-          has('ram') ? 'ram' : 'kick',
+          force(d),
           'blow',
           'camera',
           'listen',

@@ -1,7 +1,7 @@
 /* What officers carry: a weapon, armour and three slots for items. Every item is one more way to do something.
    None of them makes an officer better at everything. */
 import { ARMOUR, WEAPON } from './numbers.ts';
-import type { ArmourId, ItemId, KitId, LaterGear, Loadout, NewGear, Setup, WeaponId } from './types.ts';
+import type { AmmoId, ArmourId, ItemId, KitId, LaterGear, Loadout, NewGear, Setup, WeaponId } from './types.ts';
 
 export const SLOTS = 3;
 export interface Item {
@@ -72,8 +72,22 @@ export const WEAPON_TEXT: Record<WeaponId, string> = {
   pistol: 'The only gun that goes with the shield.',
   pepperball:
     'Blinds suspects across a room, armour or not. A short stun, but many give up. The rules for shooting stay the same.',
+  breachgun:
+    'Shoots the lock out of a door at once, and everyone hears it. A wedge or steel holds. In a fight, good up to three metres.',
   beanbag: 'Knocks suspects over without killing them. The rules for shooting stay the same.',
 };
+/** What can be loaded instead of standard rounds. Guns that never wound have rounds of their own. */
+export const AMMO: Record<AmmoId, { name: string; text: string }> = {
+  pierce: {
+    name: 'Armour-piercing rounds',
+    text: 'Armour counts for nothing. They can go through and hit whoever stands behind.',
+  },
+  hollow: {
+    name: 'Hollow-point rounds',
+    text: 'One hit more where there is no armour, so fewer live to be arrested. Armour stops half of them.',
+  },
+};
+export const AMMO_IDS = Object.keys(AMMO) as AmmoId[];
 export const ARMOUR_TEXT: Record<ArmourId, string> = {
   none: '',
   light: 'Takes two hits before you go down with the third.',
@@ -95,19 +109,21 @@ export const NEW_GEAR: NewGear[] = [
   'wallmic',
   'firstaid',
   'pepperball',
+  'breachgun',
+  'ammo',
 ];
-export const gearName = (id: NewGear) => (id === 'beanbag' || id === 'pepperball' ? WEAPON[id].name : ITEMS[id].name);
+export const gearName = (id: NewGear) =>
+  id === 'ammo'
+    ? 'Ammunition choice'
+    : id === 'beanbag' || id === 'pepperball' || id === 'breachgun'
+      ? WEAPON[id].name
+      : ITEMS[id].name;
 
 /** Equipment of later versions, shown so that players know what is coming. It has no rules yet: to bring one in, move it
     to ITEMS or WEAPON, add it to NEW_GEAR and let a mission in CAMPAIGN give it. COMING says which one is planned to. */
 export const LATER: Record<LaterGear, { name: string; text: string }> = {
-  breachgun: { name: 'Breaching shotgun', text: 'Blows the lock out of a door at once. Everyone hears it.' },
   quietsmg: { name: 'Suppressed submachine gun', text: 'Shots that barely carry past the next room.' },
   launcher: { name: 'Grenade launcher', text: 'Sends rubber, gas and flash rounds further than anyone can throw.' },
-  ammo: {
-    name: 'Ammunition choice',
-    text: 'Armour-piercing rounds go through armour. Hollow-points hit harder where there is none.',
-  },
   mirror: { name: 'Corner mirror', text: 'Looks around a corner without stepping out.' },
   throwcam: { name: 'Throwable camera', text: 'Toss it into a room and watch from outside.' },
   smoke: { name: 'Smoke grenade', text: 'Hides both sides from each other while you cross open ground.' },
@@ -138,7 +154,7 @@ const carries = (allowed: readonly string[], id: string) =>
 export function fitLoadout(raw: unknown, usual: Loadout, allowed: readonly string[] = NEW_GEAR): Loadout {
   if (typeof raw === 'string') return Object.hasOwn(KITS, raw) ? loadoutOf(raw as KitId) : usual;
   if (!raw || typeof raw !== 'object') return usual;
-  const { weapon, armour, items } = raw as Partial<Record<keyof Loadout, unknown>>,
+  const { weapon, ammo, armour, items } = raw as Partial<Record<keyof Loadout, unknown>>,
     kept: ItemId[] = [];
   for (const id of Array.isArray(items) ? items : usual.items)
     if (
@@ -149,12 +165,16 @@ export function fitLoadout(raw: unknown, usual: Loadout, allowed: readonly strin
       !(ITEMS[id as ItemId].single && kept.includes(id as ItemId))
     )
       kept.push(id as ItemId);
+  const gun = kept.includes('shield')
+    ? 'pistol'
+    : typeof weapon === 'string' && Object.hasOwn(WEAPON, weapon) && carries(allowed, weapon)
+      ? (weapon as WeaponId)
+      : usual.weapon;
   return {
-    weapon: kept.includes('shield')
-      ? 'pistol'
-      : typeof weapon === 'string' && Object.hasOwn(WEAPON, weapon) && carries(allowed, weapon)
-        ? (weapon as WeaponId)
-        : usual.weapon,
+    weapon: gun,
+    ...(typeof ammo === 'string' && Object.hasOwn(AMMO, ammo) && carries(allowed, 'ammo') && !WEAPON[gun].soft
+      ? { ammo: ammo as AmmoId }
+      : {}),
     armour:
       VESTS.includes(armour as ArmourId) && Object.hasOwn(ARMOUR, armour as string)
         ? (armour as ArmourId)

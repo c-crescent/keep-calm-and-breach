@@ -123,6 +123,7 @@ export function checkOrders(rules: Rules, S: State, raw: unknown): Orders {
       case 'disarm':
       case 'kick':
       case 'ram':
+      case 'breach':
       case 'charge':
       case 'blow':
       case 'wedge':

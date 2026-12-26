@@ -3,6 +3,9 @@
 ## Next
 
 - **Career mode, with a roster of eight.** Your missions are now a career, and three more officers join your five. Before each mission, choose who goes and who takes which place, yours included: under Officer in the equipment, or in the roster. Everyone is fit for every mission.
+- **A roadside motel,** opened by completing the courthouse. Every room opens onto a walkway and most have a second way out, so suspects can slip from one to the next behind you. From upstairs they look down on the car park. Most of them wear body armour.
+- **Breaching shotgun.** Completing the motel gives it. It shoots the lock out of a door at once, and everyone hears it. A wedge or a steel door holds.
+- **Ammunition choice,** also from the motel, under Weapons and for each officer. Armour-piercing rounds ignore armour, but can hit whoever stands behind. Hollow-points hit harder where there is no armour, and armour stops half of them.
 - **Equipment belongs to the officer.** It comes along when they change places, and waits for them while they are in reserve.
 - **Service records.** Each officer's missions, arrests and wounds are counted, in missions won and lost. They are only for show. The debrief says who made the arrests.
 - **Nothing is lost from 0.5.** Completed missions, scores, unlocks, names, looks and equipment carry over. The progress file now holds the whole career, and older files still load.
