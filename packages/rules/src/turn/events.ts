@@ -1,7 +1,7 @@
 import { hyp } from '../tables.ts';
 import { believed, civOut, danger, handsUp, out, shielding } from '../people.ts';
 import { pick, roll } from '../random.ts';
-import { ARMOUR, GEAR, WEAPON } from '../numbers.ts';
+import { ARMOUR, GEAR, HEARING, HIT, WEAPON } from '../numbers.ts';
 import type { Civilian, DoorState, GameEvent, Hit, Officer, Person, Suspect, Tile } from '../types.ts';
 import type { World } from '../world.ts';
 import type { Events, Turn } from './turn.ts';
@@ -77,7 +77,9 @@ export function createEvents(w: World, ctx: Turn): Events {
     const F = field(S, o, 'n'),
       k = S.knocks++ * 15;
     const list = S.suspects
-      .filter((s) => !out(s) && !s.stun && !s.leader && ['calm', 'wary'].includes(s.mode) && F.D[I(s)] / 5 < 16)
+      .filter(
+        (s) => !out(s) && !s.stun && !s.leader && ['calm', 'wary'].includes(s.mode) && F.D[I(s)] / 5 < HEARING.knock,
+      )
       .sort((a, b) => F.D[I(a)] - F.D[I(b)] || a.n - b.n);
     let taken = false,
       answered = false;
@@ -350,7 +352,7 @@ export function createEvents(w: World, ctx: Turn): Events {
         if (k === 's') cover = Math.max(cover, R.softCover);
         if (k === 'c') cover = Math.max(cover, R.hardCover);
       }
-    p = Math.max(8, Math.min(95, p - cover));
+    p = Math.max(HIT.least, Math.min(HIT.most, p - cover));
     const mine = off(a),
       lucky = roll(S, a.id, 'shot') < p,
       wall = lucky ? behindShield(a, b) : undefined,

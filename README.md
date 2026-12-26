@@ -36,6 +36,8 @@ The rules and the screen are two packages, and only messages pass between them.
 
 - `src/connection.ts`: the one way the screen reaches a mission. Today it talks to a host in the same page (`src/local-host.ts`). A friend's browser or a server can take its place without touching the rest.
 - `src/touch.ts`, `src/fan.ts` and `src/phone.css`: fingers on the map, the orders fanned out around one, and the layout for phones held sideways. Every rule of that layout stands inside one query, so a change there never reaches a computer.
+- `src/hint-list.ts`: what the game explains the first time it comes up. A hint goes only by what the team knows. `src/hints.ts` shows them.
+- `src/rulebook.ts`: the rules in words, a page of the settings menu. It takes its numbers from `packages/rules/src/numbers.ts`, so write no number there by hand.
 - `src/maps/`: each map's briefing, wording, furniture details, light, room notes, machines that can be heard and holes broken through walls. `src/story.ts` says what a story holds.
 - `public/audio/`: every sound, all of them recordings or music. `CREDITS.md` there says where each comes from. `src/sounds.ts` lists them and how loud they are.
 - `OPERATOR` in `src/sounds.ts`: lines the control room says out loud. Put a clean voice recording in `public/audio/`, credit it, and name it there by the kind of event. The game adds the radio effect. Until then the control room murmurs like the officers.
