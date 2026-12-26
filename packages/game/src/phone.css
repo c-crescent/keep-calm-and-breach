@@ -852,11 +852,11 @@
     font-size: 17px;
   }
   .totals {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 6px;
   }
   .totals > div {
-    padding: 6px 10px;
+    padding: 6px 2px;
     border-radius: 10px;
   }
   .totals dt {
