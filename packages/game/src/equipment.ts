@@ -198,14 +198,3 @@ export function equipmentClick(d: DOMStringMap, setup: Setup): boolean {
   }
   return true;
 }
-/** The arrow keys, Home and End move between the tabs of a row. */
-export function equipmentKey(ev: KeyboardEvent) {
-  const now = (ev.target as Element).closest<HTMLElement>('#gear [role=tab]');
-  if (!now || ev.ctrlKey || ev.altKey || ev.metaKey) return;
-  const all = [...now.parentElement!.querySelectorAll<HTMLElement>('[role=tab]')],
-    i = all.indexOf(now),
-    to = { ArrowRight: (i + 1) % all.length, ArrowLeft: (i || all.length) - 1, Home: 0, End: all.length - 1 }[ev.key];
-  if (to === undefined) return;
-  ev.preventDefault();
-  all[to].click();
-}

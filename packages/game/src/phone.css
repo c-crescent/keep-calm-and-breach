@@ -734,21 +734,103 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* The debrief: the views on the left, and what to do next under the right thumb */
+  #end {
+    min-height: 0;
+  }
   #end .in {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    padding-block: 8px max(6px, env(safe-area-inset-bottom));
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 176px;
+    gap: 6px 10px;
+  }
+  #end h1 {
+    font-size: 22px;
+  }
+  #end .sheet {
+    padding: 2px 12px 8px;
+    gap: 8px;
+  }
+  #end .kinds button {
+    height: 44px;
+  }
+  #view-score {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 16px;
   }
   #end .say {
-    font-size: 15px;
-    margin-top: 6px;
+    font-size: 14px;
+    margin-top: 10px;
   }
   #end .grade {
-    margin-top: 12px !important;
-    font-size: 110px;
+    font-size: min(34vh, 130px);
   }
   #end dl {
-    gap: 5px 14px;
+    gap: 2px 12px;
+    font-size: 13px;
+  }
+  #end .sum {
+    font-size: 15px;
+  }
+  #end .kitnote {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  #end .news {
+    margin-top: 6px;
+    padding: 4px 10px;
+    gap: 2px;
+  }
+  #end .news li {
+    display: block;
+  }
+  #end .news small {
+    display: block;
+    font-size: 12px;
+  }
+  #end .news b {
+    font-size: 14px;
+  }
+  .officers {
+    gap: 5px;
+  }
+  .officers button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 2px;
+    padding: 4px;
+    text-align: center;
+  }
+  .officers .face {
+    width: 40px;
+  }
+  .officers span {
+    max-width: 100%;
+  }
+  .officers :is(b, small) {
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .took {
+    gap: 8px 14px;
+    padding: 10px 2px 4px;
+  }
+  .took li {
+    gap: 10px;
+  }
+  .took small {
+    display: none;
+  }
+  .truth li {
+    grid-template-columns: 130px minmax(0, 1fr);
   }
   #end .btns {
-    margin-top: 12px;
+    grid-area: 1 / 2 / 3;
+    flex-flow: column;
+    justify-content: end;
+    gap: 6px;
+  }
+  #end .big {
+    flex: none;
+    padding: 6px 10px;
   }
 }

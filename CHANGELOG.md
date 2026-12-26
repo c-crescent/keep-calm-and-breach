@@ -5,6 +5,7 @@
 - **Clear rooms yourself.** Your own officer can now be told to open, bang, kick, ram or blow a door and clear the room behind it, or to clear a room you pick, like Blue and Green. They go in, look everywhere, arrest whoever gives up, see to hostages, bag evidence and leave a light stick. These orders join your plan, so you can walk somewhere first and go on afterwards.
 - **A settings menu.** Leave, Save, the radio log and the keys now sit behind one Settings button, with the sound and motion settings. Esc opens it, and it is on the mission select too. All keys work as before.
 - **Separate volumes** for effects, background (weather and room) and music. Your old volume carries over.
+- **The debrief in tabs.** Score, Team and What happened take turns, so the end of a mission always fits the window. Only a long log scrolls, inside its own tab. Under Team, every officer has a tab with what they carried.
 - **Reduced motion** can be switched on in the game. It starts as your system has it.
 - **Light stick here.** Pick a spot and your officer walks there and drops one.
 - **Right-click the floor** on a computer for every order there. A click still walks.
