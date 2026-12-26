@@ -6,6 +6,7 @@ import { ask } from './connection.ts';
 import { $, button, hand, phone, store } from './dom.ts';
 import { closeHint } from './hints.ts';
 import { KEYS, RESERVED, resetKeys, type KeyName } from './keys.ts';
+import { toggleLog } from './log.ts';
 import { draw, drag, reveal, view, wide } from './map.ts';
 import {
   choose,
@@ -195,7 +196,10 @@ export const DO: Record<KeyName, () => void> = {
     Sound.toggle();
     panels();
   },
-  log: () => openPanel(ui.panel === 'log' ? null : 'log'),
+  log: () => {
+    toggleLog();
+    panels();
+  },
   status: toggleStatus,
   keys: () => openPanel(ui.panel === 'keys' ? null : 'keys'),
   rules: () => openPanel(ui.panel === 'rules' ? null : 'rules'),
@@ -292,7 +296,7 @@ document.addEventListener('keydown', (ev) => {
     }
     return panels();
   }
-  if (at.tagName === 'INPUT' && q.startsWith('arrow')) return;
+  if ((at.tagName === 'INPUT' || at.id === 'lines') && q.startsWith('arrow')) return;
   if (q === 'enter' && ui.view.clear && at.tagName !== 'BUTTON' && !locked()) {
     ev.preventDefault();
     if (!ev.repeat) complete();

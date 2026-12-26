@@ -221,5 +221,11 @@ export const lines = (): Note[] =>
         return r ? [{ ...r, turn: e.turn, t: e.t }] : [];
       }),
   ].sort((a, b) => b.turn - a.turn || b.t - a.t);
+/** What has been said up to this moment, also halfway through a turn being played or replayed. The newest comes first. */
+export const soFar = (): Note[] => {
+  const P = ui.playing;
+  if (!P) return lines();
+  return P.replay ? lines().filter((l) => l.turn < P.turn || (l.turn === P.turn && l.t <= P.i)) : P.said;
+};
 export const li = (l: Note) =>
   `<li class="${l.v || ''}"><time>${secs(l)}</time><b>${esc(l.from)}</b> ${esc(l.text)}</li>`;
