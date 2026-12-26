@@ -197,7 +197,9 @@ const PAGES = {
   job: {
     name: 'One Last Job',
     html: () =>
-      p('An endless run with one team, apart from your career. It ends when a mission fails, or when you leave one.') +
+      p(
+        'An endless run with one team, apart from your career. It ends when a mission fails, or when you abandon it. Leaving a mission only pauses it.',
+      ) +
       list([
         `<b>The team:</b> you start with five and can have up to ${TEAM}. Up to five go on a mission, or fewer by choice.`,
         '<b>Down:</b> whoever goes down is out, and the equipment they carried is lost.',

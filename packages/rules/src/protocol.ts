@@ -43,7 +43,7 @@ export type ToHost =
   | { type: 'run-go'; start: number }
   /** Goes back into the run's mission. */
   | { type: 'run-load' }
-  /** Ends the run. Leaving a mission of it does too. */
+  /** Abandons the run. Only this and a failed mission end one: leaving a mission just pauses it. */
   | { type: 'run-quit' };
 
 export interface RunOfficer {
