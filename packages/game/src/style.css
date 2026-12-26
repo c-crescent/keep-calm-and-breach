@@ -104,6 +104,7 @@ header {
 .tools {
   margin-inline-start: auto;
   display: flex;
+  gap: 10px;
 }
 #crew {
   grid-area: c;
@@ -247,6 +248,37 @@ header {
 }
 #feed li:not(:first-child) {
   opacity: 0.7;
+}
+/* The whole log, on the right of the map for as long as the player wants it. The last few lines need not stand twice */
+#log {
+  grid-area: l;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 4px 4px 16px;
+  border-radius: 14px;
+  background: var(--card);
+}
+#log h2 {
+  margin-bottom: 10px;
+  font-size: 17px;
+}
+#lines {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5b616a transparent;
+  padding: 0 8px 10px 0;
+}
+#lines:focus-visible {
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+#lines li {
+  padding-bottom: 9px;
+}
+.logged #feed {
+  display: none;
 }
 .v-blue b {
   color: var(--blue);
@@ -2080,6 +2112,16 @@ output {
     padding: 9px 10px;
   }
 }
+/* :where, so that the narrow layouts below and in phone.css still win */
+.ui:where(.logged) {
+  grid-template-areas: 'h h h' 'c s l' 'b b b';
+  grid-template-columns: 286px minmax(0, 1fr) 280px;
+}
+@media (max-width: 1240px) {
+  .ui:where(.logged) {
+    grid-template-columns: 240px minmax(0, 1fr) 220px;
+  }
+}
 @media (max-width: 1500px) {
   .act {
     padding: 0 4px;
@@ -2123,6 +2165,9 @@ output {
     height: auto;
     grid-template: 'h' auto 's' auto 'b' auto 'c' auto / minmax(0, 1fr);
     gap: 10px;
+  }
+  .ui:where(.logged) {
+    grid-template: 'h' auto 's' auto 'l' 220px 'b' auto 'c' auto / minmax(0, 1fr);
   }
   header {
     flex-wrap: wrap;

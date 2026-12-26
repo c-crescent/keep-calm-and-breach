@@ -1,5 +1,12 @@
 # Changelog
 
+## Next
+
+### Screen and sound
+
+- **The radio log stays open while you play.** The Radio log button at the top right, or `L`, shows the whole log on the right of the map until you put it away, and the game remembers your choice. On a phone the button says Log and stands under Menu. The log is no longer a page of the settings menu. While it is hidden, the last few lines show on the left as before.
+- **A replay tells its own story.** During a replay the log holds what had been said by that moment, and no line shows twice.
+
 ## 0.6 (26 December 2026)
 
 Your missions are now a career, with a roster of eight officers who keep their own equipment and service records. Two more missions make eleven, new players get an introduction, and the game explains itself as you play. Saves and progress from earlier versions still open.

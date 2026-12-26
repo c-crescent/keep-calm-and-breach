@@ -30,6 +30,7 @@ export function play(fr: Frame[], turn: number, done: (() => void) | null, opts:
     turn,
     done,
     hush: !motion.less && !opts.quick,
+    replay: opts.quick,
     last: performance.now(),
     said: old,
     zones: fr[0].officers.map((o) => E.zone({ f: o.f, x: Math.round(o.x), y: Math.round(o.y) })),
@@ -304,5 +305,4 @@ export async function replay() {
     ui.lastTurn = r.turn;
   }
   play(ui.frames!, ui.lastTurn, null, { quick: true });
-  ui.playing!.replay = true;
 }
