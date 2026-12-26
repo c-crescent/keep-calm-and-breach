@@ -6,15 +6,20 @@ import { checkOrders, checkSetup } from './orders.ts';
 import type { Desk, RunBest, RunInfo, SaveInfo, Slot, Standing, ToHost, ToPlayer } from './protocol.ts';
 import {
   bestRun,
+  chooseMap,
   endMission,
+  giveAid,
   newRun,
   noRecord,
   quitRun,
   readRecord,
   readRun,
   refit,
+  runHard,
+  runOffer,
   runSetup,
-  runStep,
+  sendCrew,
+  takeReward,
   type Run,
 } from './run.ts';
 import { mergeService, noService, readService, serve } from './roster.ts';
@@ -118,9 +123,14 @@ export function createHost({
       cleared: run.cleared,
       score: run.score,
       officers: run.officers,
+      crew: run.crew,
+      stock: run.stock,
+      rewards: run.rewards,
+      ease: run.ease,
+      offer: runOffer(maps, run.played),
       fallen: run.fallen,
       map: run.next.map,
-      hard: save ? (save.state.setup.hard ?? 0) : runStep(maps, run.cleared).hard,
+      hard: save ? (save.state.setup.hard ?? 0) : runHard(maps, run.cleared),
       start: run.next.start,
       turn: save ? save.state.turn : null,
       over: run.over,
@@ -128,6 +138,12 @@ export function createHost({
     };
   }
   const runAnswer = (): ToPlayer => ({ type: 'run', run: runInfo(theRun()), record: longestRun() });
+  /** A change to the run, which can only be made between its missions. */
+  function between(change: (run: Run) => Run): ToPlayer {
+    const run = theRun();
+    if (run && !run.over && !run.mission) keepRun(change(run));
+    return runAnswer();
+  }
   /** The run that the mission in hand belongs to, if it is still the one under way. */
   function runOf(m: Mission): Run | null {
     const run = theRun();
@@ -295,15 +311,21 @@ export function createHost({
         mission = null;
         keepRun(newRun(maps, newSeed(), newSeed()));
         return runAnswer();
-      case 'run-kit': {
-        const run = theRun();
-        if (run && !run.over && !run.mission) keepRun(refit(run, msg.officers));
-        return runAnswer();
-      }
+      case 'run-kit':
+        return between((run) => refit(run, msg.officers));
+      case 'run-squad':
+        return between((run) => sendCrew(run, msg.crew));
+      case 'run-aid':
+        return between((run) => giveAid(run, msg.officer));
+      case 'run-reward':
+        return between((run) => takeReward(run, msg.pick));
+      case 'run-map':
+        return between((run) => chooseMap(run, maps, msg.map));
       case 'run-go': {
         const run = theRun();
         if (!run || run.over) throw new Error('There is no run under way');
         if (run.mission) throw new Error('A mission of the run is already under way');
+        if (run.rewards) throw new Error('Choose your reward first');
         const { map, seed } = run.next,
           start = dataFor(map).SPAWNS.squad[msg.start] ? msg.start : 0,
           setup = runSetup({ ...run, next: { ...run.next, start } }, maps);

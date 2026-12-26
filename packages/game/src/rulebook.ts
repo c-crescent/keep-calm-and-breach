@@ -21,6 +21,7 @@ import {
   WOUND,
   type ItemId,
   type WeaponId,
+  TEAM,
 } from '@kcb/rules';
 
 /** Tenths of a second, in words. */
@@ -191,6 +192,21 @@ const PAGES = {
         `<b>A wounded hostage</b> can’t walk, and dies when the time runs out. Treating them takes ${seconds(WOUND.treat)}, or ${seconds(GEAR.firstaid.treat)} with a first aid kit.`,
         '<b>A witness</b> walks out alone once an officer has reached them, but only through rooms you have cleared.',
         `Each hostage killed costs ${SCORE.hostage} points, whoever fired. Losing all of them loses the mission.`,
+      ]),
+  },
+  job: {
+    name: 'One Last Job',
+    html: () =>
+      p(
+        'An endless run with one team, apart from your career. It ends when a mission fails, or when you abandon it. Leaving a mission only pauses it.',
+      ) +
+      list([
+        `<b>The team:</b> you start with five and can have up to ${TEAM}. Up to five go on a mission, or fewer by choice.`,
+        '<b>Down:</b> whoever goes down is out, and the equipment they carried is lost.',
+        '<b>Wounded:</b> an officer who was hit and got back takes one hit less. Sitting out a mission heals it, and so does a first aid kit. A kit that is used is gone.',
+        '<b>Rewards:</b> after each mission you pick a new officer, some equipment or something that makes the next mission easier. Grade A or B makes all three better.',
+        '<b>Equipment:</b> everyone has the basics. Each found piece is for one officer at a time.',
+        '<b>Harder:</b> after as many missions as there are maps, each one has one more armed and more armour.',
       ]),
   },
   gear: {

@@ -870,6 +870,7 @@ export function createOfficers(
         if (run(GEAR.firstaid.time, 'aid')) {
           o.firstaid--;
           p.hp = p.max;
+          delete (p as Officer).hurt;
           say('aid', p, name(p) + ' is patched up', true, o);
           report(o, 'Patched up, holding');
           next();

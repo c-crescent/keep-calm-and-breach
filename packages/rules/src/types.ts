@@ -204,6 +204,8 @@ export interface Officer extends Body, Carried {
   stop: boolean;
   /** Door and side the camera looks into, while it is under a door. */
   cam: [door: number, side: number] | null;
+  /** Came into this mission of a run with a wound. */
+  hurt?: 1;
   /** The tile they hold a corner mirror over, and which way it is turned. */
   peek?: Pose;
   plan: Step[];
@@ -515,10 +517,17 @@ export interface Service {
 }
 
 // ---- The mission, as the host holds it. Never send this to a player: see view.ts.
+/** Fewer suspects, less armour on them, or no traps. strong: more of it. */
+export interface Ease {
+  what: 'suspects' | 'armour' | 'traps';
+  strong: boolean;
+}
 export interface Setup {
   /** Only in a run of One Last Job. face: what the screen draws names and looks from. who: the officer in each place,
       by number. There may be fewer than five. */
-  run?: { face: number; who: number[] };
+  run?: { face: number; who: number[]; wounded?: number[] };
+  /** Only in a run, when that was the reward: what makes this mission easier. */
+  ease?: Ease;
   /** How much harder than usual the mission is: one suspect more for each, and more of them in armour. */
   hard?: number;
   start: number;

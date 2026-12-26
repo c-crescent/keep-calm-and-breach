@@ -681,6 +681,31 @@
   #run .in {
     grid-template-columns: minmax(0, 1fr) 232px;
   }
+  #run .in {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  /* The choice has to be on the screen with the team */
+  #run .sub {
+    display: none;
+  }
+  #run .record {
+    margin-top: 0;
+  }
+  #run .modes {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  #run .mode b {
+    font-size: 14.5px;
+  }
+  .team li {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .team .face {
+    width: 32px;
+  }
   #home .job.intro {
     margin-top: 8px;
   }

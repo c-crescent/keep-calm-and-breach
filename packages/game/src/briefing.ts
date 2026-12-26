@@ -1,13 +1,22 @@
 import * as Sound from './sound.ts';
 import { M } from './rules.ts';
 import { D } from './story.ts';
-import { gradeOf, type RunInfo, type RunOfficer } from '@kcb/rules';
+import {
+  fitRunGear,
+  gradeOf,
+  piecesOf,
+  swapIn,
+  type Loadout,
+  type NewGear,
+  type RunInfo,
+  type RunOfficer,
+} from '@kcb/rules';
 import { ask } from './connection.ts';
 import { conditions, icon, objectives } from './conditions.ts';
 import { $, button, effects, effectsSwitch, esc, store, tabKey } from './dom.ts';
 import { equipment, equipmentAgain, equipmentClick, type Team } from './equipment.ts';
 import { runProfile } from './faces.ts';
-import { jobScreen } from './job.ts';
+import { easeName, jobScreen } from './job.ts';
 import { openMap } from './maps/index.ts';
 import { start } from './missions.ts';
 import { assign, fitSetup, keepSetup, placeOf, recordOf, setup } from './roster.ts';
@@ -24,34 +33,53 @@ const career: Team = {
   who: (i) => squad[setup.crew[i]],
   choices: () => squad.map((p, n) => ({ id: n, p, text: recordOf(n), place: PLACES.indexOf(placeOf(n)) })),
   assign,
-  shut: (gear) => !isUnlocked(gear),
+  spare: (gear) => (isUnlocked(gear) ? Infinity : 0),
   why: (gear) => (unlockedBy(gear) ? `Complete ${unlockedBy(gear)} to unlock it` : 'Not unlocked yet'),
 };
-/** The officers of a run, who have basic equipment. keep: tells the host of a change. */
+/** The officers of a run: basic equipment, and what the run has found. keep: tells the host of a change. */
 function runTeam(run: RunInfo): Team & { keep: () => void } {
-  const officers: RunOfficer[] = run.officers.slice(),
-    own = { start: run.start, gear: officers.map((o) => o.gear) },
-    who = (i: number) => runProfile(run.face, officers[i].n),
-    keep = () => {
-      officers.forEach((o, i) => (officers[i] = { n: o.n, gear: own.gear[i] }));
-      void ask({ type: 'run-kit', officers });
+  let officers: RunOfficer[] = run.officers.slice(),
+    crew = run.crew.slice();
+  const officer = (n: number) => officers.find((o) => o.n === n)!,
+    gearOfCrew = () => crew.map((n) => officer(n).gear),
+    own = { start: run.start, gear: gearOfCrew() },
+    who = (i: number) => runProfile(run.face, crew[i]),
+    /** Writes down what each of those who go now carries. Whoever stays back keeps basic equipment. */
+    note = () => {
+      officers = officers.map((o) => {
+        const place = crew.indexOf(o.n);
+        return { ...o, gear: place < 0 ? fitRunGear([o.gear], {})[0] : own.gear[place] };
+      });
     };
   return {
     setup: own,
     who,
-    choices: () => officers.map((o, i) => ({ id: o.n, p: who(i), text: 'In this run', place: i })),
+    choices: () =>
+      officers.map((o) => ({
+        id: o.n,
+        p: runProfile(run.face, o.n),
+        text: o.wounded ? 'Wounded: takes one hit less' : 'Fit',
+        place: crew.indexOf(o.n),
+      })),
     assign(n, place) {
-      const from = officers.findIndex((o) => o.n === n);
-      [officers[from], officers[place]] = [officers[place], officers[from]];
-      own.gear = officers.map((o) => o.gear);
-      this.setup.gear = own.gear;
-      keep();
+      note();
+      crew = swapIn(crew, n, place);
+      own.gear = fitRunGear(gearOfCrew(), run.stock, place);
     },
-    shut: () => true,
-    why: () => 'Not to be had in a run yet',
-    keep,
+    spare: (gear, place) =>
+      (run.stock[gear] || 0) - own.gear.reduce((a, l, i) => a + (i === place ? 0 : count(l, gear)), 0),
+    why: (gear) => (run.stock[gear] ? 'Someone else has it' : 'Not found in this run'),
+    settle(first) {
+      own.gear = fitRunGear(own.gear, run.stock, first);
+    },
+    keep() {
+      note();
+      void ask({ type: 'run-squad', crew });
+      void ask({ type: 'run-kit', officers });
+    },
   };
 }
+const count = (l: Loadout, gear: NewGear) => piecesOf(l).filter((q) => q === gear).length;
 /** Whose briefing it is: the career's, or a run's. */
 let team: Team = career,
   job: (RunInfo & { keep: () => void }) | null = null;
@@ -95,9 +123,10 @@ export async function briefing(run?: RunInfo) {
     best = standing.progress.done[M.id],
     gear = gearNames(givenBy(M.id)),
     note = job
-      ? job.hard
-        ? 'Expect more armed than the briefing says, and more of them in armour.'
-        : ''
+      ? [
+          job.hard ? 'Expect more armed than the briefing says, and more of them in armour.' : '',
+          job.ease ? `Your reward for this mission: ${easeName(job.ease).toLowerCase()}.` : '',
+        ].join(' ')
       : best
         ? `Your best: ${gradeOf(best.score)}, ${best.score} points in ${best.turns} turns.`
         : gear
