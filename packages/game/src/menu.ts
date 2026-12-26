@@ -27,6 +27,8 @@ export const otherEnd = (p: Tile): Tile | undefined =>
     x: p.x,
     y: p.f ? s.low[0] : s.high.at(-1)!,
   }))[0];
+/** Whether nobody of the team but your own officer stands here. */
+const unoccupied = (t: Tile) => !ui.view.officers.some((o) => o.hp > 0 && o.id !== ui.view.player && E.same(o, t));
 /** The keys that pick from a menu, in order. */
 export const PICKS = '1234567890-';
 /** One line of a menu: its name, what it does, and why it can't be done (or nothing). */
@@ -179,6 +181,22 @@ export function items(): Item[] {
               : []),
           ]
         : [c('move', { to })];
+    if (has('mirror')) {
+      // Only where there is a corner to look round: what your officer or the pair can see already needs no mirror
+      const from = you ? myEnd() : T.find((o) => o.mirror),
+        spot = from && !E.clearLine(ui.world, from, to) && E.corner(ui.world, from, to, unoccupied);
+      if (spot)
+        l.push(
+          you
+            ? can('mirror', COMMANDS.mirror, () =>
+                change(() => {
+                  if (!E.same(myEnd(), spot.at)) plan().push({ k: 'move', to: spot.at, quiet: low() });
+                  plan().push({ k: 'mirror', eye: spot.eye, to });
+                }),
+              )
+            : c('mirror', { to }),
+        );
+    }
     const give = you ? own : c;
     if (z && z !== 'Outside') l.push(give('sweep', { zone: z }, 'Clear ' + the(z)));
     if (up)

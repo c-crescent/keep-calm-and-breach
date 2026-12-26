@@ -11,7 +11,7 @@ type Facing = { fx: number; fy: number };
 export function createOfficers(
   w: World,
   ctx: Turn,
-  commands: Pick<Commands, 'refusal' | 'beside' | 'byWall' | 'expand'>,
+  commands: Pick<Commands, 'refusal' | 'beside' | 'byWall' | 'armsReach' | 'expand'>,
 ): Officers {
   const {
     CHOKE,
@@ -37,6 +37,7 @@ export function createOfficers(
     los,
     near,
     path,
+    peekSees,
     same,
     sees,
     sideOf,
@@ -515,6 +516,15 @@ export function createOfficers(
           !(o.plan[0].k === 'listen' && o.plan[0].d === o.cam[0])))
     )
       o.cam = null;
+    // The mirror stays out the same way, but not once they need both hands for the gun
+    if (
+      o.peek &&
+      (engaged ||
+        o.mv ||
+        !commands.armsReach(S, o, o.peek) ||
+        (o.plan.length && !['mirror', 'wait', 'guard'].includes(o.plan[0].k)))
+    )
+      delete o.peek;
     for (let guard = 0; guard < 12; guard++) {
       const st = o.plan[0];
       if (!st) {
@@ -523,6 +533,7 @@ export function createOfficers(
           if (s) face(o, s);
         }
         if (o.cam) o.act = 'camera';
+        else if (o.peek) o.act = 'mirror';
         else if (engaged) o.act = 'engage';
         return;
       }
@@ -884,6 +895,46 @@ export function createOfficers(
                 ? 'Microphone: ' + there.length + (there.length > 1 ? ' people' : ' person') + ' behind the walls'
                 : 'Microphone: nobody near',
             );
+          }
+          next();
+        }
+        return;
+      }
+      if (st.k === 'mirror') {
+        if (!o.mirror || !commands.armsReach(S, o, st.eye)) {
+          if (o.mirror) say('cant', o, 'No room for the mirror from here');
+          next();
+          continue;
+        }
+        delete o.peek;
+        face(o, st.eye);
+        if (run(GEAR.mirror.time, 'mirror')) {
+          const eye = st.eye;
+          o.peek = { ...at(eye), fx: st.to.x - eye.x, fy: st.to.y - eye.y };
+          report(o, 'Watching in the mirror');
+          if (!preview) {
+            const there = [...S.suspects, ...S.civs].filter(
+              (s) => !out(s) && s.mode !== 'secured' && peekSees(S, o, s),
+            ).length;
+            say(
+              'scout',
+              o,
+              'Mirror: ' + (there ? there + (there > 1 ? ' people' : ' person') + ' in view' : 'nobody in view'),
+            );
+            for (const s of S.suspects)
+              if (
+                s.mode === 'calm' &&
+                !s.stun &&
+                s.f === eye.f &&
+                dist(s, eye) < GEAR.mirror.near &&
+                sees(S, s, eye) &&
+                roll(S, s.id, 'mirror') < GEAR.mirror.notice
+              ) {
+                s.mode = 'wary';
+                s.from = at(o);
+                s.think = 6;
+                say('alert', s, name(s) + ' notices the mirror');
+              }
           }
           next();
         }

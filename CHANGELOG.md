@@ -2,6 +2,8 @@
 
 ## Next
 
+- **A new mission: the training house.** Armed men hold a police practice building, instructors and recruits included. Every room is a corner or two away from the next and no view indoors is long. There are three ways in. It opens after the courthouse and asks for a leader alive and a marked rota, both optional.
+- **The corner mirror,** unlocked by the training house. From beside a corner or an open doorway, an officer holds it out and sees what is round it without stepping out. It takes longer than a look, shows only what is near, and a suspect who sees it may notice. It fills one slot. Pick the spot you want to see and choose "Look here with the mirror".
 - **Career mode, with a roster of eight.** Your missions are now a career, and three more officers join your five. Before each mission, choose who goes and who takes which place, yours included: under Officer in the equipment, or in the roster. Everyone is fit for every mission.
 - **Equipment belongs to the officer.** It comes along when they change places, and waits for them while they are in reserve.
 - **Service records.** Each officer's missions, arrests and wounds are counted, in missions won and lost. They are only for show. The debrief says who made the arrests.

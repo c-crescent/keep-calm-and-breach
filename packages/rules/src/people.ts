@@ -9,6 +9,7 @@ export const able = (o: Officer) => o.hp > 0 && !o.stun;
 const HANDS = [
   ...['open', 'pick', 'disarm', 'kick', 'ram', 'charge', 'blow', 'camera', 'listen', 'knock', 'wedge', 'sensor'],
   ...['flash', 'gas', 'pepper', 'taser', 'arrest', 'check', 'secure', 'treat', 'cut', 'bag', 'defuse', 'aid', 'mic'],
+  'mirror',
 ];
 /** Whether an officer holds up a shield at this moment. */
 export const shielding = (o: Pick<Officer, 'hp' | 'stun' | 'act'>, shield: number) =>

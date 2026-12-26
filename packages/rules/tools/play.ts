@@ -40,12 +40,20 @@ const HOUSE: Route = [
   ['Landing to teen bedroom', 'Teen bedroom'],
   ['Landing to box room', 'Box room'],
 ];
-/** Every room of a map, nearest to the first way in first, each through a door from a room already seen. */
-export function routeOf(R: Rules): Route {
+/** Every room of a map, nearest to the first way in first, each through a door from a room already seen.
+    start: goes in only where this squad stands, and leaves the other ways in alone. */
+export function routeOf(R: Rules, start?: number): Route {
+  const [f, x, y] = R.M.SPAWNS.squad[start || 0].at[0],
+    ways = R.DOORS.filter((d) => d.kind === 'outside').sort((a, b) => R.dist(a, { f, x, y }) - R.dist(b, { f, x, y })),
+    shut = start === undefined ? [] : ways.slice(1);
   const route: Route = [],
     seen = new Set<string | null>(['Outside']);
   const links: [string | null, string | null, string | null][] = [
-    ...R.DOORS.map((d): (typeof links)[number] => [d.name, R.zone(R.SIDES[d.id][0]), R.zone(R.SIDES[d.id][1])]),
+    ...R.DOORS.filter((d) => !shut.includes(d)).map((d): (typeof links)[number] => [
+      d.name,
+      R.zone(R.SIDES[d.id][0]),
+      R.zone(R.SIDES[d.id][1]),
+    ]),
     ...R.M.STAIRS.map((s): (typeof links)[number] => [
       null,
       R.zone({ f: 0, x: s.x[0], y: s.low[0] - s.up }),
@@ -75,9 +83,10 @@ export function play(
   most = 160,
   watch?: (r: TurnResult, before: State, turn: number) => void,
   R: Rules = E,
+  start?: number,
 ): State {
-  const ROUTE = R === E ? HOUSE : routeOf(R);
-  let S = R.newMission(seed),
+  const ROUTE = R === E ? HOUSE : routeOf(R, start);
+  let S = R.newMission(seed, { start: start || 0 }),
     step = -1,
     round = 0,
     wait = 0;
